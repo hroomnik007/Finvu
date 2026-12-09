@@ -130,10 +130,10 @@ docker exec finance-tracker-repo-backend-1 node dist/scripts/migrate.js
 - **Štvrťročné / ročné fixné výdavky**: v JSON popise navyše `p` (3 alebo 12) a `m` (mesiac platby 1–12); mesačná položka sa ukladá bez nich (popis = identita série, nesmie sa zmeniť). Počítajú sa celé v mesiaci platby a medzi tým vôbec (`occursInMonth` v `backend/src/lib/recurring.ts` aj `hooks/useFixedExpenses.ts`); stránka Fixné ukazuje mesačný priemer (`monthlyEquivalent`). Zoznam „teraz“ (`useFixedExpenses()` bez mesiaca) obsahuje aj položky mimo mesiaca platby, mesačný zoznam nie
 - **Vklad do sporenia je prevod**: `savings_deposits` znižujú Celkový zostatok (v mesiaci vkladu, len v sledovaných mesiacoch), ale nie sú výdavok ani súčasť miery úspory; zmazaním vkladu alebo cieľa sa suma vráti
 
-## Štítky a rozdelenie platby (migrácia 040)
+## Štítky (migrácia 040)
 
 - **Štítky (N7)**: tabuľka `tags` (názov, farba, voliteľný `budget`), na transakcii `tag_id` (jeden štítok na riadok, `ON DELETE SET NULL`). API `GET/POST/PATCH/DELETE /api/tags`; zoznam nesie `spent` a `count` (výdavky so štítkom, celé obdobie). `GET /api/transactions?tag=` filtruje. Správa v Kategórie → Štítky (`components/TagsSection.tsx`), výber vo formulári výdavku (`TagPicker`), filter v Hľadať (odovzdanie cez `sessionStorage` `finvu_search_tag`)
-- **Rozdelenie platby (N6)**: `POST /api/transactions/:id/split` `{ parts: [{ amount, categoryId }] }` (2–10 častí, len jednorazový výdavok, súčet musí sedieť na cent, inak `SPLIT_SUM_MISMATCH`). Prvá časť ostáva na pôvodnom riadku, ďalšie sú nové bežné riadky s rovnakým popisom, dátumom a štítkom; všetky majú `split_group` = id pôvodného riadku. Rozpočty a súčty preto nepotrebujú výnimku
+- **Rozdelenie platby (N6) bolo 2026-12-09 na želanie majiteľa odstránené** (UI aj endpoint `POST /:id/split`). Stĺpec `split_group` ostáva v schéme a záloha ho prenáša (staré riadky, nič ho už nevytvára)
 - Záloha (`lib/backup.ts`) nesie štítky (`data.tags`) a na riadkoch `tagId` + `splitGroup`; pri obnove dostanú nové id (skupina rozdelenia nové UUID), pri zlúčení sa štítok s rovnakým názvom použije znova. Staršie zálohy bez týchto polí sa obnovia ďalej (verzia formátu ostáva 1)
 
 ## Modul Profil
@@ -295,6 +295,13 @@ Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj prav
 - Input polia: theme-aware — svetlé pozadie v light mode cez `inputStyle(focused, theme)` funkciu
 - Theme toggle: `position: fixed, top: 16, right: 16` — dostupný pred prihlásením
 - Language switcher (compact): `position: fixed, top: 16, left: 16` — vlajka + kód + chevron, dropdown `position: fixed`
+
+### Zoznamy a formuláre transakcií
+- Riadky Príjmov / Variabilných / Fixných na desktope: suma pri pravom okraji (`.row-end` > `.row-amount`), úprava a zmazanie ju pri hover nahradia (`index.css`, `@media (hover: hover)`); avatar člena je pred sumou. `DayHeader` má rovnaký bočný padding ako riadky
+- Formulár výdavku aj príjmu: suma → názov (`NameField`, „Za čo?“ / „Názov“, celá šírka) → návrh kategórie → kategórie → dátum. Rýchly zápis (N5) bol 2026-12-09 odstránený
+- Mobil Variabilné: čipy kategórií majú celý riadok, „Označiť“ je v hlavičke prvého dňa; dlhé podržanie riadku (`useLongPress`) spustí označovanie s tým riadkom
+- Príjmy: panel „Rok“ (`IncomeYearCard`, desktop vpravo, mobil pod zoznamom); stĺpec prepne mesiac celej appky, budúce mesiace a mesiace pred začiatkom sledovania sa vybrať nedajú. Karta „Zdroje príjmov“ bola odstránená
+- Kategórie: súhrn navrchu počíta spoločné kategórie za celú rodinu (rovnako ako karty), vlastné len tebe
 
 ### CsvImportModal
 - Podporované banky: Revolut, Tatra banka, SLSP, mBank, 365.bank, Vlastný CSV

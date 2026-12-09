@@ -13,7 +13,6 @@ import {
   bulkDeleteTransactions,
   updateTransaction,
   deleteTransaction,
-  splitTransaction,
   getSummary,
   getBalanceAtMonth,
   getSummaryCards,
@@ -39,7 +38,6 @@ router.post("/bulk-delete", bulkDeleteTransactions);
 router.post("/",       idempotent, createTransaction);
 router.put("/:id",     updateTransaction);
 router.post("/:id/price-change", changeFixedPrice);
-router.post("/:id/split", splitTransaction);
 router.post("/:id/end", endFixedSeries);
 router.delete("/:id",  deleteTransaction);
 

@@ -646,10 +646,11 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
                       <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', marginTop: 2 }}>{cat?.name ?? '—'}{expense.period === 12 ? ` · ${t.expenses.fixed.periodYearly}` : expense.period === 3 ? ` · ${t.expenses.fixed.periodQuarterly}` : ''}</div>
                       <PendingBadge state={expense.pending} />
                     </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4, flexShrink: 0 }}>
+                    <div className="row-end" style={{ flexShrink: 0 }}>
+                    <div className="row-amount" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
                       <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 14, color: isPast ? 'var(--aurora-faint)' : 'var(--aurora-expense)' }}>{formatAmount(expense.amount)}</span>
                         {owner && <span title={owner.name} style={{ display: 'flex' }}><MemberAvatar userId={owner.id} userName={owner.name} size={20} avatarUrl={owner.avatar_url} /></span>}
+                        <span style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 14, color: isPast ? 'var(--aurora-faint)' : 'var(--aurora-expense)' }}>{formatAmount(expense.amount)}</span>
                       </span>
                       {!isPast && <span style={{ fontSize: 12, fontWeight: 600, color: badge.color, background: badge.bg, padding: '2px 7px', borderRadius: 20 }}>{badge.text}</span>}
                       {isPast && (
@@ -658,9 +659,10 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
                         </span>
                       )}
                     </div>
-                    <div className="expense-actions hidden lg:flex" style={{ alignItems: 'center', gap: 2, flexShrink: 0, visibility: isMine(expense.ownerId) ? undefined : 'hidden' }} onClick={ev => ev.stopPropagation()}>
+                    {isMine(expense.ownerId) && <div className="expense-actions hidden lg:flex" style={{ alignItems: 'center', gap: 2 }} onClick={ev => ev.stopPropagation()}>
                       <button type="button" className="hit-44" onClick={() => openEdit(expense)} disabled={!rowActions(expense, offline, isMine(expense.ownerId)).canEdit} aria-label={t.common.edit} title={t.common.edit} style={{ width: 30, height: 30, borderRadius: 8, background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--aurora-faint)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Pencil size={13} /></button>
                       <button type="button" className="hit-44" onClick={() => setDeleteId(expense.id!)} disabled={!rowActions(expense, offline, isMine(expense.ownerId)).canDelete} aria-label={t.common.delete} title={t.common.delete} style={{ width: 30, height: 30, borderRadius: 8, background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--aurora-faint)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Trash2 size={13} /></button>
+                    </div>}
                     </div>
                   </DenseRow>
                 </SwipeableRow>

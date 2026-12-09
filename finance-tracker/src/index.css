@@ -374,6 +374,8 @@ aside:hover .nav-toggle, .nav-toggle:focus-visible { opacity: 1; }
 .nav-toggle:hover { background: var(--aurora-hover); color: var(--aurora-hi); }
 @media (hover: none) { .nav-toggle { opacity: 1; } }
 
+.name-field:focus-within { border-color: var(--aurora-violet) !important; }
+
 .t-nav {
   font-family: 'DM Sans', sans-serif;
   font-size: 13px;
@@ -1085,6 +1087,15 @@ html.compact .card { padding: var(--card-padding); }
   .expense-actions { opacity: 0; transition: opacity 0.12s; }
   .expense-row:hover .expense-actions,
   .expense-row:focus-within .expense-actions { opacity: 1; }
+  /* U6: the amount sits at the row's right edge; the actions take its place on
+     hover instead of keeping an empty gap beside it (only rows with actions) */
+  .row-end { position: relative; }
+  .row-end > .expense-actions { position: absolute; right: 0; top: 50%; transform: translateY(-50%); pointer-events: none; }
+  .expense-row:hover .row-end > .expense-actions,
+  .expense-row:focus-within .row-end > .expense-actions { pointer-events: auto; }
+  .row-end > .row-amount { transition: opacity 0.12s; }
+  .expense-row:hover .row-end:has(> .expense-actions button) > .row-amount,
+  .expense-row:focus-within .row-end:has(> .expense-actions button) > .row-amount { opacity: 0; }
 }
 
 @keyframes sparkle {

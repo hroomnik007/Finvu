@@ -114,12 +114,6 @@ export async function updateTransaction(
   return data
 }
 
-/** Split a one-off expense into parts with their own amount and category (N6); the parts must add up to its amount. */
-export async function splitTransaction(id: string, parts: { amount: number; categoryId: string | null }[]): Promise<{ data: ApiTransaction[] }> {
-  const { data } = await apiClient.post(`/api/transactions/${id}/split`, { parts })
-  return data
-}
-
 export async function deleteTransaction(id: string): Promise<void> {
   await apiClient.delete(`/api/transactions/${id}`)
 }

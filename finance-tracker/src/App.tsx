@@ -576,7 +576,7 @@ function App() {
             />
           )}
           {page === 'income' && (
-            <IncomePage month={month} year={year} />
+            <IncomePage month={month} year={year} onMonthChange={handleMonthChange} />
           )}
           {page === 'variable-expenses' && (
             <VariableExpensesPage month={month} year={year} showToast={showToast} />

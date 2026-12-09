@@ -1,11 +1,10 @@
 import { useState, useMemo, useCallback } from 'react'
-import { QuickEntryField } from '../components/QuickEntryField'
+import { NameField } from '../components/NameField'
 import { usePageAdd } from '../hooks/usePageAdd'
 import { EmptyStateAction } from '../components/EmptyStateAction'
-import { Edit2, Trash2, Plus, Receipt, X, ArrowDown, Tag, Split } from 'lucide-react'
+import { Edit2, Trash2, Plus, Receipt, X, ArrowDown, Tag } from 'lucide-react'
 import { TagPicker } from '../components/TagPicker'
 import { useTags } from '../hooks/useTags'
-import { splitTransaction } from '../api/transactions'
 
 import { useSaveFeedback } from '../hooks/useSaveFeedback'
 import { CompactModal } from '../components/CompactModal'
@@ -46,7 +45,7 @@ import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
 import { CategoryCircle, CategoryPicker } from '../components/CategoryPicker'
 import React from 'react'
 import { AmountEntry } from '../components/AmountEntry'
-import { decimalSeparator, formatAmountInput, nextAmountInput, parseAmountInput } from '../utils/amountInput'
+import { decimalSeparator, formatAmountInput, parseAmountInput } from '../utils/amountInput'
 import { useRowOwner } from '../hooks/useRowOwner'
 import { MemberAvatar } from '../components/MemberAvatar'
 
@@ -108,9 +107,6 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
   const [newCatName, setNewCatName] = useState('')
   const [csvOpen, setCsvOpen] = useState(false)
   const { tags } = useTags()
-  // Split payment (editing only): the parts after the first; the first part is
-  // the remainder and keeps the form's category. null = not splitting.
-  const [splitParts, setSplitParts] = useState<{ amount: string; categoryId: string }[] | null>(null)
   const [activeCategory, setActiveCategory] = useState<string | null>(null)
   const [openSwipeId, setOpenSwipeId] = useState<string | null>(null)
   const suggestion = useCategorySuggestion({
@@ -130,6 +126,18 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
   const [bulkBusy, setBulkBusy] = useState(false)
 
   const exitSelectMode = () => { setSelectMode(false); setSelectedIds(new Set()); setOpenSwipeId(null) }
+  // Phone: a long press on one of my rows starts selecting with that row marked
+  const startSelectWith = (e: VariableExpense) => {
+    if (!isMine(e.created_by) || e.pending || selectMode) return
+    setOpenSwipeId(null)
+    setSelectMode(true)
+    setSelectedIds(new Set([e.id!]))
+  }
+  const selectButton = (
+    <button type="button" onClick={() => setSelectMode(true)} style={{ padding: 0, background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 12.5, fontWeight: 700, color: 'var(--aurora-violet-text)', whiteSpace: 'nowrap' }}>
+      {t.expenses.variable.selectShort}
+    </button>
+  )
   const rowClick = (e: VariableExpense) => {
     // Another member's row (family view) is read-only
     if (!isMine(e.created_by)) return
@@ -192,7 +200,6 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
   const openAdd = () => {
     setEditing(null)
     setForm(emptyForm(month, year))
-    setSplitParts(null)
     setNewCatMode(false)
     setNewCatName('')
     setSheetOpen(true)
@@ -204,7 +211,6 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
     if (!rowActions(e, offline, isMine(e.created_by)).canEdit) { if (offline) notify(t.offline.editOffline); return }
     setEditing(e)
     setForm({ amount: formatAmountInput(e.amount, decimalSeparator(locale)), categoryId: String(e.categoryId), note: e.note, date: e.date, tagId: e.tagId ?? '' })
-    setSplitParts(null)
     setNewCatMode(false)
     setSheetOpen(true)
   }
@@ -216,16 +222,9 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
     undoableDelete(id, () => deleteVariableExpense(id))
   }
 
-  const splitTotal = parseAmountInput(form.amount) ?? 0
-  const splitOthers = (splitParts ?? []).reduce((sum, p) => sum + (parseAmountInput(p.amount) ?? 0), 0)
-  const splitRest = Math.round((splitTotal - splitOthers) * 100) / 100
-  const splitValid = !!splitParts && splitParts.length > 0 && splitRest > 0
-    && splitParts.every(p => (parseAmountInput(p.amount) ?? 0) > 0 && !!p.categoryId)
-
-  // Second line of a row: category (when the note is the title), tag, split marker
-  const metaLine = (e: VariableExpense, subtitle: string) => (subtitle || e.tagName || e.splitGroup) ? (
+  // Second line of a row: category (when the note is the title) and tag
+  const metaLine = (e: VariableExpense, subtitle: string) => (subtitle || e.tagName) ? (
     <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', marginTop: 2, minWidth: 0 }}>
-      {e.splitGroup && <Split size={11} aria-label={t.tags.splitBadge} style={{ flexShrink: 0 }} />}
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{[subtitle, e.tagName ? `#${e.tagName}` : ''].filter(Boolean).join(' · ')}</span>
     </div>
   ) : null
@@ -244,8 +243,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
       } else {
         catId = form.categoryId
         const bs = getBudgetForCat(catId)
-        // (a split only redistributes money already counted: no limit warning)
-        if (bs && !splitParts) {
+        if (bs) {
           // Editing: the row's old amount is already in `spent` when it stays in this category
           const already = editing && String(editing.categoryId) === String(catId) ? editing.amount : 0
           const newSpent = bs.spent - already + amount
@@ -257,13 +255,6 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
 
       if (editing?.id) {
         await updateVariableExpense(editing.id, { amount, categoryId: catId, note: form.note, date: form.date, tagId: form.tagId || null })
-        if (splitParts && splitValid) {
-          await splitTransaction(editing.id, [
-            { amount: splitRest, categoryId: catId },
-            ...splitParts.map(p => ({ amount: parseAmountInput(p.amount) ?? 0, categoryId: p.categoryId })),
-          ])
-          await Promise.all(['variableExpenses', 'summaryCards', 'dashboardChart', 'monthlySeries', 'tags'].map(k => qc.invalidateQueries({ queryKey: [k] })))
-        }
         setSheetOpen(false)
         feedback.saved()
       } else {
@@ -361,7 +352,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
             )}
           </HeroCard>
 
-          {/* Category filter pills + "Označiť viac" on one row (the button used to take a row of its own) */}
+          {/* Category filter pills (the whole row on the phone) + "Označiť viac" on desktop; on the phone "Označiť" sits in the list's first day header */}
           {(categoriesWithExpenses.length > 0 || (!selectMode && filteredSorted.length > 0)) && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
               <div style={{ display: 'flex', gap: 8, overflowX: 'auto', flexWrap: 'nowrap', flex: 1, minWidth: 0 }}>
@@ -381,7 +372,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
                 })}
               </div>
               {!selectMode && filteredSorted.length > 0 && (
-                <button type="button" onClick={() => setSelectMode(true)} style={{ padding: '8px 14px', borderRadius: 14, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: "'Manrope', sans-serif", background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', border: '1px solid var(--aurora-gline)', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                <button type="button" className="hidden lg:inline-flex" onClick={() => setSelectMode(true)} style={{ padding: '8px 14px', borderRadius: 14, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: "'Manrope', sans-serif", background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', border: '1px solid var(--aurora-gline)', whiteSpace: 'nowrap', flexShrink: 0 }}>
                   {t.expenses.variable.selectMode}
                 </button>
               )}
@@ -400,9 +391,9 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
                 </div>
               </GlassCard>
             ) : (
-              dayGroups.map(({ date, dayNum, weekday, full, items, dayTotal }) => (
+              dayGroups.map(({ date, dayNum, weekday, full, items, dayTotal }, gi) => (
                 <div key={date} style={{ marginBottom: 16 }}>
-                  <DayHeader dayNum={dayNum} weekday={weekday} full={full} summary={`${pluralCount(items.length, t.common.txCount, locale)} · −${formatAmount(dayTotal)}`} />
+                  <DayHeader dayNum={dayNum} weekday={weekday} full={full} summary={`${pluralCount(items.length, t.common.txCount, locale)} · −${formatAmount(dayTotal)}`} action={gi === 0 && !selectMode ? selectButton : undefined} />
                   <DenseCard>
                     {items.map(e => {
                       const cat = catOf(e)
@@ -412,7 +403,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
                       const subtitle = e.note ? (cat?.name ?? '—') : ''
                       return (
                         <SwipeableRow key={e.id} radius={0} disabled={!rowActions(e, offline, isMine(e.created_by)).canDelete} onDelete={() => removeWithUndo(e.id!)} isOpen={openSwipeId === e.id} onOpen={() => setOpenSwipeId(e.id!)}>
-                          <DenseRow onClick={() => rowClick(e)} selected={selectedIds.has(e.id!)}>
+                          <DenseRow onClick={() => rowClick(e)} onLongPress={() => startSelectWith(e)} selected={selectedIds.has(e.id!)}>
                             <div style={{ width: 38, height: 38, borderRadius: 12, background: (cat?.color ?? '#9D84D4') + '25', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                               {(() => { const Icon = CATEGORY_ICON_MAP[cat?.icon ?? ''] ?? Tag; return <Icon size={17} color={cat?.color ?? '#9D84D4'} strokeWidth={1.8} /> })()}
                             </div>
@@ -464,9 +455,9 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
                             {metaLine(e, subtitle)}
                               <PendingBadge state={e.pending} />
                           </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }} onClick={ev => { if (!selectMode) ev.stopPropagation() }}>
-                            <span style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 15, color: 'var(--aurora-expense)', marginRight: 8 }}>−{formatAmount(e.amount)}</span>
-                            {owner && <span title={owner.name} style={{ display: 'flex', marginRight: 6 }}><MemberAvatar userId={owner.id} userName={owner.name} size={22} avatarUrl={owner.avatar_url} /></span>}
+                          <div className="row-end" style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }} onClick={ev => { if (!selectMode) ev.stopPropagation() }}>
+                            {owner && <span title={owner.name} style={{ display: 'flex' }}><MemberAvatar userId={owner.id} userName={owner.name} size={22} avatarUrl={owner.avatar_url} /></span>}
+                            <span className="row-amount" style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 15, color: 'var(--aurora-expense)' }}>−{formatAmount(e.amount)}</span>
                             <span className="expense-actions" style={{ display: 'inline-flex', gap: 4 }}>
                             {!selectMode && isMine(e.created_by) && <button onClick={() => openEdit(e)} disabled={!rowActions(e, offline, isMine(e.created_by)).canEdit} className="btn-icon" aria-label={t.common.edit} title={t.common.edit} style={{ color: 'var(--aurora-faint)' }}><Edit2 size={13} /></button>}
                             {!selectMode && isMine(e.created_by) && <button onClick={() => removeWithUndo(e.id!)} disabled={!rowActions(e, offline, isMine(e.created_by)).canDelete} className="btn-icon" aria-label={t.common.delete} title={t.common.delete} style={{ color: 'var(--aurora-faint)' }}><Trash2 size={13} /></button>}
@@ -508,26 +499,17 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
         onClose={() => setSheetOpen(false)}
         icon={ArrowDown} iconColor="#FB7185" iconBg="rgba(251,113,133,.16)"
         title={editing ? t.expenses.variable.editTitle : t.expenses.variable.addTitle}
-        submitLabel={splitParts ? t.tags.splitSave : editing ? t.common.saveChanges : t.fab.saveExpense}
+        submitLabel={editing ? t.common.saveChanges : t.fab.saveExpense}
         onSubmit={handleSave}
         autoFocusAmount={!editing}
         onDelete={editing?.id ? () => { const id = editing.id!; setSheetOpen(false); removeWithUndo(id) } : undefined}
-        submitDisabled={(newCatMode ? !newCatName.trim() || !form.amount : !form.categoryId || !form.amount) || (splitParts !== null && !splitValid)}
+        submitDisabled={newCatMode ? !newCatName.trim() || !form.amount : !form.categoryId || !form.amount}
         submitHint={!form.amount ? t.common.needAmount : newCatMode ? t.common.needName : t.common.needCategory}
         onImportCsv={editing ? undefined : () => { setSheetOpen(false); setTimeout(() => setCsvOpen(true), 150) }}
       >
-        {!editing && (
-          <QuickEntryField
-            onAmount={amount => setForm(f => ({ ...f, amount }))}
-            onDescription={note => setForm(f => ({ ...f, note }))}
-            onDate={date => setForm(f => ({ ...f, date }))}
-          />
-        )}
         <AmountEntry value={form.amount} onValueChange={v => setForm(f => ({ ...f, amount: v }))} />
-
-        {liveLimit != null && liveLimit > 0 && (
-          <BudgetPreview name={liveBudget?.categoryName ?? ''} spent={liveSpent} limit={liveLimit} showAfter={!editing && liveAmount > 0} />
-        )}
+        <NameField label={t.expenses.variable.nameLabel} placeholder={t.expenses.variable.namePlaceholderShort} value={form.note} onChange={note => setForm(f => ({ ...f, note }))} />
+        <SuggestedCategoryHint name={quickCategories.find(c => c.id === suggestion.suggestedId)?.name} />
 
         {!newCatMode ? (
           <CategoryPicker
@@ -554,62 +536,14 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
           </div>
         )}
 
+        {liveLimit != null && liveLimit > 0 && (
+          <BudgetPreview name={liveBudget?.categoryName ?? ''} spent={liveSpent} limit={liveLimit} showAfter={!editing && liveAmount > 0} />
+        )}
+
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <DateInput compact quick value={form.date} onChange={date => setForm(f => ({ ...f, date }))} />
-          <input
-            type="text"
-            placeholder={t.expenses.variable.notePlaceholder}
-            value={form.note}
-            onChange={e => setForm(f => ({ ...f, note: e.target.value }))}
-            style={{ flex: '1 1 140px', background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 12, padding: '8px 12px', color: 'var(--aurora-hi)', fontSize: 12, fontFamily: "'Manrope', sans-serif", outline: 'none', minWidth: 0 }}
-          />
         </div>
-        <SuggestedCategoryHint name={quickCategories.find(c => c.id === suggestion.suggestedId)?.name} />
         <TagPicker tags={tags} value={form.tagId} onChange={tagId => setForm(f => ({ ...f, tagId }))} />
-
-        {/* Split payment (N6): only an existing one-off row, online */}
-        {editing?.id && !editing.pending && !newCatMode && (splitParts === null ? (
-          <button type="button" onClick={() => setSplitParts([{ amount: '', categoryId: '' }])}
-            style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 99, border: '1px solid var(--aurora-gline)', background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
-            <Split size={13} aria-hidden="true" /> {t.tags.splitAction}
-          </button>
-        ) : (
-          <div role="group" aria-label={t.tags.splitTitle} style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 10, borderRadius: 14, border: '1px solid var(--aurora-gline)', background: 'var(--aurora-glass)' }}>
-            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, fontFamily: "'Manrope', sans-serif", fontSize: 12.5 }}>
-              <span style={{ color: 'var(--aurora-lo)' }}>{t.tags.splitRest} · {quickCategories.find(c => c.id === form.categoryId)?.name ?? '—'}</span>
-              <span style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, color: splitRest > 0 ? 'var(--aurora-hi)' : 'var(--aurora-rose)' }}>{formatAmount(splitRest)}</span>
-            </div>
-            {splitParts.map((part, i) => (
-              <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                <input
-                  type="text" inputMode="decimal" value={part.amount} aria-label={t.tags.partAmount}
-                  onChange={ev => { const v = nextAmountInput(ev.target.value, part.amount, decimalSeparator(locale)); setSplitParts(ps => ps!.map((p, j) => j === i ? { ...p, amount: v } : p)) }}
-                  placeholder="0" style={{ width: 84, flexShrink: 0, background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', borderRadius: 10, padding: '7px 10px', color: 'var(--aurora-hi)', fontFamily: "'Outfit', sans-serif", fontSize: 13, outline: 'none' }}
-                />
-                <select
-                  value={part.categoryId} aria-label={t.tags.partCategory}
-                  onChange={ev => setSplitParts(ps => ps!.map((p, j) => j === i ? { ...p, categoryId: ev.target.value } : p))}
-                  style={{ flex: 1, minWidth: 0, background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', borderRadius: 10, padding: '7px 8px', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 12.5, colorScheme: 'var(--aurora-color-scheme)' }}
-                >
-                  <option value="" disabled>{t.expenses.variable.category}</option>
-                  {quickCategories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
-                <button type="button" className="hit-44" aria-label={t.tags.splitRemovePart} title={t.tags.splitRemovePart}
-                  onClick={() => setSplitParts(ps => ps!.length > 1 ? ps!.filter((_, j) => j !== i) : null)}
-                  style={{ width: 30, height: 30, flexShrink: 0, borderRadius: 9, border: 'none', background: 'transparent', color: 'var(--aurora-faint)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <X size={14} />
-                </button>
-              </div>
-            ))}
-            {splitRest <= 0 && <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-rose)' }}>{t.tags.splitTooMuch}</span>}
-            {splitParts.length < 9 && (
-              <button type="button" onClick={() => setSplitParts(ps => [...ps!, { amount: '', categoryId: '' }])}
-                style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 4px', border: 'none', background: 'transparent', color: 'var(--aurora-violet-text)', fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
-                <Plus size={13} aria-hidden="true" /> {t.tags.splitAddPart}
-              </button>
-            )}
-          </div>
-        ))}
       </CompactModal>
 
       {selectMode && (

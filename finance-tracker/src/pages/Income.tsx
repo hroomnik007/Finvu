@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { usePageAdd } from '../hooks/usePageAdd'
-import { IncomeSidePanel } from '../components/IncomeSidePanel'
-import { useCategories } from '../hooks/useCategories'
+import { IncomeYearCard } from '../components/IncomeYearCard'
+import { NameField } from '../components/NameField'
+import { useAuth } from '../context/AuthContext'
+import { trackingStartOf } from '../utils/trackingStart'
 import { Repeat, Edit2, Trash2, Calendar, PiggyBank, ArrowUp } from 'lucide-react'
 import { EmptyStateAction } from '../components/EmptyStateAction'
 
@@ -45,6 +47,8 @@ interface IncomePageProps {
   year: number
   /** Moje / Rodinné from the top bar: the family view lists every member's rows (others read-only). */
   scope?: 'personal' | 'family'
+  /** A column of the "Rok" card switches the whole app to its month. */
+  onMonthChange?: (month: number, year: number) => void
 }
 
 interface FormState {
@@ -73,13 +77,7 @@ function FormBody({ form, setForm, t, adding }: FormBodyProps) {
   return (
     <>
       <AmountEntry value={form.amount} onValueChange={v => setForm(f => ({ ...f, amount: v }))} />
-      <input
-        type="text"
-        placeholder={t.income.descriptionPlaceholder}
-        value={form.label}
-        onChange={e => setForm(f => ({ ...f, label: e.target.value }))}
-        style={{ width: '100%', background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 14, padding: '11px 14px', color: 'var(--aurora-hi)', fontSize: 13, fontFamily: "'Manrope', sans-serif", outline: 'none', boxSizing: 'border-box' }}
-      />
+      <NameField label={t.income.nameLabel} placeholder={t.income.descriptionPlaceholder} value={form.label} onChange={label => setForm(f => ({ ...f, label }))} />
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <DateInput compact value={form.date} onChange={date => setForm(f => ({ ...f, date }))} />
         <button
@@ -108,10 +106,9 @@ function FormBody({ form, setForm, t, adding }: FormBodyProps) {
 }
 
 
-export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps) {
+export function IncomePage({ month, year, scope = 'personal', onMonthChange }: IncomePageProps) {
   const { incomes, isLoading: listLoading, isError: listError, refetch: listRetry, addIncome, updateIncome, deleteIncome, changeIncomePrice, endIncome } = useIncomes(month, year, scope)
   const { isMine, ownerOf } = useRowOwner(scope)
-  const { categories } = useCategories()
   const listFailed = listError && incomes.length === 0
   const { formatAmount, formatAmountParts } = useFormatters()
   const { t, locale } = useTranslation()
@@ -138,6 +135,13 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
     queryFn: () => getMonthlySeries(`${year}-01`, `${year}-12`, scope, 'categories'),
   })
   const yearlyIncome = yearTotals(monthsUpTo(yearSeries?.months ?? [], todayISO().substring(0, 7))).income
+  const { user } = useAuth()
+  const yearCard = (
+    <IncomeYearCard
+      months={yearSeries?.months ?? []} month={month} year={year} yearTotal={yearlyIncome}
+      trackingStart={trackingStartOf(user)} onMonthChange={(m, y) => onMonthChange?.(m, y)}
+    />
+  )
 
   const openAdd = () => { setEditing(null); setIsCorrection(false); setEndOpen(false); setForm(makeEmpty(month, year)); setSheetOpen(true) }
   // The bottom nav's "+" opens this page's own form (it replaced the floating button)
@@ -272,7 +276,7 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
           ) : (
             <>
               {/* Mobile: day-grouped GlassCard rows */}
-              <div className="lg:hidden" style={{ paddingBottom: 'var(--page-pad-bottom)' }} onClick={() => setOpenSwipeId(null)}>
+              <div className="lg:hidden" onClick={() => setOpenSwipeId(null)}>
                 {dayGroups.map(({ date, dayNum, weekday, full, items, dayTotal }) => (
                   <div key={date} style={{ marginBottom: 16 }}>
                     <DayHeader dayNum={dayNum} weekday={weekday} full={full} summary={`${pluralCount(items.length, t.common.txCount, locale)} · +${formatAmount(dayTotal)}`} />
@@ -326,9 +330,9 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
                               )}
                               <PendingBadge state={income.pending} />
                             </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }} onClick={e => e.stopPropagation()}>
-                            <span style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 15, color: 'var(--aurora-emerald)', marginRight: 8 }}>+{formatAmount(income.amount)}</span>
-                            {ownerOf(income.created_by) && <span title={ownerOf(income.created_by)!.name} style={{ display: 'flex', marginRight: 6 }}><MemberAvatar userId={ownerOf(income.created_by)!.id} userName={ownerOf(income.created_by)!.name} size={22} avatarUrl={ownerOf(income.created_by)!.avatar_url} /></span>}
+                          <div className="row-end" style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }} onClick={e => e.stopPropagation()}>
+                            {ownerOf(income.created_by) && <span title={ownerOf(income.created_by)!.name} style={{ display: 'flex' }}><MemberAvatar userId={ownerOf(income.created_by)!.id} userName={ownerOf(income.created_by)!.name} size={22} avatarUrl={ownerOf(income.created_by)!.avatar_url} /></span>}
+                            <span className="row-amount" style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 15, color: 'var(--aurora-emerald)' }}>+{formatAmount(income.amount)}</span>
                             {isMine(income.created_by) && <span className="expense-actions" style={{ display: 'inline-flex', gap: 4 }}>
                             <button onClick={() => openEdit(income)} disabled={!rowActions(income, offline, isMine(income.created_by)).canEdit} className="btn-icon" aria-label={t.common.edit} title={t.common.edit} style={{ color: 'var(--aurora-faint)' }}><Edit2 size={13} /></button>
                             <button onClick={() => requestDelete(income)} disabled={!rowActions(income, offline, isMine(income.created_by)).canDelete} className="btn-icon" aria-label={t.common.delete} title={t.common.delete} style={{ color: 'var(--aurora-faint)' }}><Trash2 size={13} /></button>
@@ -342,11 +346,16 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
               </div>
             </>
           )}
+
+          {/* Phone: the year under the list (on desktop it is the right panel) */}
+          <div className="lg:hidden" style={{ marginTop: 16, paddingBottom: 'var(--page-pad-bottom)' }}>
+            {yearCard}
+          </div>
         </div>
 
-        {/* Right panel — desktop only, like Variabilné / Fixné: where the month's income came from and the year by month */}
+        {/* Right panel — desktop only, like Variabilné / Fixné: the year by month */}
         <div className="hidden lg:block" style={{ width: 280, flexShrink: 0, margin: '20px 20px 20px 0', overflowY: 'auto' }}>
-          <IncomeSidePanel months={yearSeries?.months ?? []} month={month} year={year} categories={categories} />
+          {yearCard}
         </div>
 
       </div>

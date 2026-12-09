@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { QuickEntryField } from './QuickEntryField'
+import { NameField } from './NameField'
 import { TagPicker } from './TagPicker'
 import { useTags } from '../hooks/useTags'
 import { subscribeAddForm } from '../utils/addFormEvents'
@@ -363,12 +363,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
       >
         {typeSwitch}
         <AmountField value={incAmt} onChange={setIncAmt} accent="#34D399" />
-        <input
-          type="text" placeholder={t.income.descriptionPlaceholder}
-          value={incLabel}
-          onChange={e => setIncLabel(e.target.value)}
-          style={finputStyle}
-        />
+        <NameField label={t.income.nameLabel} placeholder={t.income.descriptionPlaceholder} value={incLabel} onChange={setIncLabel} />
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <DateInput compact value={incDate} onChange={setIncDate} />
           <button
@@ -399,12 +394,9 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
         autoFocusAmount
       >
         {typeSwitch}
-        <QuickEntryField onAmount={setVarAmt} onDescription={setVarNote} onDate={setVarDate} />
         <AmountField value={varAmt} onChange={setVarAmt} accent="#FB7185" />
-
-        {liveLimit != null && liveLimit > 0 && (
-          <BudgetPreview name={liveBudget?.categoryName ?? ''} spent={liveSpent} limit={liveLimit} showAfter={liveVarAmt > 0} />
-        )}
+        <NameField label={t.expenses.variable.nameLabel} placeholder={t.expenses.variable.namePlaceholderShort} value={varNote} onChange={setVarNote} />
+        <SuggestedCategoryHint name={categoryName(varSuggestion.suggestedId)} />
 
         {!varNewCatMode ? (
           <CategoryPicker
@@ -430,16 +422,11 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
           </div>
         )}
 
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <DateInput compact quick value={varDate} onChange={setVarDate} />
-          <input
-            type="text" placeholder={t.expenses.variable.notePlaceholder}
-            value={varNote}
-            onChange={e => setVarNote(e.target.value)}
-            style={{ ...finputStyle, flex: '1 1 140px', width: 'auto', minWidth: 0, padding: '8px 12px', borderRadius: 12, fontSize: 12 }}
-          />
-        </div>
-        <SuggestedCategoryHint name={categoryName(varSuggestion.suggestedId)} />
+        {liveLimit != null && liveLimit > 0 && (
+          <BudgetPreview name={liveBudget?.categoryName ?? ''} spent={liveSpent} limit={liveLimit} showAfter={liveVarAmt > 0} />
+        )}
+
+        <DateInput compact quick value={varDate} onChange={setVarDate} />
         <TagPicker tags={tags} value={varTagId} onChange={setVarTagId} />
       </CompactModal>
 

@@ -350,7 +350,7 @@ function SortableMobileRow({ cat, status, familyStatus, split, formatAmount, t, 
   )
 }
 
-export function CategoriesPage({ showToast, scope = 'personal', onNavigate }: { showToast: (msg: string) => void; scope?: 'personal' | 'family'; onNavigate?: (page: Page) => void }) {
+export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: string) => void; onNavigate?: (page: Page) => void }) {
   const { categories, isLoading: listLoading, isError: listError, refetch: listRetry, addCategory, updateCategory, deleteCategory, reload } = useCategories()
   const listFailed = listError && categories.length === 0
   const { formatAmount, formatAmountParts } = useFormatters()
@@ -419,11 +419,11 @@ export function CategoriesPage({ showToast, scope = 'personal', onNavigate }: { 
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `now` is today; the lists carry the month
   }, [familyVariable, familyFixed, members, user?.id])
-  // The summary and the card tint follow Moje / Rodinné: in the family view a
-  // shared category counts with the whole family's spend
-  const heroStatuses = useMemo(() => scope === 'family'
-    ? budgetStatuses.map(b => familyStatuses.find(f => f.categoryId === b.categoryId) ?? b)
-    : budgetStatuses, [scope, budgetStatuses, familyStatuses])
+  // O9: the summary counts like the cards: a shared category with the whole
+  // family's spend (its limit is common), an own category with yours
+  const heroStatuses = useMemo(() =>
+    budgetStatuses.map(b => familyStatuses.find(f => f.categoryId === b.categoryId) ?? b),
+  [budgetStatuses, familyStatuses])
 
   // What the cards show: the budget status of a category with a limit, or — for an
   // expense category without one — just what was spent in it this month (own
@@ -779,7 +779,7 @@ export function CategoriesPage({ showToast, scope = 'personal', onNavigate }: { 
               </div>
               <div style={{ background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 16, padding: '8px 12px', flex: 1, minWidth: 0 }}>
                 <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{heroOverLimitCount > 0 ? t.expenses.categories.overLimit : t.expenses.categories.nearLimit}</div>
-                <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, color: heroOverLimitCount > 0 ? 'var(--aurora-rose)' : heroNearLimitCount > 0 ? 'var(--aurora-amber)' : 'var(--aurora-hi)' }}>{heroOverLimitCount > 0 ? heroOverLimitCount : heroNearLimitCount}</div>
+                <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: heroOverLimitCount > 0 ? 'var(--aurora-rose)' : heroNearLimitCount > 0 ? 'var(--aurora-amber)' : 'var(--aurora-hi)' }}>{heroOverLimitCount === 1 ? `1 · ${heroStatuses.find(b => levelOfStatus(b) === 'over')?.categoryName ?? ''}` : heroOverLimitCount > 0 ? heroOverLimitCount : heroNearLimitCount}</div>
               </div>
             </div>
           </HeroCard>
@@ -877,7 +877,10 @@ export function CategoriesPage({ showToast, scope = 'personal', onNavigate }: { 
           {/* Trips and projects across categories (N7) */}
           <TagsSection onNavigate={onNavigate} />
 
-          <div className="lg:hidden" style={{ height: 180 }} />
+          {/* Room under the last section for the bottom nav. flexShrink 0: an empty
+              item of this scrolling flex column would otherwise shrink to nothing
+              and the nav covered the tags */}
+          <div className="lg:hidden" style={{ height: 'var(--page-pad-bottom)', flexShrink: 0 }} />
         </div>
 
       </div>

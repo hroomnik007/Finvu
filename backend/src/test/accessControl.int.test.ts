@@ -207,7 +207,7 @@ describe("transactions of another user", () => {
   });
 });
 
-describe("tags and split payments of another user", () => {
+describe("tags of another user", () => {
   it("tags are not listed and can't be changed, deleted or attached", async () => {
     const made = await call(alice, "POST", "/api/tags", { name: "Trip alice", budget: 100 });
     expect(made.status).toBe(201);
@@ -226,17 +226,6 @@ describe("tags and split payments of another user", () => {
     expect(byTag.json.data).toEqual([]);
     expect((await txRow(alice.tx))?.tagId).toBe(tagId);
     await call(alice, "PUT", `/api/transactions/${alice.tx}`, { tagId: null });
-  });
-
-  it("a payment can only be split by its owner, into parts that add up", async () => {
-    const parts = [{ amount: 6, categoryId: alice.category }, { amount: 5, categoryId: alice.category }];
-    expect((await call(carol, "POST", `/api/transactions/${alice.tx}/split`, { parts })).status).toBe(403);
-    expect((await call(bob, "POST", `/api/transactions/${alice.tx}/split`, { parts })).status).toBe(403);
-    // A part may not carry someone else's category
-    expect((await call(carol, "POST", `/api/transactions/${carol.tx}/split`, { parts: [{ amount: 6, categoryId: carol.category }, { amount: 5, categoryId: alice.category }] })).status).toBe(400);
-    expect((await call(alice, "POST", `/api/transactions/${alice.fixedTx}/split`, { parts })).json.code).toBe("SPLIT_NOT_ALLOWED");
-    expect((await call(alice, "POST", `/api/transactions/${alice.tx}/split`, { parts: [parts[0], { amount: 4.99, categoryId: alice.category }] })).json.code).toBe("SPLIT_SUM_MISMATCH");
-    expect(await txRow(alice.tx)).toMatchObject({ amount: "11.00", splitGroup: null });
   });
 });
 
