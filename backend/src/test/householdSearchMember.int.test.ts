@@ -118,4 +118,21 @@ describe("household activity", () => {
   it("stays closed to non-members", async () => {
     expect((await get(outsider, `/api/households/${householdId}/activity?year=2026&month=3`)).status).toBe(403);
   });
+
+  it("lists the month by payment date, newest first, in pages", async () => {
+    // Entered in the opposite order to their payment dates
+    await db.insert(transactions).values([
+      { type: "expense", amount: "1.00", date: "2026-03-02", userId: me.id, createdBy: me.id, householdId, description: "act early" },
+      { type: "expense", amount: "1.00", date: "2026-03-25", userId: partner.id, createdBy: partner.id, householdId, description: "act late" },
+    ]);
+    const all = await get(me, `/api/households/${householdId}/activity?year=2026&month=3&limit=50`);
+    expect(all.json.map((a: { date: string }) => a.date)).toEqual(["2026-03-25", "2026-03-10", "2026-03-10", "2026-03-02"]);
+    // Pages of one row add up to the same list, with no row twice
+    const paged: string[] = [];
+    for (let offset = 0; offset < 5; offset++) {
+      const page = await get(me, `/api/households/${householdId}/activity?year=2026&month=3&limit=1&offset=${offset}`);
+      paged.push(...page.json.map((a: { id: string }) => a.id));
+    }
+    expect(paged).toEqual(all.json.map((a: { id: string }) => a.id));
+  });
 });

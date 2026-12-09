@@ -392,8 +392,11 @@ export async function getActivity(req: AuthRequest, res: Response): Promise<void
   const isMember = await assertMember(householdId, req.userId!, res);
   if (!isMember) return;
 
+  // The whole month, newest payment date first, read in pages (limit ≤ 50, offset)
   const limitRaw = parseInt((req.query["limit"] as string) ?? "10", 10);
-  const limit = Math.min(isNaN(limitRaw) ? 10 : limitRaw, 50);
+  const limit = Math.max(1, Math.min(isNaN(limitRaw) ? 10 : limitRaw, 50));
+  const offsetRaw = parseInt((req.query["offset"] as string) ?? "0", 10);
+  const offset = isNaN(offsetRaw) || offsetRaw < 0 ? 0 : Math.min(offsetRaw, 100_000);
 
   const now = appToday();
   const yearRaw = parseInt((req.query["year"] as string) ?? "", 10);
@@ -405,9 +408,11 @@ export async function getActivity(req: AuthRequest, res: Response): Promise<void
 
   const rows = await db
     .select({
+      id: transactions.id,
       type: transactions.type,
       amount: transactions.amount,
       description: transactions.description,
+      date: transactions.date,
       createdBy: transactions.createdBy,
       createdByName: users.name,
       createdAt: transactions.createdAt,
@@ -423,11 +428,14 @@ export async function getActivity(req: AuthRequest, res: Response): Promise<void
         sql`${transactions.date} < ${nextMonth}`
       )
     )
-    .orderBy(desc(transactions.createdAt))
-    .limit(limit);
+    .orderBy(desc(transactions.date), desc(transactions.createdAt), desc(transactions.id))
+    .limit(limit)
+    .offset(offset);
 
   res.json(
     rows.map((r) => ({
+      id: r.id,
+      date: r.date,
       type: r.type,
       amount: parseFloat(r.amount as string),
       description: r.description,
