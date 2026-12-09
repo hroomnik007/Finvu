@@ -246,7 +246,9 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
         const bs = getBudgetForCat(catId)
         // (a split only redistributes money already counted: no limit warning)
         if (bs && !splitParts) {
-          const newSpent = bs.spent + amount
+          // Editing: the row's old amount is already in `spent` when it stays in this category
+          const already = editing && String(editing.categoryId) === String(catId) ? editing.amount : 0
+          const newSpent = bs.spent - already + amount
           const newPct = (newSpent / bs.limit) * 100
           if (newPct >= 100 && bs.percentage < 100) showToast(t.expenses.variable.toastLimitExceeded.replace('{name}', bs.categoryName))
           else if (newPct >= 90 && bs.percentage < 90) showToast(t.expenses.variable.toastLimitWarning.replace('{name}', bs.categoryName))

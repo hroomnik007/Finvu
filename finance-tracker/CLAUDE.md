@@ -134,7 +134,7 @@ docker exec finance-tracker-repo-backend-1 node dist/scripts/migrate.js
 
 - **Štítky (N7)**: tabuľka `tags` (názov, farba, voliteľný `budget`), na transakcii `tag_id` (jeden štítok na riadok, `ON DELETE SET NULL`). API `GET/POST/PATCH/DELETE /api/tags`; zoznam nesie `spent` a `count` (výdavky so štítkom, celé obdobie). `GET /api/transactions?tag=` filtruje. Správa v Kategórie → Štítky (`components/TagsSection.tsx`), výber vo formulári výdavku (`TagPicker`), filter v Hľadať (odovzdanie cez `sessionStorage` `finvu_search_tag`)
 - **Rozdelenie platby (N6)**: `POST /api/transactions/:id/split` `{ parts: [{ amount, categoryId }] }` (2–10 častí, len jednorazový výdavok, súčet musí sedieť na cent, inak `SPLIT_SUM_MISMATCH`). Prvá časť ostáva na pôvodnom riadku, ďalšie sú nové bežné riadky s rovnakým popisom, dátumom a štítkom; všetky majú `split_group` = id pôvodného riadku. Rozpočty a súčty preto nepotrebujú výnimku
-- Záloha (`lib/backup.ts`) štítky ani `split_group` zatiaľ nenesie (rozdelené časti sa zálohujú ako bežné riadky)
+- Záloha (`lib/backup.ts`) nesie štítky (`data.tags`) a na riadkoch `tagId` + `splitGroup`; pri obnove dostanú nové id (skupina rozdelenia nové UUID), pri zlúčení sa štítok s rovnakým názvom použije znova. Staršie zálohy bez týchto polí sa obnovia ďalej (verzia formátu ostáva 1)
 
 ## Modul Profil
 

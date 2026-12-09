@@ -2,15 +2,17 @@
 //
 // The backup holds only what the user entered: transactions (with recurring
 // series, their ends and price changes, which are just more rows), categories
-// with limits, import rules, savings goals with deposits, hidden subscription
+// with limits, import rules, tags (trips/projects) and which rows were split
+// from one payment, savings goals with deposits, hidden subscription
 // suggestions and a few settings.
 // Never credentials, sessions, tokens, passkeys or other household members' rows.
 // The browser encrypts the JSON before it is saved, so the server only ever sees
 // it in the clear over the authenticated API, like any other request.
+import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../db";
-import { users, categories, categoryRules, transactions, savingsGoals, savingsDeposits, subscriptionDismissals } from "../db/schema";
+import { users, categories, categoryRules, tags, transactions, savingsGoals, savingsDeposits, subscriptionDismissals } from "../db/schema";
 
 export const BACKUP_FORMAT = "finvu-backup";
 export const BACKUP_VERSION = 1;
@@ -40,8 +42,18 @@ const ruleSchema = z.object({
   categoryId: ref,
 });
 
+const tagSchema = z.object({
+  id: ref,
+  name: z.string().min(1).max(60),
+  color: z.string().max(20).nullable(),
+  budget: money.nullable(),
+});
+
 const transactionSchema = z.object({
   categoryId: ref.nullable(),
+  // Absent in backups made before tags and split payments existed
+  tagId: ref.nullable().optional(),
+  splitGroup: ref.nullable().optional(),
   type: z.enum(["income", "expense"]),
   amount: money,
   description: z.string().max(500).nullable(),
@@ -87,6 +99,7 @@ export const backupSchema = z.object({
     settings: settingsSchema,
     categories: z.array(categorySchema).max(2_000),
     categoryRules: z.array(ruleSchema).max(5_000),
+    tags: z.array(tagSchema).max(2_000).default([]),
     transactions: z.array(transactionSchema).max(200_000),
     savingsGoals: z.array(goalSchema).max(1_000),
     savingsDeposits: z.array(depositSchema).max(50_000),
@@ -113,6 +126,7 @@ export async function buildBackup(userId: string, now = new Date()): Promise<Bac
   const cats = await db.select().from(categories).where(eq(categories.userId, userId)).orderBy(categories.createdAt);
   const rules = await db.select().from(categoryRules).where(eq(categoryRules.userId, userId)).orderBy(categoryRules.createdAt);
   // Only rows the user owns: in a household the others' rows stay theirs
+  const tagRows = await db.select().from(tags).where(eq(tags.userId, userId)).orderBy(tags.createdAt);
   const txs = await db.select().from(transactions).where(eq(transactions.userId, userId)).orderBy(transactions.date, transactions.createdAt);
   const goals = await db.select().from(savingsGoals).where(eq(savingsGoals.userId, userId)).orderBy(savingsGoals.createdAt);
   // created_at has no time zone: carry the stored value as text so it comes back unchanged
@@ -123,6 +137,7 @@ export async function buildBackup(userId: string, now = new Date()): Promise<Bac
   const dismissals = await db.select({ key: subscriptionDismissals.patternKey }).from(subscriptionDismissals)
     .where(eq(subscriptionDismissals.userId, userId)).orderBy(subscriptionDismissals.patternKey);
   const ownCats = new Set(cats.map(c => c.id));
+  const ownTags = new Set(tagRows.map(t => t.id));
 
   return {
     format: BACKUP_FORMAT,
@@ -135,10 +150,13 @@ export async function buildBackup(userId: string, now = new Date()): Promise<Bac
         budgetLimit: c.budgetLimit, autoLimit: c.autoLimit, limitReserve: c.limitReserve, shared: c.shared, sortOrder: c.sortOrder,
       })),
       categoryRules: rules.map(r => ({ keyword: r.keyword, categoryId: r.categoryId })),
+      tags: tagRows.map(t => ({ id: t.id, name: t.name, color: t.color, budget: t.budget })),
       transactions: txs.map(t => ({
         categoryId: t.categoryId && ownCats.has(t.categoryId) ? t.categoryId : null,
         type: t.type as "income" | "expense", amount: t.amount, description: t.description, date: t.date,
         isFixed: t.isFixed, endedOn: t.endedOn,
+        tagId: t.tagId && ownTags.has(t.tagId) ? t.tagId : null,
+        splitGroup: t.splitGroup,
       })),
       savingsGoals: goals.map(g => ({
         id: g.id, name: g.name, targetAmount: g.targetAmount, savedAmount: g.savedAmount, deadline: g.deadline,
@@ -182,6 +200,7 @@ export async function restoreBackup(userId: string, backup: Backup, mode: "repla
       await tx.delete(savingsGoals).where(eq(savingsGoals.userId, userId));
       await tx.delete(transactions).where(eq(transactions.userId, userId));
       await tx.delete(categoryRules).where(eq(categoryRules.userId, userId));
+      await tx.delete(tags).where(eq(tags.userId, userId));
       await tx.delete(categories).where(eq(categories.userId, userId));
       await tx.delete(subscriptionDismissals).where(eq(subscriptionDismissals.userId, userId));
       const s = d.settings;
@@ -228,6 +247,32 @@ export async function restoreBackup(userId: string, backup: Backup, mode: "repla
       counts.categoryRules += inserted.length;
     }
 
+    // Tags: backup id -> id in this account; in merge mode a tag with the same name is reused
+    const tagMap = new Map<string, string>();
+    const tagKey = (name: string) => name.trim().toLowerCase();
+    const existingTags = mode === "merge"
+      ? new Map((await tx.select({ id: tags.id, name: tags.name }).from(tags).where(eq(tags.userId, userId))).map(t => [tagKey(t.name), t.id]))
+      : new Map<string, string>();
+    const newTags = d.tags.filter(t => {
+      const hit = existingTags.get(tagKey(t.name));
+      if (hit) { tagMap.set(t.id, hit); return false }
+      return true;
+    });
+    for (const part of chunks(newTags)) {
+      const inserted = await tx.insert(tags).values(part.map(t => ({ userId, name: t.name, color: t.color, budget: t.budget })))
+        .returning({ id: tags.id });
+      part.forEach((t, i) => tagMap.set(t.id, inserted[i].id));
+    }
+
+    // Split payments: each group gets a fresh id, shared by its parts
+    const groupMap = new Map<string, string>();
+    const splitGroupOf = (g: string | null | undefined) => {
+      if (!g) return null;
+      let id = groupMap.get(g);
+      if (!id) { id = randomUUID(); groupMap.set(g, id) }
+      return id;
+    };
+
     // Transactions
     const seen = new Set<string>();
     if (mode === "merge") {
@@ -248,6 +293,8 @@ export async function restoreBackup(userId: string, backup: Backup, mode: "repla
         userId, createdBy: userId, householdId,
         categoryId: t.categoryId ? catMap.get(t.categoryId) ?? null : null,
         type: t.type, amount: t.amount, description: t.description, date: t.date, isFixed: t.isFixed, endedOn: t.endedOn,
+        tagId: t.tagId ? tagMap.get(t.tagId) ?? null : null,
+        splitGroup: splitGroupOf(t.splitGroup),
       });
     }
     for (const part of chunks(txRows)) {

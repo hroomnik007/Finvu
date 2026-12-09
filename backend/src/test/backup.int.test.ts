@@ -9,7 +9,7 @@ import { asc, eq, inArray } from "drizzle-orm";
 import { db } from "../db";
 import {
   users, households, householdMembers, categories, categoryRules, transactions,
-  savingsGoals, savingsDeposits, userSessions, pinDeviceTokens, webauthnCredentials, subscriptionDismissals,
+  savingsGoals, savingsDeposits, userSessions, pinDeviceTokens, webauthnCredentials, subscriptionDismissals, tags,
 } from "../db/schema";
 import { signAccessToken } from "../lib/tokens";
 import { errorHandler } from "../middleware/errorHandler";
@@ -32,6 +32,7 @@ let base = "";
 let server: ReturnType<typeof app.listen>;
 type U = { id: string; token: string; email: string };
 let alice: U, bob: U, dave: U, erin: U, frank: U, gina: U;
+const extra: U[] = [];
 
 async function makeUser(name: string): Promise<U> {
   const email = `${name}-${run}@backup.test`;
@@ -132,7 +133,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   server?.close();
-  const ids = [alice, bob, dave, erin, frank, gina].filter(Boolean).map(u => u.id);
+  const ids = [alice, bob, dave, erin, frank, gina, ...extra].filter(Boolean).map(u => u.id);
   await db.update(users).set({ householdId: null }).where(inArray(users.id, ids));
   await db.delete(households).where(inArray(households.createdBy, ids));
   await db.delete(users).where(inArray(users.id, ids));
@@ -252,6 +253,45 @@ describe("backup round trip", () => {
     expect(res.status).toBe(200);
     expect((await res.json()).data).toMatchObject({ transactions: 7, subscriptionDismissals: 0 });
     expect((await aggregates(gina.id)).dismissals).toEqual([]);
+  });
+
+  it("carries tags and split payments, into new ids", async () => {
+    const ivan = await makeUser("ivan"), jana = await makeUser("jana");
+    extra.push(ivan, jana);
+    const [cat] = await db.insert(categories).values({ userId: ivan.id, name: "Cesta", type: "expense" }).returning({ id: categories.id });
+    const [trip] = await db.insert(tags).values({ userId: ivan.id, name: "Chorvátsko", budget: "900.00" }).returning({ id: tags.id });
+    const [orig] = await db.insert(transactions).values({ userId: ivan.id, createdBy: ivan.id, categoryId: cat.id, type: "expense", amount: "30.00", description: "Shell", date: "2026-07-03", tagId: trip.id }).returning({ id: transactions.id });
+    await db.update(transactions).set({ splitGroup: orig.id }).where(eq(transactions.id, orig.id));
+    await db.insert(transactions).values([
+      { userId: ivan.id, createdBy: ivan.id, categoryId: cat.id, type: "expense", amount: "12.00", description: "Shell", date: "2026-07-03", tagId: trip.id, splitGroup: orig.id },
+      { userId: ivan.id, createdBy: ivan.id, categoryId: cat.id, type: "expense", amount: "5.00", description: "Káva", date: "2026-07-04" },
+    ]);
+
+    const backup = await (await get(ivan.token)).json();
+    expect(backup.data.tags).toEqual([{ id: trip.id, name: "Chorvátsko", color: null, budget: "900.00" }]);
+    expect((await restore(jana.token, { mode: "replace", backup })).status).toBe(200);
+
+    const [janaTag] = await db.select().from(tags).where(eq(tags.userId, jana.id));
+    expect(janaTag).toMatchObject({ name: "Chorvátsko", budget: "900.00" });
+    expect(janaTag.id).not.toBe(trip.id);
+    const rows = await db.select().from(transactions).where(eq(transactions.userId, jana.id)).orderBy(asc(transactions.amount));
+    const shell = rows.filter(r => r.description === "Shell");
+    expect(shell.map(r => r.tagId)).toEqual([janaTag.id, janaTag.id]);
+    expect(shell[0].splitGroup).toBeTruthy();
+    expect(shell[0].splitGroup).toBe(shell[1].splitGroup);
+    expect(shell[0].splitGroup).not.toBe(orig.id);
+    expect(rows.find(r => r.description === "Káva")).toMatchObject({ tagId: null, splitGroup: null });
+
+    // merge into an account that has a tag with the same name reuses it
+    const res = await restore(jana.token, { mode: "merge", backup });
+    expect((await res.json()).data).toMatchObject({ transactions: 0, skippedTransactions: 3 });
+    expect(await db.select().from(tags).where(eq(tags.userId, jana.id))).toHaveLength(1);
+
+    // a file made before tags existed still restores
+    const { tags: _omit, ...oldData } = backup.data;
+    oldData.transactions = oldData.transactions.map(({ tagId: _t, splitGroup: _g, ...t }: Record<string, unknown>) => t);
+    expect((await restore(jana.token, { mode: "replace", backup: { ...backup, data: oldData } })).status).toBe(200);
+    expect(await db.select().from(tags).where(eq(tags.userId, jana.id))).toHaveLength(0);
   });
 
   it("is rate limited", async () => {
