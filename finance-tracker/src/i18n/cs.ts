@@ -415,6 +415,11 @@ export const cs: Translations = {
     transactionsThisMonth: 'Transakce tento měsíc: {n}',
     avgPerDay: 'průměr {amount} denně',
     statTransactions: 'Transakce',
+    // VH (V1): phone hero; with 4+ categories the third number sums the rest
+    heroOthers: { one: 'Další {n}', few: 'Další {n}', many: 'Dalších {n}' },
+    heroShare: '{pct} z variabilních výdajů',
+    heroDaily: 'Denně',
+    heroLargest: 'Největší',
     activeCount: 'aktivní: {n}',
     overrideLimitTitle: 'Přepsat limit?',
     overrideLimitManual: 'Tato kategorie má ručně nastavený limit',
@@ -979,6 +984,7 @@ export const cs: Translations = {
   savings: {
     sharedChip: 'Společný',
     sharedTitle: 'Společné spoření',
+    sharedGoalsTitle: 'Společné cíle',
     ownerRole: 'Vlastník cíle',
     memberRole: 'Člen',
     invitePending: 'čeká na potvrzení',
@@ -987,6 +993,8 @@ export const cs: Translations = {
     cancelInvite: 'Zrušit',
     leaveGoal: 'Opustit cíl',
     leaveConfirm: 'Opustit tento cíl? Tvoje vklady v něm zůstanou.',
+    removeMember: 'Odebrat',
+    removeMemberConfirm: 'Odebrat z cíle: {name}? Vklady v cíli zůstanou.',
     inviteCardTitle: '{name} tě zve do cíle „{goal}“',
     inviteCardDesc: 'Společné spoření: cíl uvidíš i ty a budeš do něj moct vkládat. Po přijetí se ti zapne Spoření.',
     acceptInvite: 'Přijmout',
@@ -1209,6 +1217,11 @@ export const cs: Translations = {
     moreFilters: 'Částka a datum',
     rangeFrom: 'od {x}',
     rangeTo: 'do {x}',
+    // N6: one-tap filters (set the date range or the minimum amount)
+    thisMonth: 'Tento měsíc',
+    lastMonth: 'Minulý měsíc',
+    over: 'Nad {amount}',
+    quick: 'Rychlé filtry',
   },
   annual: {
     chartTitle: 'Příjmy a výdaje po měsících',

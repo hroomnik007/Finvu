@@ -415,6 +415,11 @@ export const en: Translations = {
     transactionsThisMonth: 'Transactions this month: {n}',
     avgPerDay: '{amount} a day on average',
     statTransactions: 'Transactions',
+    // VH (V1): phone hero; with 4+ categories the third number sums the rest
+    heroOthers: { one: '{n} more', few: '{n} more', many: '{n} more' },
+    heroShare: '{pct} of variable expenses',
+    heroDaily: 'Per day',
+    heroLargest: 'Largest',
     activeCount: '{n} active',
     overrideLimitTitle: 'Overwrite limit?',
     overrideLimitManual: 'This category has a manually set limit of',
@@ -979,6 +984,7 @@ export const en: Translations = {
   savings: {
     sharedChip: 'Shared',
     sharedTitle: 'Shared saving',
+    sharedGoalsTitle: 'Shared goals',
     ownerRole: 'Goal owner',
     memberRole: 'Member',
     invitePending: 'waiting to accept',
@@ -987,6 +993,8 @@ export const en: Translations = {
     cancelInvite: 'Cancel',
     leaveGoal: 'Leave goal',
     leaveConfirm: 'Leave this goal? Your deposits stay in it.',
+    removeMember: 'Remove',
+    removeMemberConfirm: 'Remove from the goal: {name}? Deposits stay in the goal.',
     inviteCardTitle: '{name} invited you to the goal “{goal}”',
     inviteCardDesc: 'Shared saving: you both see the goal and can deposit into it. Accepting turns on Savings for you.',
     acceptInvite: 'Accept',
@@ -1209,6 +1217,11 @@ export const en: Translations = {
     moreFilters: 'Amount and date',
     rangeFrom: 'from {x}',
     rangeTo: 'up to {x}',
+    // N6: one-tap filters (set the date range or the minimum amount)
+    thisMonth: 'This month',
+    lastMonth: 'Last month',
+    over: 'Over {amount}',
+    quick: 'Quick filters',
   },
   annual: {
     chartTitle: 'Income and expenses by month',

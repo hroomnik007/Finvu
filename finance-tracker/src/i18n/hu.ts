@@ -415,6 +415,11 @@ export const hu: Translations = {
     transactionsThisMonth: 'Tranzakciók ebben a hónapban: {n}',
     avgPerDay: 'átlag napi {amount}',
     statTransactions: 'Tranzakciók',
+    // VH (V1): phone hero; with 4+ categories the third number sums the rest
+    heroOthers: { one: 'További {n}', few: 'További {n}', many: 'További {n}' },
+    heroShare: 'A változó kiadások {pct}-a',
+    heroDaily: 'Naponta',
+    heroLargest: 'Legnagyobb',
     activeCount: '{n} aktív',
     overrideLimitTitle: 'Felülírod a limitet?',
     overrideLimitManual: 'Ennek a kategóriának kézzel beállított limitje:',
@@ -979,6 +984,7 @@ export const hu: Translations = {
   savings: {
     sharedChip: 'Közös',
     sharedTitle: 'Közös takarékoskodás',
+    sharedGoalsTitle: 'Közös célok',
     ownerRole: 'A cél tulajdonosa',
     memberRole: 'Tag',
     invitePending: 'megerősítésre vár',
@@ -987,6 +993,8 @@ export const hu: Translations = {
     cancelInvite: 'Mégse',
     leaveGoal: 'Kilépés a célból',
     leaveConfirm: 'Kilépsz ebből a célból? A befizetéseid benne maradnak.',
+    removeMember: 'Eltávolítás',
+    removeMemberConfirm: 'Eltávolítod a célból: {name}? A befizetések a célban maradnak.',
     inviteCardTitle: '{name} meghív a(z) „{goal}” célba',
     inviteCardDesc: 'Közös takarékoskodás: mindketten látjátok a célt és befizethettek rá. Elfogadás után bekapcsol a Megtakarítás.',
     acceptInvite: 'Elfogadás',
@@ -1209,6 +1217,11 @@ export const hu: Translations = {
     moreFilters: 'Összeg és dátum',
     rangeFrom: '{x}-tól',
     rangeTo: '{x}-ig',
+    // N6: one-tap filters (set the date range or the minimum amount)
+    thisMonth: 'Ez a hónap',
+    lastMonth: 'Előző hónap',
+    over: '{amount} felett',
+    quick: 'Gyors szűrők',
   },
   annual: {
     chartTitle: 'Bevételek és kiadások havonta',

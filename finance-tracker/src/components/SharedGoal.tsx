@@ -3,7 +3,7 @@
 // household; an accepted member sees the goal and deposits, only the owner edits it.
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Users } from 'lucide-react'
+import { Target, Users } from 'lucide-react'
 import { acceptGoalInvite, declineGoalInvite, inviteToGoal, listGoalInvites, removeGoalMember } from '../api/savings'
 import { useAuth } from '../context/AuthContext'
 import { useHousehold } from '../hooks/useHousehold'
@@ -12,6 +12,8 @@ import { useTranslation } from '../i18n'
 import { showErrorToast, showToast } from '../lib/toastStore'
 import { apiErrorMessage } from '../utils/apiError'
 import type { SavingsGoal } from '../types'
+import { SAVINGS_ICON_MAP } from '../utils/savingsIcons'
+import { formatDateLocale } from '../utils/format'
 import { GlassCard } from './GlassCard'
 import { MemberAvatar } from './MemberAvatar'
 
@@ -87,6 +89,8 @@ export function SharedGoalSection({ goal, onLeft }: { goal: SavingsGoal; onLeft:
   const qc = useQueryClient()
   const [busy, setBusy] = useState(false)
   const [confirmLeave, setConfirmLeave] = useState(false)
+  // SC1: the owner removes a member who already accepted, after a confirmation
+  const [confirmRemove, setConfirmRemove] = useState<{ userId: string; name: string } | null>(null)
   if (!goal.id || !user) return null
 
   const sharing = goal.sharing ?? { role: 'owner' as const }
@@ -131,8 +135,18 @@ export function SharedGoalSection({ goal, onLeft }: { goal: SavingsGoal; onLeft:
           ) : p.status !== 'pending' && (
             <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13.5, fontWeight: 700, color: 'var(--aurora-hi)', whiteSpace: 'nowrap' }}>{formatAmount(contributed(p.userId))}</span>
           )}
+          {isOwner && p.status === 'accepted' && (
+            <button type="button" disabled={busy} onClick={() => setConfirmRemove({ userId: p.userId, name: p.name })} style={{ ...quietBtn, height: 30, fontSize: 12 }}>{t.savings.removeMember}</button>
+          )}
         </div>
       ))}
+      {confirmRemove && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+          <span style={{ fontFamily: font, fontSize: 12.5, color: 'var(--aurora-lo)', flex: '1 1 180px' }}>{t.savings.removeMemberConfirm.replace('{name}', confirmRemove.name)}</span>
+          <button type="button" disabled={busy} onClick={() => run(async () => { await removeGoalMember(goal.id!, confirmRemove.userId); setConfirmRemove(null) })} style={{ ...quietBtn, color: 'var(--aurora-rose)' }}>{t.common.yes}</button>
+          <button type="button" onClick={() => setConfirmRemove(null)} style={quietBtn}>{t.common.no}</button>
+        </div>
+      )}
       {candidates.length > 0 && (
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: people.length ? 8 : 0 }}>
           {candidates.map(m => (
@@ -158,5 +172,52 @@ export function SharedGoalSection({ goal, onLeft }: { goal: SavingsGoal; onLeft:
         )
       )}
     </div>
+  )
+}
+
+/** N5: shared goals on Domácnosť, only when one exists; the bar shows who put in what. */
+export function SharedGoalsCard({ goals, colorOf }: { goals: SavingsGoal[]; colorOf: (userId: string) => string }) {
+  const { t, locale } = useTranslation()
+  const { formatAmount } = useFormatters()
+  const shared = goals.filter(g => g.id && g.sharing?.members?.some(m => m.status === 'accepted'))
+  if (!shared.length) return null
+  return (
+    <GlassCard radius={20}>
+      <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: '0 0 4px' }}>{t.savings.sharedGoalsTitle}</p>
+      {shared.map((g, i) => {
+        const s = g.sharing!
+        const people = [s.owner, ...(s.members ?? []).filter(m => m.status === 'accepted')].filter((p): p is NonNullable<typeof p> => !!p)
+        const parts = people.map(p => ({ ...p, amount: s.contributions?.find(c => c.userId === p.userId)?.amount ?? 0 }))
+        // Money put in when the goal was created has no depositor
+        const other = Math.max(0, g.savedAmount - parts.reduce((sum, p) => sum + p.amount, 0))
+        const scale = Math.max(g.targetAmount, g.savedAmount, 1)
+        const Icon = SAVINGS_ICON_MAP[g.icon ?? ''] ?? Target
+        const accent = g.color ?? 'var(--aurora-violet)'
+        const sub = [`${formatAmount(g.savedAmount)} ${t.savings.ofAmount.replace('{amount}', formatAmount(g.targetAmount))}`,
+          ...(g.deadline ? [t.savings.dueOn.replace('{date}', formatDateLocale(g.deadline, locale, { day: 'numeric', month: 'numeric', year: 'numeric' }))] : [])].join(' · ')
+        return (
+          <button key={g.id} type="button" onClick={() => { window.location.hash = `savings?id=${g.id}` }}
+            style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderTop: i > 0 ? '1px solid var(--aurora-gline)' : 'none', background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left', font: 'inherit', color: 'inherit' }}>
+            <span style={{ width: 36, height: 36, borderRadius: '50%', background: `color-mix(in srgb, ${accent} 16%, transparent)`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <Icon size={18} color={accent} strokeWidth={1.8} aria-hidden />
+            </span>
+            <span style={{ flex: 1, minWidth: 0, display: 'block' }}>
+              <span style={{ display: 'block', fontFamily: font, fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)' }}>{g.name}</span>
+              <span style={{ display: 'block', fontFamily: font, fontSize: 12, color: 'var(--aurora-lo)', marginTop: 1 }}>{sub}</span>
+              <span aria-hidden style={{ display: 'flex', gap: 2, height: 6, borderRadius: 9, overflow: 'hidden', background: 'var(--aurora-gline)', margin: '7px 0 5px' }}>
+                {parts.filter(p => p.amount > 0).map(p => <span key={p.userId} style={{ width: `${p.amount / scale * 100}%`, background: colorOf(p.userId) }} />)}
+                {other > 0 && <span style={{ width: `${other / scale * 100}%`, background: 'color-mix(in srgb, var(--aurora-hi) 30%, transparent)' }} />}
+              </span>
+              <span style={{ display: 'flex', gap: 10, flexWrap: 'wrap', fontFamily: font, fontSize: 12, color: 'var(--aurora-lo)' }}>
+                {parts.map(p => <span key={p.userId} style={{ whiteSpace: 'nowrap' }}><b style={{ color: colorOf(p.userId) }}>{p.name}</b> {formatAmount(p.amount)}</span>)}
+              </span>
+            </span>
+            <span style={{ display: 'flex', flexShrink: 0 }}>
+              {people.map((p, k) => <span key={p.userId} style={{ marginLeft: k ? -6 : 0, borderRadius: '50%', boxShadow: '0 0 0 2px var(--aurora-panel)' }}><MemberAvatar userId={p.userId} userName={p.name} avatarUrl={p.avatarUrl} size={24} /></span>)}
+            </span>
+          </button>
+        )
+      })}
+    </GlassCard>
   )
 }

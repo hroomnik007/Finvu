@@ -117,6 +117,8 @@ docker exec finance-tracker-repo-backend-1 node dist/scripts/migrate.js
   - Člen vidí cieľ a vkladá; upraviť, pozastaviť a zmazať smie len vlastník (403). Každý maže len svoje vklady. Vklad znižuje zostatok toho, kto ho vložil (`savings_deposits.user_id`). Opustiť / zrušiť pozvanie = `DELETE /:id/members/:userId`; vklady v cieli ostanú
   - Cudzí cieľ = 403, neexistujúci = 404 (test `accessControl` to vyžaduje)
   - UI: štítok „Spoločný“ v riadku cieľa, v detaile blok „Spoločné sporenie“ (`components/SharedGoal.tsx`: ľudia, kto koľko vložil, Pozvať / Zrušiť / Opustiť cieľ), vo Vkladoch meno vkladateľa. Mená sa neskloňujú (tlačidlo „Danka Pozvať“, toast „Pozvanie odoslané: Danka“)
+  - Vlastník odoberie aj člena, ktorý prijal („Odobrať“ s potvrdením, SC1)
+  - Domácnosť má kartu „Spoločné ciele“ (N5, `SharedGoalsCard`) len ak existuje cieľ s prijatým členom; pás po členoch vo farbách Domácnosti (ty modrá, ostatní z palety), ťuknutie otvorí cieľ (`#savings?id=`; App prepíše hash len pri zmene stránky, aby sa `?id=` nestratil)
   - Záloha nesie len vlastné vklady vo vlastných cieľoch
 
 ## Modul Kategórie
@@ -293,13 +295,14 @@ Zámok prihlasovania (`lib/loginLockout.ts`, `lib/lockoutStore.ts`, politika v `
 - Kostra aplikácie (navigácia, `Topbar`, obsah stránky v `PullToRefresh`) je v `src/App.tsx`; presné štýly wrapperov pozri tam
 - Šírku a centrovanie obsahu riadi `PullToRefresh` (`PAGE_MAX_WIDTH` = 1232): nastaví CSS premennú `--page-inset` na scroll kontajneri a stránky ju pridávajú do horizontálneho paddingu (`padding: 20px calc(20px + var(--page-inset, 0px))`), takže scrollbar ostáva na okraji obrazovky. Na page-level komponentoch (Dashboard, Income, …) sa nepoužíva `max-w-*`; k 2026-11-13 sa `max-w-*` v `src/` vyskytuje len v `ConfirmDialog` (dialóg, nie stránka). Sidebar a Topbar zostávajú na celú šírku
 - **Hero karty (H1 A, 2026-12-09)**: na desktope sú čísla v jednom riadku vpravo od veľkej sumy (`.hero-split` > suma + `.hero-stats` v `index.css`), lišta (Kategórie, Sporenie) pod celým riadkom
-- **Hero karty na mobile (HM, 2026-12-09)**: namiesto škvŕn jeden odtieň farby modulu v rohu (`--hero-tint`, prop `tint`), suma jednou farbou (centy menšie), Prehľad / Príjmy / Fixné / Domácnosť majú `HeroLedger` (`.mb-only`; desktop je `.hero-split dt-only`): veta pod sumou, pás o mesiaci a riadok čísel ako na výpise (bodky = časti pásu). Variabilné, Kategórie a Sporenie majú len vzhľad riadku čísel cez CSS; obsah hero Variabilných čaká na nový návrh (pôvodný s kategóriami zamietnutý: kategórií môže byť veľa)
+- **Hero karty na mobile (HM, 2026-12-09)**: namiesto škvŕn jeden odtieň farby modulu v rohu (`--hero-tint`, prop `tint`), suma jednou farbou (centy menšie), Prehľad / Príjmy / Fixné / Domácnosť majú `HeroLedger` (`.mb-only`; desktop je `.hero-split dt-only`): veta pod sumou, pás o mesiaci a riadok čísel ako na výpise (bodky = časti pásu). Kategórie a Sporenie majú len vzhľad riadku čísel cez CSS. **Variabilné (VH V1, 2026-12-10)**: do troch kategórií má každá svoje číslo; od štyroch dve najväčšie a tretie „Ďalších N“ so súčtom, ostatné sú v páse šedé dieliky (ľubovoľný počet sa zmestí). Ťuknutie na kategóriu ju vyberie; s vybraným čipom hero ukáže „X % z variabilných výdavkov“ a Transakcie / Denne / Najväčšia
 - Dashboard má na desktope (lg+) dva stĺpce (hlavný obsah vľavo, kontextový panel vpravo), na mobile jeden stĺpec; presné rozmery pozri `src/pages/Dashboard.tsx`
 
 ### Sidebar
 - Komponent `src/components/AppNav.tsx`; má rozbalený a zbalený stav, šírky idú cez CSS premenné `--sidebar-w` a `--sidebar-collapsed-w`. Tlačidlo zbaliť/rozbaliť je okrúhly 24 px gombík v strede pravej hrany panela (`.nav-edge`, vždy viditeľný; N1 2026-12-09 na želanie majiteľa, ako pred redizajnom). Je mimo `<aside>` v obale `.nav-shell`, lebo `overflow: hidden` panela ho kedysi orezal napoly. Nie pri logu, nie riadok dole, nie v hornej lište, nie vysúvanie po podržaní myši (všetko zamietnuté)
 
 ### Farby a pozadie
+- **Pozadie (BG B2, 2026-12-10)**: `--aurora-bg-image` = jemné zrno (SVG `feTurbulence`, dlaždica 160 px, zahladí schodíky prechodu na OLED) + svetlo zhora v strede + zvislý prechod (tmavá: #071F3B → #00070F, svetlá: #EEF5FD → #D3E4F5). Statické, žiadny pohyb
 - Pozadie stránky a farby všeobecne: tokeny `--aurora-bg` / `--aurora-bg-image` a ostatné `--aurora-*` z `src/index.css` (dark aj light), nie hardcoded hex
 
 ### Dashboard — sekcie
@@ -325,6 +328,7 @@ Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj prav
 - Formulár výdavku aj príjmu: suma → názov (`NameField`, „Za čo?“ / „Názov“, celá šírka) → návrh kategórie → kategórie → dátum. Rýchly zápis (N5) bol 2026-12-09 odstránený
 - Mobil Variabilné: čipy kategórií majú celý riadok, „Označiť“ je v hlavičke prvého dňa; dlhé podržanie riadku (`useLongPress`) spustí označovanie s tým riadkom
 - Príjmy: karta „Rok“ bola odstránená (RK 2026-12-09, opakovala hero; súčet roka je tretie číslo v hero). Karta „Zdroje príjmov“ bola odstránená
+- Hľadať (N6, 2026-12-10): rýchle filtre Tento mesiac / Minulý mesiac / Nad 100 € (nastavia dátum alebo minimum, druhé ťuknutie zruší), na mobile aj desktope; štítky len ak nejaké existujú. Posledné hľadania sa neukladajú (majiteľ nechce)
 - Kategórie: súhrn navrchu počíta spoločné kategórie za celú rodinu (rovnako ako karty), vlastné len tebe
 
 ### Ročný prehľad

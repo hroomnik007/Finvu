@@ -16,7 +16,7 @@ import { DateInput } from '../components/DateInput'
 import { CsvImportModal } from '../components/CsvImportModal'
 import { GlassCard } from '../components/GlassCard'
 import { HeroAmountPlaceholder, ListSkeleton, QueryError } from '../components/QueryState'
-import { HeroCard } from '../components/HeroCard'
+import { HeroCard, HeroFigure, HeroLedger, type LedgerCell, type LedgerSegment } from '../components/HeroCard'
 import { useVariableExpenses } from '../hooks/useVariableExpenses'
 import { useFixedExpenses } from '../hooks/useFixedExpenses'
 import { useCategories } from '../hooks/useCategories'
@@ -93,7 +93,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
   const { categories, addCategory } = useCategories()
   const budgetStatuses = useBudgetStatus({ categories, variableExpenses, fixedExpenses, month, year, family: scope === 'family' })
   const { isMine, ownerOf } = useRowOwner(scope)
-  const { formatAmount, formatAmountParts } = useFormatters()
+  const { formatAmount, formatAmountParts, formatPercent } = useFormatters()
   const { t, locale } = useTranslation()
   const offline = useOffline()
   const feedback = useSaveFeedback()
@@ -296,6 +296,67 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
       .sort((a, b) => b.date.localeCompare(a.date))
   , [variableExpenses, activeCategory, inCategory])
 
+  // VH (V1, phone hero): the month by category. Up to three categories each get a
+  // number; from four on the two largest do and the third number sums the rest,
+  // whose grey slices stay in the bar, so any number of categories fits.
+  const ledger = useMemo(() => {
+    const now = new Date()
+    const isNow = now.getFullYear() === year && now.getMonth() + 1 === month
+    const isPast = year < now.getFullYear() || (year === now.getFullYear() && month < now.getMonth() + 1)
+    const days = isNow ? now.getDate() : isPast ? new Date(year, month, 0).getDate() : 0
+    const daily = days > 0 ? filteredTotal / days : null
+    const groups = new Map<string, { name: string; color: string; total: number }>()
+    for (const e of variableExpenses) {
+      const c = catOf(e)
+      const key = nameKey(c?.name) || '—'
+      const g = groups.get(key) ?? { name: c?.name ?? t.annual.noCategory, color: c?.color ?? 'var(--aurora-faint)', total: 0 }
+      g.total += e.amount
+      groups.set(key, g)
+    }
+    const byTotal = [...groups.entries()].sort((a, b) => b[1].total - a[1].total)
+    return { daily, byTotal }
+  }, [variableExpenses, filteredTotal, month, year]) // eslint-disable-line react-hooks/exhaustive-deps
+  const greySlice = (i: number) => `color-mix(in srgb, var(--aurora-hi) ${i % 2 ? 26 : 16}%, transparent)`
+  const categoryIdByKey = (key: string) => categories.find(c => nameKey(c.name) === key)?.id ?? null
+  const ledgerParts = ((): { sub: string; segments: LedgerSegment[]; cells: LedgerCell[] } => {
+    const n = filteredSorted.length
+    const dailyCell: LedgerCell = { key: 'day', label: t.expenses.heroDaily, value: ledger.daily !== null ? formatAmount(ledger.daily) : '—' }
+    if (activeCategory) {
+      // One category picked: its share of the month, then its own numbers
+      const allTotal = variableExpenses.reduce((sum, e) => sum + e.amount, 0)
+      const color = categoriesMap.get(activeCategory)?.color ?? 'var(--aurora-rose)'
+      return {
+        sub: t.expenses.heroShare.replace('{pct}', formatPercent(allTotal > 0 ? Math.round(filteredTotal / allTotal * 100) : 0)),
+        segments: [{ value: filteredTotal, color }, { value: allTotal - filteredTotal, color: greySlice(0) }],
+        cells: [
+          { key: 'n', label: t.expenses.statTransactions, value: String(n) },
+          dailyCell,
+          { key: 'max', label: t.expenses.heroLargest, value: n ? formatAmount(Math.max(...filteredSorted.map(e => e.amount))) : '—' },
+        ],
+      }
+    }
+    const sub = [pluralCount(n, t.common.txCount, locale), ...(n && ledger.daily !== null ? [t.expenses.avgPerDay.replace('{amount}', formatAmount(ledger.daily))] : [])].join(' · ')
+    const list = ledger.byTotal
+    if (list.length === 0) return { sub, segments: [], cells: [{ key: 'n', label: t.expenses.statTransactions, value: '0' }, dailyCell] }
+    const shown = list.length <= 3 ? list : list.slice(0, 2)
+    const rest = list.length <= 3 ? [] : list.slice(2)
+    const pick = (key: string) => {
+      const id = categoryIdByKey(key)
+      return id ? () => setActiveCategory(id) : undefined
+    }
+    return {
+      sub,
+      segments: [
+        ...shown.map(([, g]) => ({ value: g.total, color: g.color })),
+        ...rest.map(([, g], i) => ({ value: g.total, color: greySlice(i) })),
+      ],
+      cells: [
+        ...shown.map(([key, g]) => ({ key, label: g.name, value: formatAmount(g.total), dot: g.color, onClick: pick(key) })),
+        ...(rest.length ? [{ key: 'rest', label: pluralText(rest.length, t.expenses.heroOthers, locale), value: formatAmount(rest.reduce((sum, [, g]) => sum + g.total, 0)), dot: greySlice(1) }] : []),
+      ],
+    }
+  })()
+
   const dayGroups = useMemo(() => {
     return filteredSorted.reduce<Array<{ date: string; dayNum: number; weekday: string; full: string; items: VariableExpense[]; dayTotal: number }>>((acc, e) => {
       const last = acc[acc.length - 1]
@@ -325,7 +386,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
             <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 6 }}>
               {t.expenses.variable.title} · {MONTH_NAME_VAR} {year}
             </div>
-            <div className="hero-split">
+            <div className="hero-split dt-only">
             {listLoading || listFailed ? <HeroAmountPlaceholder error={listFailed} /> : (
             <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap' as const }}>
               <span style={{
@@ -351,6 +412,15 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
               </div>
             )}
             </div>
+            {/* Phone (VH V1): sentence, the month by category in the bar, a ledger strip */}
+            {listLoading || listFailed ? <div className="mb-only"><HeroAmountPlaceholder error={listFailed} /></div> : (
+              <HeroLedger
+                figure={<HeroFigure main={formatAmountParts(animatedFilteredTotal).main} rest={formatAmountParts(animatedFilteredTotal).rest} />}
+                sub={ledgerParts.sub}
+                segments={ledgerParts.segments}
+                cells={ledgerParts.cells}
+              />
+            )}
           </HeroCard>
 
           {/* Category filter pills (the whole row on the phone) + "Označiť viac" on desktop; on the phone "Označiť" sits in the list's first day header */}

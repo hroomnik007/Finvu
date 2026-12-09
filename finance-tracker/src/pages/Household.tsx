@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Copy, Check, ChevronDown, Crown, Users } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
+import { SharedGoalsCard } from '../components/SharedGoal'
+import { useSavings } from '../hooks/useSavings'
 import { MemberAvatar } from '../components/MemberAvatar'
 import { BottomSheet } from '../components/BottomSheet'
 import { ConfirmDialog } from '../components/ConfirmDialog'
@@ -244,12 +246,17 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
   // "Podiel členov": each member's part of the shared categories' spend next
   // to their part of the income (the same per-member stats as the tiles)
   const monthResult = totalIncome - totalExpenses
+  // Member colours: the user blue, the others from the palette in household order
+  const memberColorOf = useCallback((id: string) => {
+    const palette = ['#C084FC', '#34D399', '#FBBF24', '#F472B6']
+    const others = (householdData?.members ?? []).filter(m => m.id !== user?.id)
+    return id === user?.id ? '#60A5FA' : palette[Math.max(0, others.findIndex(o => o.id === id)) % palette.length]
+  }, [householdData, user?.id])
+  const { goals: savingsGoals } = useSavings()
   const whoPays = useMemo(() => {
     const members = householdData?.members ?? []
     if (members.length < 2) return null
-    const palette = ['#C084FC', '#34D399', '#FBBF24', '#F472B6']
-    const others = members.filter(m => m.id !== user?.id)
-    const colorOf = (id: string) => id === user?.id ? '#60A5FA' : palette[others.findIndex(o => o.id === id) % palette.length]
+    const colorOf = memberColorOf
     const rows = members.map(m => {
       const st = stats?.per_member.find(p => p.user_id === m.id)
       const shared = categoryTiles.filter(x => x.shared).reduce((sum, x) => sum + (x.perMember.find(pm => pm.name === st?.name)?.amount ?? 0), 0)
@@ -261,7 +268,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
     const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0)
     const withPct = rows.map(r => ({ ...r, sharedPct: pct(r.shared, sharedTotal), incomePct: pct(r.income, incomeTotal) }))
     return { rows: withPct, sharedTotal, incomeTotal }
-  }, [householdData, stats, categoryTiles, user?.id])
+  }, [householdData, stats, categoryTiles, memberColorOf])
 
   if (!householdEnabled) {
     return (
@@ -563,6 +570,9 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
           onUnshare={id => void toggleShare(id, false)}
         />
       )}
+
+      {/* ── N5: shared savings goals, only when one exists ── */}
+      <SharedGoalsCard goals={savingsGoals} colorOf={memberColorOf} />
 
       {/* ── Activity: one timeline by payment date (U9) + member filter (V4);
           desktop keeps the month's totals per member beside it ── */}

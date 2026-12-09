@@ -120,6 +120,14 @@ describe("shared savings goal", () => {
     expect((await call(owner, "GET", "/")).body.data[0].savedAmount).toBe(250);
   });
 
+  it("the owner can remove a member who accepted", async () => {
+    expect((await call(owner, "POST", `/${goalId}/members`, { userId: partner.id })).status).toBe(201);
+    expect((await call(partner, "POST", `/${goalId}/accept`)).status).toBe(200);
+    expect((await call(partner, "GET", "/")).body.data).toHaveLength(1);
+    expect((await call(owner, "DELETE", `/${goalId}/members/${partner.id}`)).status).toBe(200);
+    expect((await call(partner, "GET", "/")).body.data).toEqual([]);
+  });
+
   it("a declined invitation is gone", async () => {
     expect((await call(owner, "POST", `/${goalId}/members`, { userId: partner.id })).status).toBe(201);
     expect((await call(partner, "POST", `/${goalId}/decline`)).status).toBe(200);

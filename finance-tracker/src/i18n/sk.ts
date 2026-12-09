@@ -413,6 +413,11 @@ export const sk = {
     transactionsThisMonth: 'Transakcie tento mesiac: {n}',
     avgPerDay: 'priemer {amount} denne',
     statTransactions: 'Transakcie',
+    // VH (V1): phone hero; with 4+ categories the third number sums the rest
+    heroOthers: { one: 'Ďalšia {n}', few: 'Ďalšie {n}', many: 'Ďalších {n}' },
+    heroShare: '{pct} z variabilných výdavkov',
+    heroDaily: 'Denne',
+    heroLargest: 'Najväčšia',
     activeCount: 'aktívne: {n}',
     overrideLimitTitle: 'Prepísať limit?',
     overrideLimitManual: 'Táto kategória má manuálne nastavený limit',
@@ -977,6 +982,7 @@ export const sk = {
   savings: {
     sharedChip: 'Spoločný',
     sharedTitle: 'Spoločné sporenie',
+    sharedGoalsTitle: 'Spoločné ciele',
     ownerRole: 'Vlastník cieľa',
     memberRole: 'Člen',
     invitePending: 'čaká na potvrdenie',
@@ -985,6 +991,8 @@ export const sk = {
     cancelInvite: 'Zrušiť',
     leaveGoal: 'Opustiť cieľ',
     leaveConfirm: 'Opustiť tento cieľ? Tvoje vklady v ňom ostanú.',
+    removeMember: 'Odobrať',
+    removeMemberConfirm: 'Odobrať z cieľa: {name}? Vklady v cieli ostanú.',
     inviteCardTitle: '{name} ťa pozýva do cieľa „{goal}“',
     inviteCardDesc: 'Spoločné sporenie: cieľ uvidíš aj ty a budeš doň môcť vkladať. Po prijatí sa ti zapne Sporenie.',
     acceptInvite: 'Prijať',
@@ -1207,6 +1215,11 @@ export const sk = {
     moreFilters: 'Suma a dátum',
     rangeFrom: 'od {x}',
     rangeTo: 'do {x}',
+    // N6: one-tap filters (set the date range or the minimum amount)
+    thisMonth: 'Tento mesiac',
+    lastMonth: 'Minulý mesiac',
+    over: 'Nad {amount}',
+    quick: 'Rýchle filtre',
   },
   annual: {
     chartTitle: 'Príjmy a výdavky po mesiacoch',

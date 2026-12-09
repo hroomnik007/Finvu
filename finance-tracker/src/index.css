@@ -18,7 +18,11 @@
 ───────────────────────────────────────── */
 :root, :root[data-theme="dark"] {
   --aurora-bg:       #000D19;
-  --aurora-bg-image: radial-gradient(1300px circle at 0% 0%, #002041 0%, #000D19 60%);
+  /* BG B2 (2026-12-10): lighter navy at the top, darker below, a soft light from the
+     top centre and a fine grain (160 px SVG tile) that hides gradient banding on OLED */
+  --aurora-bg-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(120% 40% at 50% 0%, #0D3260 0%, transparent 70%),
+    linear-gradient(180deg, #071F3B 0%, #03152A 45%, #00070F 100%);
   --aurora-hi:      #F5F3FF;
   --aurora-lo:      #A79FC9;
   --aurora-faint:   #B5AECF;
@@ -56,7 +60,9 @@
 ───────────────────────────────────────── */
 [data-theme="light"] {
   --aurora-bg:       #DAEAFA;
-  --aurora-bg-image: radial-gradient(1400px circle at 0% 0%, #F1F8FE 0%, #DAEAFA 70%);
+  --aurora-bg-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(120% 40% at 50% 0%, #FFFFFF 0%, transparent 70%),
+    linear-gradient(180deg, #EEF5FD 0%, #DFECF9 45%, #D3E4F5 100%);
   /* text + accent colours reach WCAG AA (4.5:1) on --aurora-bg #DAEAFA,
      the darkest surface text sits on in the light theme */
   --aurora-hi:      #221A2E;

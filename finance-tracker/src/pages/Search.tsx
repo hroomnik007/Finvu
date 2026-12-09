@@ -15,7 +15,7 @@ import { parseAmountInput } from '../utils/amountInput'
 import { DayHeader, DenseCard, DenseRow } from '../components/DenseList'
 import { DateInput } from '../components/DateInput'
 import { groupByDay, signedAmount } from '../utils/groupByDay'
-import { dayHeaderParts } from '../utils/format'
+import { dayHeaderParts, toLocalISO } from '../utils/format'
 import { pluralCount } from '../utils/plural'
 import { MemberAvatar } from '../components/MemberAvatar'
 import { useHousehold } from '../hooks/useHousehold'
@@ -62,7 +62,7 @@ function parseAmount(raw: string): number | undefined {
 export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
   const { t, locale } = useTranslation()
   const { user } = useAuth()
-  const { formatAmount, formatDate } = useFormatters()
+  const { formatAmount, formatAmountWhole, formatDate } = useFormatters()
   const [text, setText] = useState('')
   // Phone: amount and date filters fold into one row (they took half the screen)
   const [moreOpen, setMoreOpen] = useState(false)
@@ -98,6 +98,22 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
   const min = parseAmount(minAmount)
   const max = parseAmount(maxAmount)
   const hasFilter = !!(debounced || type !== 'all' || min !== undefined || max !== undefined || from || to || member !== 'all' || tag)
+
+  // N6 quick filters: a month sets the date range, "Nad 100 €" the minimum; a second tap clears it
+  const monthRange = (back: number): [string, string] => {
+    const now = new Date()
+    return [toLocalISO(new Date(now.getFullYear(), now.getMonth() - back, 1)), toLocalISO(new Date(now.getFullYear(), now.getMonth() - back + 1, 0))]
+  }
+  const QUICK_MIN = 100
+  const quick = [
+    { key: 'this', label: t.search.thisMonth, range: monthRange(0) },
+    { key: 'last', label: t.search.lastMonth, range: monthRange(1) },
+  ].map(q => {
+    const on = from === q.range[0] && to === q.range[1]
+    return { key: q.key, label: q.label, on, toggle: () => { setFrom(on ? '' : q.range[0]); setTo(on ? '' : q.range[1]) } }
+  })
+  const overOn = min === QUICK_MIN && max === undefined
+  quick.push({ key: 'over', label: t.search.over.replace('{amount}', formatAmountWhole(QUICK_MIN)), on: overOn, toggle: () => { setMinAmount(overOn ? '' : String(QUICK_MIN)); setMaxAmount('') } })
 
   // What the folded row says while amount / date filters are set: "od 20 €, 01.11.2026–30.11.2026"
   const range = (a: string | undefined, b: string | undefined) =>
@@ -157,6 +173,11 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {([['all', t.search.all], ['income', t.search.inc], ['expense', t.search.exp]] as const).map(([v, label]) => (
               <button key={v} type="button" onClick={() => setType(v)} style={chipStyle(type === v)}>{label}</button>
+            ))}
+          </div>
+          <div role="group" aria-label={t.search.quick} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {quick.map(q => (
+              <button key={q.key} type="button" aria-pressed={q.on} onClick={q.toggle} style={chipStyle(q.on)}>{q.label}</button>
             ))}
           </div>
           {tags.length > 0 && (

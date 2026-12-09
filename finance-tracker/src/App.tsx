@@ -291,7 +291,9 @@ function App() {
   }, [isAuthenticated, isLoading, user, settings, queryClient])
 
   useEffect(() => {
-    if (isAuthenticated) window.location.hash = page
+    // Keep a query on the same page (#savings?id=… opened from Domácnosť), the page
+    // reads it once it has loaded
+    if (isAuthenticated && window.location.hash.slice(1).split('?')[0] !== page) window.location.hash = page
   }, [page, isAuthenticated])
 
   // Shortcut or share launch: wait for the post-login navigation, then open the

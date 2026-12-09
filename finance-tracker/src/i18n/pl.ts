@@ -415,6 +415,11 @@ export const pl: Translations = {
     transactionsThisMonth: 'Transakcje w tym miesiącu: {n}',
     avgPerDay: 'średnio {amount} dziennie',
     statTransactions: 'Transakcje',
+    // VH (V1): phone hero; with 4+ categories the third number sums the rest
+    heroOthers: { one: 'Jeszcze {n}', few: 'Jeszcze {n}', many: 'Jeszcze {n}' },
+    heroShare: '{pct} wydatków zmiennych',
+    heroDaily: 'Dziennie',
+    heroLargest: 'Największy',
     activeCount: 'aktywne: {n}',
     overrideLimitTitle: 'Nadpisać limit?',
     overrideLimitManual: 'Ta kategoria ma ręcznie ustawiony limit',
@@ -979,6 +984,7 @@ export const pl: Translations = {
   savings: {
     sharedChip: 'Wspólny',
     sharedTitle: 'Wspólne oszczędzanie',
+    sharedGoalsTitle: 'Wspólne cele',
     ownerRole: 'Właściciel celu',
     memberRole: 'Członek',
     invitePending: 'czeka na potwierdzenie',
@@ -987,6 +993,8 @@ export const pl: Translations = {
     cancelInvite: 'Anuluj',
     leaveGoal: 'Opuść cel',
     leaveConfirm: 'Opuścić ten cel? Twoje wpłaty w nim zostaną.',
+    removeMember: 'Usuń',
+    removeMemberConfirm: 'Usunąć z celu: {name}? Wpłaty zostaną w celu.',
     inviteCardTitle: '{name} zaprasza cię do celu „{goal}”',
     inviteCardDesc: 'Wspólne oszczędzanie: oboje zobaczycie cel i możecie do niego wpłacać. Po akceptacji włączą ci się Oszczędności.',
     acceptInvite: 'Akceptuj',
@@ -1209,6 +1217,11 @@ export const pl: Translations = {
     moreFilters: 'Kwota i data',
     rangeFrom: 'od {x}',
     rangeTo: 'do {x}',
+    // N6: one-tap filters (set the date range or the minimum amount)
+    thisMonth: 'Ten miesiąc',
+    lastMonth: 'Poprzedni miesiąc',
+    over: 'Powyżej {amount}',
+    quick: 'Szybkie filtry',
   },
   annual: {
     chartTitle: 'Przychody i wydatki według miesięcy',
