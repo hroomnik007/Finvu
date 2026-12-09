@@ -36,7 +36,6 @@ export const hu: Translations = {
     greetingMorning: 'Jó reggelt',
     greetingDay: 'Jó napot',
     greetingEvening: 'Jó estét',
-    greetingNight: 'Jó éjszakát',
     balance: 'Egyenleg',
     difference: 'Különbség',
     positive: '↑ Pozitív',

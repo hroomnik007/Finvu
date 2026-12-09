@@ -36,7 +36,6 @@ export const en: Translations = {
     greetingMorning: 'Good morning',
     greetingDay: 'Good afternoon',
     greetingEvening: 'Good evening',
-    greetingNight: 'Good night',
     balance: 'Balance',
     difference: 'Difference',
     positive: '↑ Positive',

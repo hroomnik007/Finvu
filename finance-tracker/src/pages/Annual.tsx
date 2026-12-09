@@ -82,7 +82,10 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
     document.addEventListener('keydown', esc)
     return () => document.removeEventListener('keydown', esc)
   }, [picked])
-  const pickedRow = picked ? allRows.find(r => r.month === picked) ?? null : null
+  // Desktop: resting the mouse on a month shows it the same way; a click keeps it
+  const [hovered, setHovered] = useState<string | null>(null)
+  const shown = picked ?? hovered
+  const pickedRow = shown ? allRows.find(r => r.month === shown) ?? null : null
   // "Apríl – December": the months the year card covers, when not the whole year
   const lastIndex = year === currentYear ? nowDate.getMonth() : 11
   const monthWord = (i: number) => locale.startsWith('en') ? t.months[i] : t.months[i].toLocaleLowerCase(locale)
@@ -247,7 +250,7 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
                   </>}
                 </p>
               </div>
-              <div role="group" aria-labelledby="annual-chart-title" aria-description={t.annual.chartAria.replace('{year}', String(year))} style={{ display: 'flex', alignItems: 'stretch', gap: 2, flex: 1, minHeight: 190 }}>
+              <div role="group" aria-labelledby="annual-chart-title" aria-description={t.annual.chartAria.replace('{year}', String(year))} onPointerLeave={() => setHovered(null)} style={{ display: 'flex', alignItems: 'stretch', gap: 2, flex: 1, minHeight: 190 }}>
                 {allRows.map(r => {
                   const name = t.months[r.index]
                   const future = isFutureMonth(r.month)
@@ -255,13 +258,14 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
                   const label = r.empty
                     ? t.annual.barAriaEmpty.replace('{month}', name)
                     : t.annual.barAria.replace('{month}', name).replace('{income}', formatAmount(r.income)).replace('{expense}', formatAmount(r.expense))
-                  const on = picked === r.month
-                  const dim = picked !== null && !on
+                  const on = shown === r.month
+                  const dim = shown !== null && !on
                   return (
                     <button
                       key={r.month} type="button" disabled={r.empty} aria-pressed={on} aria-label={label}
-                      title={r.empty ? label : on ? t.annual.pickHint : label}
-                      onClick={() => setPicked(on ? null : r.month)}
+                      title={r.empty ? label : picked === r.month ? t.annual.pickHint : undefined}
+                      onPointerEnter={e => { if (e.pointerType === 'mouse' && !r.empty) setHovered(r.month) }}
+                      onClick={() => setPicked(picked === r.month ? null : r.month)}
                       style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: 0, background: 'transparent', border: 'none', cursor: r.empty ? 'default' : 'pointer', font: 'inherit', color: 'inherit' }}
                     >
                       <div aria-hidden="true" style={{ flex: 1, width: '100%', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 2, borderBottom: '1px solid var(--aurora-gline)', opacity: dim ? 0.32 : 1, transition: 'opacity .15s ease' }}>
@@ -302,8 +306,8 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
                   {rows.map(r => {
                     const faint = r.empty ? { color: 'var(--aurora-faint)', opacity: 0.6 } : null
                     return (
-                      <tr key={r.month} style={{ borderTop: '1px solid var(--aurora-gline)', background: picked === r.month ? 'var(--aurora-glass)' : undefined, fontWeight: picked === r.month ? 700 : undefined }}>
-                        <th scope="row" style={{ ...td, ...stickyCol, fontWeight: picked === r.month ? 700 : 500, ...faint }}>{t.months[r.index]}</th>
+                      <tr key={r.month} style={{ borderTop: '1px solid var(--aurora-gline)', background: shown === r.month ? 'var(--aurora-glass)' : undefined, fontWeight: shown === r.month ? 700 : undefined }}>
+                        <th scope="row" style={{ ...td, ...stickyCol, fontWeight: shown === r.month ? 700 : 500, ...faint }}>{t.months[r.index]}</th>
                         <td style={{ ...td, color: 'var(--aurora-emerald)', ...faint }}>{r.income > 0 ? formatAmount(r.income) : dash}</td>
                         <td style={{ ...td, color: 'var(--aurora-expense)', ...faint }}>{r.expense > 0 ? `\u2212${formatAmount(r.expense)}` : dash}</td>
                         <td style={{ ...td, fontWeight: 700, color: r.balance >= 0 ? 'var(--aurora-hi)' : 'var(--aurora-rose)', ...faint }}>{r.empty ? dash : signed(r.balance)}</td>

@@ -247,9 +247,6 @@ export function AppNav({ current, onChange, collapsed, onToggle, mobileOpen, onM
               onMouseEnter={openSubmenu}
               onMouseLeave={closeSubmenu}
             >
-              <div style={{ padding: '6px 16px 4px', fontSize: '12px', color: 'var(--aurora-faint)' }}>
-                {t.nav.expenses}
-              </div>
               {([
                 { page: 'variable-expenses' as Page, icon: <Receipt size={13} strokeWidth={1.5} />, label: t.nav.variable },
                 { page: 'fixed-expenses' as Page, icon: <Repeat size={13} strokeWidth={1.5} />, label: t.nav.fixed },

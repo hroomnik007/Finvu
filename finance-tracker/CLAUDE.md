@@ -313,7 +313,7 @@ Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj prav
 
 ### Ročný prehľad
 - Jedna karta „Rok 2026“ (R1, 2026-12-09): 4 čísla (Príjmy, Výdavky, Rozdiel, Úspora) a v decembri a januári pod čiarou zaujímavosti roka (`YearRecapTiles`, úspora sa neopakuje); vpravo hore rozsah mesiacov, ak nie je celý rok
-- Graf: stĺpce mesiacov sú tlačidlá (R2), klik vyberie mesiac (ostatné stlmené, súhrn nad grafom, zvýraznený riadok tabuľky), druhý klik alebo Esc výber zruší. Mesiac aplikácie sa nemení
+- Graf: stĺpce mesiacov sú tlačidlá (R2), klik vyberie mesiac (ostatné stlmené, súhrn nad grafom, zvýraznený riadok tabuľky), druhý klik alebo Esc výber zruší. Mesiac aplikácie sa nemení. Na desktope stačí prejsť myšou (rovnaké zvýraznenie, po odchode zmizne), klik ho podrží
 
 ### Ročný prehľad — export
 - „Exportovať ▾“ ponúka PDF report (A4: hlavička Rodina/meno · rok, 4 čísla, graf mesiacov, tabuľka mesiacov, kategórie s %) a CSV ako predtým. PDF robí `lib/annualPdf.ts` v prehliadači (jsPDF + Roboto načítané až pri exporte), rešpektuje Moje / Rodinné. Vložené písmo nemá znak „−“ (U+2212), v PDF sa píše „-“
@@ -339,6 +339,7 @@ Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj prav
 
 ## Known patterns & conventions
 - **Zvolený mesiac platí len na stránke, kde bol vybraný** (`monthPick` v `App.tsx`): po prechode na inú stránku aj späť je vždy aktuálny mesiac (majiteľ 2026-12-09). Výnimka: Uzávierka → „Otvoriť mesiac“ otvorí uzavretý mesiac na Prehľade (`onMonthChange(m, y, 'dashboard')`)
+- **Pozdrav na Prehľade**: ráno / popoludnie / večer; od 18:00 do rána „Dobrý večer“ („Dobrú noc“ je rozlúčka, kľúč `greetingNight` zrušený). Čiarka pred menom je správne (oslovenie)
 - **Klávesové skratky** (zoznam aj v palete Ctrl K): ← zbalí a → rozbalí bočný panel (App.tsx), N nový výdavok, P nový príjem, / Hľadať (Topbar). Mimo textových polí a otvorených dialógov. Mesiac sa šípkami neprepína (majiteľ chce šípky na panel)
 - **BottomSheet swipe-to-close**: drag handle + header area are touch targets. Swipe down >80px closes with 250ms slide-out animation. `translateY` state + `isDragging` ref control the gesture. `touchAction: 'none'` on panel prevents scroll conflict.
 - **BottomSheet `onImportCsv` prop**: optional prop — when provided, shows a 36×36px `FileUp` icon button in the header (right of title, left of close). Only pass when NOT in edit mode. On click: close sheet first, open CSV modal after 150ms timeout.

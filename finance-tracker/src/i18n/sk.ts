@@ -34,7 +34,6 @@ export const sk = {
     greetingMorning: 'Dobré ráno',
     greetingDay: 'Dobré popoludnie',
     greetingEvening: 'Dobrý večer',
-    greetingNight: 'Dobrú noc',
     balance: 'Zostatok',
     difference: 'Rozdiel',
     positive: '↑ Kladný',

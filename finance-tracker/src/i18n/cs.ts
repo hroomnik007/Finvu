@@ -36,7 +36,6 @@ export const cs: Translations = {
     greetingMorning: 'Dobré ráno',
     greetingDay: 'Dobré odpoledne',
     greetingEvening: 'Dobrý večer',
-    greetingNight: 'Dobrou noc',
     balance: 'Zůstatek',
     difference: 'Rozdíl',
     positive: '↑ Kladný',

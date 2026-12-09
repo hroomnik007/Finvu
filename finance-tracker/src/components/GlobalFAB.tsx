@@ -15,6 +15,7 @@ import { useCategories } from '../hooks/useCategories'
 import { useBudgetStatus } from '../hooks/useBudgetStatus'
 import { useSavings } from '../hooks/useSavings'
 import { useTranslation } from '../i18n'
+import { chipColors } from '../utils/chip'
 import { useAuth } from '../context/AuthContext'
 import { useSaveFeedback } from '../hooks/useSaveFeedback'
 import { dateForRecurringToggle, defaultEntryDate } from '../utils/entryDefaults'
@@ -140,7 +141,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
   const [fixAmt, setFixAmt] = useState('')
   const [fixDay, setFixDay] = useState('1')
   const [fixCatId, setFixCatId] = useState('')
-  // Monthly by default; tapping the chip cycles to quarterly / yearly, which also need a payment month
+  // Monthly by default; quarterly / yearly also need a payment month
   const [fixPeriod, setFixPeriod] = useState<1 | 3 | 12>(1)
   const [fixAnchor, setFixAnchor] = useState(new Date().getMonth() + 1)
 
@@ -456,6 +457,29 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
           />
         )}
         <SuggestedCategoryHint name={categoryName(fixSuggestion.suggestedId)} />
+        {/* How often, all three visible (as in the Fixné page form); the
+            chip that cycled on tap hid quarterly / yearly */}
+        <div role="group" aria-label={t.expenses.fixed.periodLabel} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+          {([[1, t.expenses.fixed.periodMonthly], [3, t.expenses.fixed.periodQuarterly], [12, t.expenses.fixed.periodYearly]] as const).map(([value, text]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={fixPeriod === value}
+              onClick={() => setFixPeriod(value)}
+              style={{ padding: '7px 12px', borderRadius: 99, fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, cursor: 'pointer', ...chipColors(fixPeriod === value) }}
+            >{text}</button>
+          ))}
+          {fixPeriod !== 1 && (
+            <select
+              aria-label={t.expenses.fixed.anchorLabel}
+              value={fixAnchor}
+              onChange={e => setFixAnchor(Number(e.target.value))}
+              style={{ padding: '7px 10px', borderRadius: 12, border: '1px solid transparent', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 12, colorScheme: 'var(--aurora-color-scheme)' }}
+            >
+              {t.months.map((name, i) => <option key={name} value={i + 1}>{t.expenses.fixed.anchorLabel}: {name}</option>)}
+            </select>
+          )}
+        </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <div role="group" aria-label={t.expenses.fixed.dayLabel} style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 12, padding: '6px 10px' }}>
             <button
@@ -484,31 +508,10 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
               style={{ width: 22, height: 22, borderRadius: '50%', background: 'var(--aurora-gline)', border: 'none', color: 'var(--aurora-hi)', fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
             >+</button>
           </div>
-          <button
-            type="button"
-            onClick={() => setFixPeriod(p => (p === 1 ? 3 : p === 3 ? 12 : 1))}
-            aria-label={`${t.expenses.fixed.periodLabel}: ${fixPeriod === 12 ? t.expenses.fixed.periodYearly : fixPeriod === 3 ? t.expenses.fixed.periodQuarterly : t.expenses.fixed.periodMonthly}`}
-            title={t.expenses.fixed.periodLabel}
-            style={{ ...pillChipStyle(true, '#FBBF24', '#f59e0b'), cursor: 'pointer' }}
-          >
-            <Repeat size={12} aria-hidden="true" /> {fixPeriod === 12 ? t.expenses.fixed.periodYearly : fixPeriod === 3 ? t.expenses.fixed.periodQuarterly : t.expenses.fixed.periodMonthly}
-          </button>
-          {fixPeriod !== 1 && (
-            <select
-              aria-label={t.expenses.fixed.anchorLabel}
-              value={fixAnchor}
-              onChange={e => setFixAnchor(Number(e.target.value))}
-              style={{ minWidth: 0, padding: '8px 8px', borderRadius: 12, border: '1px solid transparent', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 12, colorScheme: 'var(--aurora-color-scheme)' }}
-            >
-              {t.months.map((name, i) => <option key={name} value={i + 1}>{name}</option>)}
-            </select>
-          )}
         </div>
         {/* A new fixed expense is dated today and counts from this month on;
             a quarterly / yearly one counts in its payment months. */}
-        {fixPeriod === 1
-          ? <ValidFromHint date={todayISO()} />
-          : <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', margin: 0 }}>{t.expenses.fixed.anchorLabel}: {t.months[fixAnchor - 1]}</p>}
+        {fixPeriod === 1 && <ValidFromHint date={todayISO()} />}
       </CompactModal>
 
       {/* ── ADD CATEGORY modal ────────────────────────────────────────────── */}

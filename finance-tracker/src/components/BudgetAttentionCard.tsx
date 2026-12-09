@@ -34,7 +34,7 @@ export function BudgetAttentionCard({ title, items, categories, empty, wide }: {
   /** Desktop, under the charts (D1): the limit rows left, "Podľa plánu" right. */
   wide?: boolean
 }) {
-  const { t, locale } = useTranslation()
+  const { t } = useTranslation()
   const { formatAmount, formatPercent } = useFormatters()
   const key = (n: string) => n.trim().toLowerCase()
   const catOf = (b: BudgetAttentionItem) => categories.find(c => c.id === b.categoryId) ?? categories.find(c => key(c.name) === key(b.categoryName))
@@ -54,8 +54,6 @@ export function BudgetAttentionCard({ title, items, categories, empty, wide }: {
       </span>
     )
   }
-  // "570,68 / 300": plain numbers, decimals only where there are some
-  const num = (v: number) => new Intl.NumberFormat(locale, { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }).format(v)
 
   return (
     <GlassCard radius={20}>
@@ -84,7 +82,7 @@ export function BudgetAttentionCard({ title, items, categories, empty, wide }: {
                 <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{b.categoryName}</span>
                 <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 11.5, color: 'var(--aurora-faint)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
                   <b style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, color }}>{formatPercent(pct)}</b>
-                  {' · '}{num(b.spent)} / {num(b.limit)}
+                  {' · '}{formatAmount(b.spent)} / {formatAmount(b.limit)}
                 </span>
               </div>
               <div style={{ position: 'relative', height: 6, borderRadius: 9, background: 'var(--aurora-gline)', overflow: 'hidden', display: 'flex' }}>

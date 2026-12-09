@@ -49,8 +49,8 @@ function getGreeting(name: string, t: Translations): { text: string } {
   const hour = new Date().getHours()
   if (hour >= 5 && hour < 12) return { text: `${t.dashboard.greetingMorning}${name ? `, ${name}` : ''}` }
   if (hour >= 12 && hour < 18) return { text: `${t.dashboard.greetingDay}${name ? `, ${name}` : ''}` }
-  if (hour >= 18 && hour < 22) return { text: `${t.dashboard.greetingEvening}${name ? `, ${name}` : ''}` }
-  return { text: `${t.dashboard.greetingNight}${name ? `, ${name}` : ''}` }
+  // From 18:00 until morning: "Dobrou noc" / "Good night" is a goodbye, not a greeting
+  return { text: `${t.dashboard.greetingEvening}${name ? `, ${name}` : ''}` }
 }
 
 
