@@ -89,7 +89,7 @@ npm run preview   # preview buildu
 
 ## Databázové migrácie
 
-Migrácie sú číslované SQL súbory v `backend/migrations/` (posledná v čase písania je 040; vždy over cez `ls backend/migrations`), spúšťa ich `backend/src/scripts/migrate.ts` (`npm run db:migrate`) pri každom deployi v GitHub Actions. Nová migrácia = **ďalšie číslo** za poslednou a patrí **len do `backend/migrations/`**. `backend/drizzle/` je zmrazená pôvodná schéma (len pre prázdnu databázu cez `npm run db:setup`) — **nič do nej nepridávať**. CI overuje, že schéma postavená od nuly zodpovedá `backend/src/db/schema.ts` (`npm run db:check-schema`).
+Migrácie sú číslované SQL súbory v `backend/migrations/` (posledná v čase písania je 041; vždy over cez `ls backend/migrations`), spúšťa ich `backend/src/scripts/migrate.ts` (`npm run db:migrate`) pri každom deployi v GitHub Actions. Nová migrácia = **ďalšie číslo** za poslednou a patrí **len do `backend/migrations/`**. `backend/drizzle/` je zmrazená pôvodná schéma (len pre prázdnu databázu cez `npm run db:setup`) — **nič do nej nepridávať**. CI overuje, že schéma postavená od nuly zodpovedá `backend/src/db/schema.ts` (`npm run db:check-schema`).
 
 **Spustenie migrácií v produkcii** (vnútri Docker kontajnera):
 ```bash
@@ -143,7 +143,7 @@ docker exec finance-tracker-repo-backend-1 node dist/scripts/migrate.js
 - Štatistiky: transakcie, dni sledovania, úspechy X z Y (žiadne Úspory ani Séria)
 - Meno sa upravuje priamo v riadku a ukladá hneď cez `PATCH /api/auth/settings` `{ name }` (2–100 znakov, inak `400 INVALID_NAME`)
 - Bezpečnosť a Dáta sú len odkazy do Nastavení (`settings_open_section`), nie kópie. Predvolená stránka je v Nastavenia → Vzhľad (ukladá sa hneď; server prijíma aj `savings`)
-- **Krajina**: SK, CZ, HU, PL, GB. Pozor: v DB na ňu nie je stĺpec a `PATCH /api/auth/profile` na serveri neexistuje, výber sa teda neuloží (stav pred 12-09, čaká na rozhodnutie majiteľa)
+- **Krajina**: SK, CZ, HU, PL, GB; stĺpec `users.country` (migrácia 041, null = ešte nevybraná, appka ukáže SK), ukladá sa hneď cez `PATCH /api/auth/settings` `{ country }` (iná hodnota sa ignoruje). Predtým sa neukladala vôbec
 - **Telefón**: pole bolo odstránené z UI aj save logiky
 - **Jazyk**: zmena jazyka v Settings ukladá preferenciu do DB (`users.language`)
 

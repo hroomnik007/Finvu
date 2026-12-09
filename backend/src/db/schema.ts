@@ -50,6 +50,8 @@ export const users = pgTable("users", {
   savingsEnabled: boolean("savings_enabled").default(false),
   theme: varchar("theme", { length: 20 }).default("dark"),
   language: varchar("language", { length: 10 }).default("sk"),
+  /** Profil → Krajina (SK, CZ, HU, PL, GB); null = not chosen yet (migration 041) */
+  country: varchar("country", { length: 2 }),
   trackingStartDate: date("tracking_start_date"),
   openingBalance: numeric("opening_balance", { precision: 12, scale: 2 }).default("0").notNull(),
   onboardingBannerDismissed: boolean("onboarding_banner_dismissed").default(false).notNull(),

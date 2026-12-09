@@ -1,4 +1,4 @@
-// Profile name and default page saved through PATCH /api/auth/settings, against a
+// Profile name, country and default page saved through PATCH /api/auth/settings, against a
 // real Postgres. Run with `npm run test:integration` (needs DATABASE_URL pointing
 // at a throw-away database built by `npm run db:setup`).
 import express from "express";
@@ -30,7 +30,7 @@ async function patch(body: unknown) {
   });
   return { status: res.status, json: (await res.json()) as { code?: string } };
 }
-const stored = async () => (await db.select({ name: users.name, defaultPage: users.defaultPage }).from(users).where(eq(users.id, userId)))[0];
+const stored = async () => (await db.select({ name: users.name, defaultPage: users.defaultPage, country: users.country }).from(users).where(eq(users.id, userId)))[0];
 
 beforeAll(async () => {
   const email = `profile-${run}@settings.test`;
@@ -60,6 +60,14 @@ describe("profile through settings", () => {
       expect(res.json.code).toBe("INVALID_NAME");
     }
     expect((await stored()).name).toBe("Peter");
+  });
+
+  it("stores the country from the list and ignores anything else", async () => {
+    expect((await stored()).country).toBeNull();
+    expect((await patch({ country: "CZ" })).status).toBe(200);
+    expect((await stored()).country).toBe("CZ");
+    expect((await patch({ country: "DE" })).status).toBe(200);
+    expect((await stored()).country).toBe("CZ");
   });
 
   it("accepts Sporenie as the default page", async () => {

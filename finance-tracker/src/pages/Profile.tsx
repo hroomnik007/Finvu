@@ -6,7 +6,7 @@ import { pluralForm } from '../utils/plural'
 import { formatDateLocale } from '../utils/format'
 import { apiErrorMessage } from '../utils/apiError'
 import { useModalA11y } from '../hooks/useModalA11y'
-import { updateAvatar, updateUserSettings, updateProfile } from '../api/auth'
+import { updateAvatar, updateUserSettings } from '../api/auth'
 import { getTransactions } from '../api/transactions'
 import { getAchievements, type AchievementState } from '../api/achievements'
 import { visibleAchievements } from '../data/achievements'
@@ -283,8 +283,10 @@ export function ProfileModal({ onClose, onLogout }: { onClose: () => void; onLog
                 aria-label={t.profile.country}
                 onChange={async e => {
                   const val = e.target.value
+                  const before = country
                   setCountry(val)
-                  try { await updateProfile({ country: val }); await refreshUser() } catch { /* non-critical */ }
+                  try { await updateUserSettings({ country: val }); await refreshUser() }
+                  catch (err) { setCountry(before); showErrorToast(apiErrorMessage(err, t.common.saveFailed, t)) }
                 }}
                 style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer', width: '100%' }}
               >

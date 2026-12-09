@@ -88,6 +88,8 @@ export async function googleLogin(accessToken: string, theme?: ThemePreference):
 export async function updateUserSettings(settings: {
   /** Profile name, 2–100 characters (400 INVALID_NAME otherwise) */
   name?: string
+  /** Profil → Krajina: SK, CZ, HU, PL or GB (anything else is ignored) */
+  country?: string
   onboardingComplete?: boolean
   monthlyEmailEnabled?: boolean
   monthlyEmailScope?: 'personal' | 'family'
@@ -168,10 +170,6 @@ export async function changePassword(currentPassword: string, newPassword: strin
   await apiClient.patch('/api/auth/password', { currentPassword, newPassword })
 }
 
-
-export async function updateProfile(fields: { phone?: string; country?: string }): Promise<void> {
-  await apiClient.patch('/api/auth/profile', fields)
-}
 
 export async function sessionCheck(): Promise<{ valid: boolean; reason?: string }> {
   const { data } = await apiClient.get('/api/auth/session-check')

@@ -102,6 +102,7 @@ export function userPublic(u: {
   passwordHash?: string | null;
   googleId?: string | null;
   autoLockMinutes?: number | null;
+  country?: string | null;
 }) {
   return {
     id: u.id, email: u.email, name: u.name, avatarUrl: u.avatarUrl ?? null,
@@ -129,6 +130,7 @@ export function userPublic(u: {
     // Whether "confirm with Google" can be offered (e.g. before deleting the account).
     has_google: !!u.googleId,
     auto_lock_minutes: u.autoLockMinutes ?? null,
+    country: u.country ?? null,
   };
 }
 
@@ -475,6 +477,7 @@ export async function me(req: AuthRequest, res: Response): Promise<void> {
       savingsEnabled: users.savingsEnabled,
       theme: users.theme,
       language: users.language,
+      country: users.country,
       autoLockMinutes: users.autoLockMinutes,
       trackingStartDate: users.trackingStartDate,
       openingBalance: users.openingBalance,
@@ -745,8 +748,9 @@ export async function updateWeeklyEmail(req: AuthRequest, res: Response): Promis
 
 export async function updateUserSettings(req: AuthRequest, res: Response): Promise<void> {
   const userId = req.userId!;
-  const { name, onboardingComplete, monthlyEmailEnabled, monthlyEmailScope, monthlyEmailHour, defaultPage, currencyFormat, theme, savingsEnabled, trackingStartDate, openingBalance, onboardingBannerDismissed, language, autoLockMinutes } = req.body as {
+  const { name, country, onboardingComplete, monthlyEmailEnabled, monthlyEmailScope, monthlyEmailHour, defaultPage, currencyFormat, theme, savingsEnabled, trackingStartDate, openingBalance, onboardingBannerDismissed, language, autoLockMinutes } = req.body as {
     name?: string;
+    country?: string;
     onboardingComplete?: boolean;
     monthlyEmailEnabled?: boolean;
     monthlyEmailScope?: string;
@@ -766,6 +770,7 @@ export async function updateUserSettings(req: AuthRequest, res: Response): Promi
   const VALID_FORMATS = ['sk', 'en', 'de'];
   const VALID_THEMES: readonly string[] = THEMES;
   const VALID_LANGS = ['sk', 'cs', 'pl', 'hu', 'en'];
+  const VALID_COUNTRIES = ['SK', 'CZ', 'HU', 'PL', 'GB'];
   const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
   const update: Record<string, unknown> = { updatedAt: new Date() };
   // Profile name, edited in place (same bounds as at registration)
@@ -782,6 +787,7 @@ export async function updateUserSettings(req: AuthRequest, res: Response): Promi
   if (typeof currencyFormat === 'string' && VALID_FORMATS.includes(currencyFormat)) update.currencyFormat = currencyFormat;
   if (typeof theme === 'string' && VALID_THEMES.includes(theme)) update.theme = theme;
   if (typeof language === 'string' && VALID_LANGS.includes(language)) update.language = language;
+  if (typeof country === 'string' && VALID_COUNTRIES.includes(country)) update.country = country;
   if (typeof savingsEnabled === 'boolean') update.savingsEnabled = savingsEnabled;
   if (trackingStartDate === null || (typeof trackingStartDate === 'string' && DATE_RE.test(trackingStartDate))) {
     // Capped at today; it may reach back before registration so imported history
@@ -842,7 +848,7 @@ export async function googleAuth(req: Request, res: Response): Promise<void> {
       DEFAULT_CATEGORIES.map((c) => ({ ...c, userId: newUser.id, isDefault: true }))
     );
 
-    user = { ...newUser, passwordHash: null, googleId, emailVerified: true, verificationToken: null, verificationExpiresAt: null, resetToken: null, resetTokenExpiry: null, lastLoginAt: null, lastActiveAt: null, createdAt: new Date(), updatedAt: new Date(), monthlyEmailEnabled: false, monthlyEmailScope: 'personal', monthlyEmailHour: 9, monthlyEmailLastSent: null, onboardingComplete: false, currentStreak: 0, longestStreak: 0, lastActivityDate: null, badges: [], pinHash: null, defaultPage: 'dashboard', currencyFormat: 'sk', householdId: null, householdEnabled: false, savingsEnabled: false, theme: newUser.theme ?? 'dark', language: 'sk', trackingStartDate: null, openingBalance: '0', onboardingBannerDismissed: false, autoLockMinutes: null, isDeactivated: false };
+    user = { ...newUser, passwordHash: null, googleId, emailVerified: true, verificationToken: null, verificationExpiresAt: null, resetToken: null, resetTokenExpiry: null, lastLoginAt: null, lastActiveAt: null, createdAt: new Date(), updatedAt: new Date(), monthlyEmailEnabled: false, monthlyEmailScope: 'personal', monthlyEmailHour: 9, monthlyEmailLastSent: null, onboardingComplete: false, currentStreak: 0, longestStreak: 0, lastActivityDate: null, badges: [], pinHash: null, defaultPage: 'dashboard', currencyFormat: 'sk', householdId: null, householdEnabled: false, savingsEnabled: false, theme: newUser.theme ?? 'dark', language: 'sk', trackingStartDate: null, openingBalance: '0', onboardingBannerDismissed: false, autoLockMinutes: null, country: null, isDeactivated: false };
   } else if (!user.googleId) {
     // Google just proved control of this mailbox. If the account was registered
     // with a password but never verified, whoever registered it may not be the
