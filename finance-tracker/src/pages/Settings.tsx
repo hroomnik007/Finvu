@@ -919,7 +919,7 @@ export function SettingsPage() {
                       key={s.id}
                       icon={s.icon}
                       iconColor="var(--aurora-violet)"
-                      iconBg="rgba(139,92,246,0.12)"
+                      iconBg="color-mix(in srgb, var(--aurora-violet) 12%, transparent)"
                       label={sectionLabels[s.id]}
                       sublabel={sectionStatus[s.id]}
                       onClick={() => openMobileSection(s.id)}
@@ -954,7 +954,7 @@ export function SettingsPage() {
                             display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
                             padding: '8px 12px', borderRadius: 12, cursor: 'pointer',
                             border: theme === id ? '2px solid var(--aurora-violet)' : '1px solid transparent',
-                            background: theme === id ? 'rgba(139,92,246,0.12)' : 'var(--aurora-glass)',
+                            background: theme === id ? 'color-mix(in srgb, var(--aurora-violet) 12%, transparent)' : 'var(--aurora-glass)',
                             color: theme === id ? 'var(--aurora-violet-text)' : 'var(--aurora-lo)',
                             minWidth: 56, transition: 'all 0.15s', fontFamily: "'Manrope', sans-serif",
                           }}
@@ -1122,7 +1122,7 @@ export function SettingsPage() {
                 <ChevronRow
                   icon={CalendarClock}
                   iconColor="var(--aurora-violet)"
-                  iconBg="rgba(139,92,246,0.12)"
+                  iconBg="color-mix(in srgb, var(--aurora-violet) 12%, transparent)"
                   label={t.settings.trackingStartLabel}
                   sublabel={user?.tracking_start_date ? formatDateLocale(user.tracking_start_date, locale, { day: 'numeric', month: 'long', year: 'numeric' }) : t.common.notSet}
                   onClick={() => setTrackingModalOpen(true)}
@@ -1297,7 +1297,7 @@ export function SettingsPage() {
                   <ChevronRow
                     icon={KeyRound}
                     iconColor="var(--aurora-violet)"
-                    iconBg="rgba(139,92,246,0.12)"
+                    iconBg="color-mix(in srgb, var(--aurora-violet) 12%, transparent)"
                     label={t.settings.changePasswordAction}
                     sublabel={t.settings.changePasswordSub}
                     onClick={() => { setChangePwOpen(true); setChangePwError(null); setChangePwOk(false) }}

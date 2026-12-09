@@ -22,7 +22,7 @@ export function authInputStyle(focused: boolean, withIcon = false): CSSPropertie
     border: `1px solid ${focused ? 'var(--aurora-violet)' : 'var(--aurora-gline)'}`,
     outline: 'none',
     transition: 'border-color 0.2s, box-shadow 0.2s',
-    boxShadow: focused ? '0 0 0 3px rgba(139,92,246,0.15)' : 'none',
+    boxShadow: focused ? '0 0 0 3px color-mix(in srgb, var(--aurora-violet) 15%, transparent)' : 'none',
     boxSizing: 'border-box',
   }
 }
@@ -34,7 +34,7 @@ export function authButtonStyle(state: 'idle' | 'busy' | 'disabled' = 'idle'): C
     color: 'white', border: 'none', borderRadius: 16,
     fontSize: 14, fontWeight: 700,
     cursor: state === 'busy' ? 'wait' : state === 'disabled' ? 'not-allowed' : 'pointer',
-    boxShadow: state === 'idle' ? '0 4px 20px rgba(139,92,246,0.4)' : 'none',
+    boxShadow: state === 'idle' ? '0 4px 20px color-mix(in srgb, var(--aurora-violet) 40%, transparent)' : 'none',
     opacity: state === 'busy' ? 0.7 : state === 'disabled' ? 0.55 : 1,
     transition: 'all 0.2s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
     fontFamily: "'Outfit', sans-serif",

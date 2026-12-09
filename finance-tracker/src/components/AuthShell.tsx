@@ -26,7 +26,7 @@ export function AuthShell({ title, subtitle, children, overlay }: AuthShellProps
     <div style={{ minHeight: '100svh', display: 'flex', flexDirection: 'column', background: 'var(--aurora-bg-image)', position: 'relative', overflow: 'hidden' }}>
 
       {/* Atmospheric blob */}
-      <div style={{ position: 'absolute', top: '-10%', left: '50%', transform: 'translateX(-50%)', width: 500, height: 500, borderRadius: '50%', background: 'radial-gradient(circle,rgba(139,92,246,0.12) 0%,transparent 70%)', pointerEvents: 'none' }} />
+      <div style={{ position: 'absolute', top: '-10%', left: '50%', transform: 'translateX(-50%)', width: 500, height: 500, borderRadius: '50%', background: 'radial-gradient(circle,color-mix(in srgb, var(--aurora-violet) 12%, transparent) 0%,transparent 70%)', pointerEvents: 'none' }} />
 
       {/* Top controls: language switcher + theme toggle */}
       <div style={{ position: 'fixed', top: 16, right: 16, display: 'flex', alignItems: 'center', gap: 8, zIndex: 100 }}>

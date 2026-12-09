@@ -112,7 +112,7 @@ export function SettingsDropdown({ value, options, onChange, size = 'md' }: Sett
                 style={{
                   width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
                   padding: compact ? '7px 12px' : '9px 14px', border: 'none', cursor: 'pointer',
-                  background: active ? 'rgba(124,58,237,0.15)' : 'transparent',
+                  background: active ? 'color-mix(in srgb, var(--aurora-violet) 15%, transparent)' : 'transparent',
                   color: active ? 'var(--violet)' : 'var(--text)',
                   fontSize: 13, fontWeight: active ? 600 : 400,
                   fontFamily: "'DM Sans', sans-serif",

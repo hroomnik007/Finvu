@@ -121,7 +121,7 @@ export function DateInput({ value, onChange, compact, quick }: DateInputProps) {
         width: '100%',
         height: '52px',
         background: 'var(--aurora-glass)',
-        border: '1px solid #4C3A8A',
+        border: '1px solid var(--aurora-gline)',
         borderRadius: '14px',
         display: 'flex',
         alignItems: 'center',
@@ -133,14 +133,14 @@ export function DateInput({ value, onChange, compact, quick }: DateInputProps) {
       }}
     >
       <span style={{
-        color: displayValue ? '#E2D9F3' : 'rgba(157,132,212,0.4)',
+        color: displayValue ? 'var(--aurora-hi)' : 'rgba(157,132,212,0.4)',
         fontSize: '15px',
         fontFamily: 'inherit',
         userSelect: 'none',
       }}>
         {displayValue || 'DD.MM.RRRR'}
       </span>
-      <Calendar size={16} style={{ color: '#6B5A9E', flexShrink: 0 }} />
+      <Calendar size={16} style={{ color: 'var(--aurora-faint)', flexShrink: 0 }} />
       <input
         ref={hiddenRef}
         type="date"

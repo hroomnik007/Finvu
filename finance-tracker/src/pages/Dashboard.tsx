@@ -499,7 +499,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
             <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', margin: 0 }}>{t.dashboard.noLimits}</p>
             <button
               onClick={() => onNavigate('categories')}
-              style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, color: 'var(--aurora-violet-text)', background: 'rgba(139,92,246,.14)', border: '1px solid rgba(139,92,246,0.25)', padding: '4px 8px', borderRadius: 8, cursor: 'pointer' }}
+              style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, color: 'var(--aurora-violet-text)', background: 'color-mix(in srgb, var(--aurora-violet) 14%, transparent)', border: '1px solid color-mix(in srgb, var(--aurora-violet) 25%, transparent)', padding: '4px 8px', borderRadius: 8, cursor: 'pointer' }}
             >
               {t.dashboard.setLimits}
             </button>

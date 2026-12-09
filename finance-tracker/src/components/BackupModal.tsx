@@ -307,7 +307,7 @@ export function BackupModal({ open, mode, onClose }: BackupModalProps) {
                       return (
                         <button key={m} type="button" role="radio" aria-checked={active} onClick={() => setRestoreMode(m)}
                           style={{ textAlign: 'left', padding: '10px 12px', borderRadius: 14, cursor: 'pointer', fontFamily: 'inherit',
-                            background: active ? (danger ? 'rgba(251,113,133,0.12)' : 'rgba(139,92,246,0.14)') : 'var(--aurora-glass)',
+                            background: active ? (danger ? 'rgba(251,113,133,0.12)' : 'color-mix(in srgb, var(--aurora-violet) 14%, transparent)') : 'var(--aurora-glass)',
                             border: `1.5px solid ${active ? (danger ? 'var(--aurora-rose)' : 'var(--aurora-violet)') : 'var(--aurora-gline)'}` }}>
                           <div style={{ fontSize: 14, fontWeight: 700, color: danger && active ? 'var(--aurora-rose)' : 'var(--aurora-hi)' }}>{m === 'merge' ? b.modeMerge : b.modeReplace}</div>
                           <div style={{ fontSize: 12, color: 'var(--aurora-lo)', marginTop: 2, fontFamily: "'Manrope', sans-serif" }}>{m === 'merge' ? b.modeMergeSub : b.modeReplaceSub}</div>

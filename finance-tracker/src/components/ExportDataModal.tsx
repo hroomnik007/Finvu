@@ -311,7 +311,7 @@ export function ExportDataModal({ open, onClose, onGenerate, generating }: Expor
               background: GRADIENT, color: '#fff', fontSize: 14.5, fontWeight: 700,
               fontFamily: "'Outfit', sans-serif", cursor: generating ? 'wait' : 'pointer',
               opacity: generating ? 0.6 : 1, transition: 'all 0.2s',
-              boxShadow: '0 8px 22px rgba(139,92,246,0.4)',
+              boxShadow: '0 8px 22px color-mix(in srgb, var(--aurora-violet) 40%, transparent)',
             }}
           >
             {t.settings.exportGenerate}

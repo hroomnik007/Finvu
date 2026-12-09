@@ -115,8 +115,8 @@ export function BudgetTemplateModal({ onComplete, onClose }: BudgetTemplateModal
           width: '100%',
           maxWidth: '460px',
           maxHeight: '90vh',
-          background: 'linear-gradient(135deg, #1E1535, #2D1F5E)',
-          border: '1px solid #4C3A8A',
+          background: 'var(--aurora-panel)',
+          border: '1px solid var(--aurora-gline)',
           borderRadius: '24px',
           boxShadow: '0 24px 64px rgba(0,0,0,0.5)',
           display: 'flex',
@@ -133,8 +133,8 @@ export function BudgetTemplateModal({ onComplete, onClose }: BudgetTemplateModal
           style={{
             position: 'absolute', top: 12, right: 12, zIndex: 1,
             width: 36, height: 36, borderRadius: 10,
-            background: 'rgba(255,255,255,0.06)', border: '1px solid #4C3A8A',
-            color: '#E2D9F3', cursor: 'pointer',
+            background: 'rgba(255,255,255,0.06)', border: '1px solid var(--aurora-gline)',
+            color: 'var(--aurora-hi)', cursor: 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}
         >
@@ -144,10 +144,10 @@ export function BudgetTemplateModal({ onComplete, onClose }: BudgetTemplateModal
         <div style={{ flex: 1, overflowY: 'auto', padding: '28px 24px 0' }}>
           <div style={{ textAlign: 'center', marginBottom: '24px' }}>
             <div style={{ fontSize: '44px', marginBottom: '10px' }}>🏦</div>
-            <h2 id={titleId} tabIndex={-1} style={{ outline: 'none', fontSize: '19px', fontWeight: 700, color: '#E2D9F3', marginBottom: '8px' }}>
+            <h2 id={titleId} tabIndex={-1} style={{ outline: 'none', fontSize: '19px', fontWeight: 700, color: 'var(--aurora-hi)', marginBottom: '8px' }}>
               {bt.title}
             </h2>
-            <p style={{ fontSize: '13px', color: '#9D84D4', lineHeight: 1.5 }}>
+            <p style={{ fontSize: '13px', color: 'var(--aurora-lo)', lineHeight: 1.5 }}>
               {bt.subtitle}
             </p>
             <p style={{ fontSize: '12px', color: '#FBBF24', lineHeight: 1.5, marginTop: '6px' }}>
@@ -164,8 +164,8 @@ export function BudgetTemplateModal({ onComplete, onClose }: BudgetTemplateModal
                 style={{
                   padding: '14px',
                   borderRadius: '16px',
-                  border: selected === tpl.id ? '2px solid #7C3AED' : '1px solid #4C3A8A',
-                  background: selected === tpl.id ? 'rgba(124,58,237,0.15)' : 'rgba(255,255,255,0.03)',
+                  border: selected === tpl.id ? '2px solid var(--aurora-violet)' : '1px solid var(--aurora-gline)',
+                  background: selected === tpl.id ? 'color-mix(in srgb, var(--aurora-violet) 15%, transparent)' : 'rgba(255,255,255,0.03)',
                   cursor: 'pointer',
                   textAlign: 'left',
                   display: 'flex',
@@ -177,10 +177,10 @@ export function BudgetTemplateModal({ onComplete, onClose }: BudgetTemplateModal
               >
                 <span style={{ fontSize: '32px', lineHeight: 1, flexShrink: 0 }}>{tpl.emoji}</span>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <p style={{ fontSize: '15px', fontWeight: 600, color: '#E2D9F3', marginBottom: '2px' }}>
+                  <p style={{ fontSize: '15px', fontWeight: 600, color: 'var(--aurora-hi)', marginBottom: '2px' }}>
                     {bt.templates[tpl.id].label}
                   </p>
-                  <p style={{ fontSize: '12px', color: '#9D84D4', marginBottom: '6px' }}>{bt.templates[tpl.id].description}</p>
+                  <p style={{ fontSize: '12px', color: 'var(--aurora-lo)', marginBottom: '6px' }}>{bt.templates[tpl.id].description}</p>
                   <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
                     {tpl.categories.map(c => (
                       <span key={c.key} style={{
@@ -216,9 +216,9 @@ export function BudgetTemplateModal({ onComplete, onClose }: BudgetTemplateModal
               flex: 1,
               height: '48px',
               background: 'transparent',
-              border: '1px solid #4C3A8A',
+              border: '1px solid var(--aurora-gline)',
               borderRadius: '14px',
-              color: '#9D84D4',
+              color: 'var(--aurora-lo)',
               fontSize: '14px',
               cursor: 'pointer',
               fontFamily: 'inherit',
@@ -232,7 +232,7 @@ export function BudgetTemplateModal({ onComplete, onClose }: BudgetTemplateModal
             style={{
               flex: 2,
               height: '48px',
-              background: selected ? 'linear-gradient(135deg, #7C3AED, #6D28D9)' : '#32265A',
+              background: selected ? 'var(--aurora-violet)' : 'var(--aurora-glass)',
               border: 'none',
               borderRadius: '14px',
               color: 'white',

@@ -367,7 +367,7 @@ export function ProfileModal({ onClose, onLogout }: { onClose: () => void; onLog
             style={{ outline: 'none', background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', borderRadius: 20, padding: 28, width: '100%', maxWidth: 340 }}
             onClick={e => e.stopPropagation()}
           >
-            <div style={{ width: 52, height: 52, borderRadius: 16, background: 'rgba(139,92,246,0.12)', border: '1px solid rgba(139,92,246,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
+            <div style={{ width: 52, height: 52, borderRadius: 16, background: 'color-mix(in srgb, var(--aurora-violet) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--aurora-violet) 20%, transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
               <LogOut size={22} color="var(--aurora-violet)" />
             </div>
             <h3 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 17, fontWeight: 700, color: 'var(--aurora-hi)', textAlign: 'center', margin: '0 0 8px' }}>

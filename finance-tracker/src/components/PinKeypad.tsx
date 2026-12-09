@@ -67,7 +67,7 @@ export function PinKeypad({ length, digits, shake, disabled, onKey }: PinKeypadP
                 transition: 'background 0.1s',
                 opacity: disabled ? 0.6 : 1,
               }}
-              onPointerDown={e => { if (!disabled) (e.currentTarget as HTMLButtonElement).style.background = 'rgba(139,92,246,0.18)' }}
+              onPointerDown={e => { if (!disabled) (e.currentTarget as HTMLButtonElement).style.background = 'color-mix(in srgb, var(--aurora-violet) 18%, transparent)' }}
               onPointerUp={e => { (e.currentTarget as HTMLButtonElement).style.background = 'var(--aurora-glass)' }}
               onPointerLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'var(--aurora-glass)' }}
             >

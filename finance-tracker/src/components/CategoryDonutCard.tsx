@@ -161,8 +161,8 @@ export function CategoryDonutCard({ data, title, total }: CategoryDonutCardProps
                     style={{
                       display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, cursor: 'pointer',
                       padding: '3px 6px', borderRadius: 6, margin: '0 -6px',
-                      background: isSelected ? 'rgba(139,92,246,0.12)' : 'transparent',
-                      border: isSelected ? '1px solid rgba(139,92,246,0.2)' : '1px solid transparent',
+                      background: isSelected ? 'color-mix(in srgb, var(--aurora-violet) 12%, transparent)' : 'transparent',
+                      border: isSelected ? '1px solid color-mix(in srgb, var(--aurora-violet) 20%, transparent)' : '1px solid transparent',
                       transition: 'all 0.15s',
                     }}
                     onMouseEnter={() => { if (itemPieIdx !== -1) setLegendHoverIndex(itemPieIdx) }}

@@ -338,7 +338,7 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
                 padding: '6px 13px', borderRadius: 10,
                 background: 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))', color: 'white',
                 border: 'none', fontSize: 13, fontWeight: 600, fontFamily: "'Outfit', sans-serif",
-                boxShadow: '0 3px 12px rgba(139,92,246,0.35)',
+                boxShadow: '0 3px 12px color-mix(in srgb, var(--aurora-violet) 35%, transparent)',
                 cursor: 'pointer', transition: 'all 0.15s', whiteSpace: 'nowrap',
               }}
               onMouseEnter={e => { e.currentTarget.style.opacity = '0.88'; e.currentTarget.style.transform = 'translateY(-1px)' }}

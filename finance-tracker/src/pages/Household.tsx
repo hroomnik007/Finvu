@@ -276,7 +276,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
         <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 14, color: 'var(--aurora-faint)', maxWidth: 280 }}>{ht.notEnabled}</p>
         <button
           onClick={() => { window.location.hash = 'settings' }}
-          style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-violet-text)', background: 'rgba(139,92,246,0.1)', border: '1px solid rgba(139,92,246,0.2)', padding: '8px 20px', borderRadius: 12, cursor: 'pointer' }}
+          style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-violet-text)', background: 'color-mix(in srgb, var(--aurora-violet) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--aurora-violet) 20%, transparent)', padding: '8px 20px', borderRadius: 12, cursor: 'pointer' }}
         >
           {ht.enableInSettings}
         </button>
@@ -305,7 +305,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
             </div>
           ))}
           {memberCount > 4 && (
-            <div style={{ marginLeft: -10, width: 34, height: 34, borderRadius: '50%', background: 'rgba(139,92,246,0.25)', border: '2px solid var(--aurora-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Outfit', sans-serif", fontSize: 12, fontWeight: 700, color: 'white', zIndex: 5 }}>
+            <div style={{ marginLeft: -10, width: 34, height: 34, borderRadius: '50%', background: 'color-mix(in srgb, var(--aurora-violet) 25%, transparent)', border: '2px solid var(--aurora-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Outfit', sans-serif", fontSize: 12, fontWeight: 700, color: 'white', zIndex: 5 }}>
               +{memberCount - 4}
             </div>
           )}
@@ -432,7 +432,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
                     <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 15, fontWeight: 600, color: 'var(--aurora-hi)', marginBottom: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</p>
                     <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                       {m.is_owner ? (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 600, padding: '2px 7px', borderRadius: 99, background: 'rgba(139,92,246,0.13)', color: 'var(--aurora-violet-text)', border: '1px solid rgba(139,92,246,0.2)' }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 600, padding: '2px 7px', borderRadius: 99, background: 'color-mix(in srgb, var(--aurora-violet) 13%, transparent)', color: 'var(--aurora-violet-text)', border: '1px solid color-mix(in srgb, var(--aurora-violet) 20%, transparent)' }}>
                           <Crown size={9} /> {ht.owner}
                         </span>
                       ) : (
@@ -473,7 +473,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
                     <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, color: 'var(--aurora-faint)', marginBottom: 2 }}>{ht.expensesStat}</p>
                     <p style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 13, color: 'var(--aurora-expense)' }}>{signFor(exp, '−')}{formatAmount(exp)}</p>
                   </div>
-                  <div style={{ textAlign: 'center', padding: '8px 6px', background: 'rgba(139,92,246,0.08)', borderRadius: 10 }}>
+                  <div style={{ textAlign: 'center', padding: '8px 6px', background: 'color-mix(in srgb, var(--aurora-violet) 8%, transparent)', borderRadius: 10 }}>
                     <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, color: 'var(--aurora-faint)', marginBottom: 2 }}>{ht.balanceStat}</p>
                     <p style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 13, color: bal >= 0 ? 'var(--aurora-violet-text)' : 'var(--aurora-rose)' }}>
                       {bal >= 0 ? '+' : '−'}{formatAmount(Math.abs(bal))}
@@ -657,7 +657,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
             {ht.inviteCodeDesc}
           </div>
           {householdData?.invite_code && (
-            <div style={{ background: 'white', borderRadius: 20, padding: 20, boxShadow: '0 8px 24px -8px rgba(139,92,246,0.35)' }}>
+            <div style={{ background: 'white', borderRadius: 20, padding: 20, boxShadow: '0 8px 24px -8px color-mix(in srgb, var(--aurora-violet) 35%, transparent)' }}>
               <QRCodeSVG value={householdData.invite_code} size={200} level="M" />
             </div>
           )}

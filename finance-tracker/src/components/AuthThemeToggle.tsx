@@ -39,7 +39,7 @@ export function AuthThemeToggle() {
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               width: 32, height: 32, borderRadius: 10, cursor: 'pointer',
               border: active ? '1px solid var(--aurora-violet)' : '1px solid transparent',
-              background: active ? 'rgba(139,92,246,0.16)' : 'transparent',
+              background: active ? 'color-mix(in srgb, var(--aurora-violet) 16%, transparent)' : 'transparent',
               color: active ? 'var(--aurora-violet-text)' : 'var(--aurora-lo)',
               transition: 'all 0.15s',
             }}

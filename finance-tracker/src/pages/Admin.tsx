@@ -80,7 +80,7 @@ export function AdminPage() {
   }
 
   const statCards = stats ? [
-    { label: 'Celkom používateľov', value: stats.totalUsers, color: 'var(--aurora-violet-text)', bg: 'rgba(139,92,246,0.15)', icon: Users },
+    { label: 'Celkom používateľov', value: stats.totalUsers, color: 'var(--aurora-violet-text)', bg: 'color-mix(in srgb, var(--aurora-violet) 15%, transparent)', icon: Users },
     { label: 'Noví (7 dní)', value: stats.newUsers7d, color: 'var(--aurora-emerald)', bg: 'rgba(52,211,153,0.15)', icon: UserPlus },
     { label: 'Celkom transakcií', value: stats.totalTransactions, color: 'var(--aurora-cyan)', bg: 'rgba(34,211,238,0.15)', icon: CreditCard },
     { label: 'Aktívni (30 dní)', value: stats.activeUsers30d, color: 'var(--aurora-amber)', bg: 'rgba(251,191,36,0.15)', icon: Flame },

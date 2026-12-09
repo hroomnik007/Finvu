@@ -135,7 +135,7 @@ export function CommandPalette({ open, onClose, onNavigate, onAdd, onToggleTheme
         onMouseEnter={() => setSelIdx(i)}
         style={{
           display: 'flex', alignItems: 'center', gap: 11, padding: '9px 16px', cursor: 'pointer',
-          background: sel ? 'rgba(139,92,246,0.13)' : 'transparent',
+          background: sel ? 'color-mix(in srgb, var(--aurora-violet) 13%, transparent)' : 'transparent',
           borderLeft: sel ? '2px solid var(--violet)' : '2px solid transparent',
           transition: 'background 0.08s',
         }}
@@ -162,7 +162,7 @@ export function CommandPalette({ open, onClose, onNavigate, onAdd, onToggleTheme
           onMouseEnter={() => setSelIdx(globalIdx)}
           style={{
             display: 'flex', alignItems: 'center', gap: 11, padding: '9px 16px', cursor: 'pointer',
-            background: sel ? 'rgba(139,92,246,0.13)' : 'transparent',
+            background: sel ? 'color-mix(in srgb, var(--aurora-violet) 13%, transparent)' : 'transparent',
             borderLeft: sel ? '2px solid var(--violet)' : '2px solid transparent',
             transition: 'background 0.08s',
           }}

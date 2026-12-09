@@ -48,11 +48,11 @@ export function BottomNav({ current, onChange, onAdd }: BottomNavProps) {
     left: '20px',
     right: '20px',
     background: 'linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0) 40%), var(--aurora-panel)',
-    border: '1px solid rgba(139,92,246,0.22)',
+    border: '1px solid color-mix(in srgb, var(--aurora-violet) 22%, transparent)',
     borderRadius: '16px',
     padding: '10px 8px 8px',
     zIndex: 99,
-    boxShadow: '0 -8px 28px rgba(139,92,246,0.16), 0 -10px 30px rgba(0,0,0,0.4)',
+    boxShadow: '0 -8px 28px color-mix(in srgb, var(--aurora-violet) 16%, transparent), 0 -10px 30px rgba(0,0,0,0.4)',
   }
 
   const dragHandle = (

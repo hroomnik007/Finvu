@@ -56,9 +56,9 @@ import type { MemberShare } from '../components/CategoryBudget'
 const selectBtnStyle = (active: boolean): React.CSSProperties => ({
   padding: '7px 14px', borderRadius: 12, fontSize: 12.5, fontWeight: 600, cursor: 'pointer',
   fontFamily: "'Manrope', sans-serif",
-  background: active ? 'rgba(139,92,246,0.18)' : 'var(--aurora-glass)',
+  background: active ? 'color-mix(in srgb, var(--aurora-violet) 18%, transparent)' : 'var(--aurora-glass)',
   color: active ? 'var(--aurora-violet-text)' : 'var(--aurora-lo)',
-  border: active ? '1px solid rgba(139,92,246,0.45)' : '1px solid transparent',
+  border: active ? '1px solid color-mix(in srgb, var(--aurora-violet) 45%, transparent)' : '1px solid transparent',
 })
 
 const PRESET_COLORS = [
@@ -150,7 +150,7 @@ function SortableGridCard({ cat, status, familyStatus, split, formatAmount, t, o
         transition,
         opacity: isDragging ? 0.4 : 1,
         outline: selected ? '2px solid var(--aurora-violet)' : 'none', outlineOffset: -1,
-        boxShadow: isDragging ? '0 0 0 2px rgba(139,92,246,0.3)' : 'none',
+        boxShadow: isDragging ? '0 0 0 2px color-mix(in srgb, var(--aurora-violet) 30%, transparent)' : 'none',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
@@ -201,7 +201,7 @@ function SortableListCard(props: CardProps) {
         display: 'flex', alignItems: 'center', gap: 12,
         opacity: isDragging ? 0.4 : 1,
         outline: selected ? '2px solid var(--aurora-violet)' : 'none', outlineOffset: -1,
-        boxShadow: isDragging ? '0 0 0 2px rgba(139,92,246,0.3)' : undefined,
+        boxShadow: isDragging ? '0 0 0 2px color-mix(in srgb, var(--aurora-violet) 30%, transparent)' : undefined,
       }}
     >
       <div
@@ -244,7 +244,7 @@ function SortableMobileCard({ cat, status, familyStatus, split, formatAmount, t,
         transform: outerTransform, transition,
         opacity: isDragging ? 0.85 : 1,
         outline: selected ? '2px solid var(--aurora-violet)' : 'none', outlineOffset: -1, borderRadius: 18,
-        boxShadow: isDragging ? '0 0 0 4px rgba(124,58,237,0.3), 0 8px 24px rgba(124,58,237,0.2)' : undefined,
+        boxShadow: isDragging ? '0 0 0 4px color-mix(in srgb, var(--aurora-violet) 30%, transparent), 0 8px 24px color-mix(in srgb, var(--aurora-violet) 20%, transparent)' : undefined,
       }}
     >
       <SwipeableRow onDelete={() => onDelete(cat.id!)} isOpen={isDragging ? false : isSwipeOpen} onOpen={onSwipeOpen}>
@@ -1096,7 +1096,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
             <>
             <div style={{
               padding: '10px 14px', borderRadius: 12,
-              background: 'rgba(139,92,246,0.08)', border: '1px solid rgba(139,92,246,0.2)',
+              background: 'color-mix(in srgb, var(--aurora-violet) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--aurora-violet) 20%, transparent)',
               fontSize: 12, color: 'var(--aurora-violet-text)', fontFamily: "'Manrope', sans-serif", lineHeight: 1.4,
             }}>
               <div style={{ fontWeight: 600 }}>
@@ -1119,7 +1119,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
             <>
             <div style={{
               padding: '10px 14px', borderRadius: 12,
-              background: 'rgba(139,92,246,0.08)', border: '1px solid rgba(139,92,246,0.2)',
+              background: 'color-mix(in srgb, var(--aurora-violet) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--aurora-violet) 20%, transparent)',
               fontSize: 12, color: 'var(--aurora-violet-text)', fontFamily: "'Manrope', sans-serif", lineHeight: 1.4,
             }}>
               {editing?.budgetLimit != null && editing.budgetLimit > 0

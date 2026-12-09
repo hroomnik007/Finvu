@@ -42,7 +42,7 @@ export function AdminLoginPage({ onSuccess }: AdminLoginPageProps) {
     border: `1px solid ${focused === name ? 'var(--aurora-violet)' : 'var(--aurora-gline)'}`,
     outline: 'none',
     transition: 'border-color 0.2s, box-shadow 0.2s',
-    boxShadow: focused === name ? '0 0 0 3px rgba(139,92,246,0.15)' : 'none',
+    boxShadow: focused === name ? '0 0 0 3px color-mix(in srgb, var(--aurora-violet) 15%, transparent)' : 'none',
     boxSizing: 'border-box' as const,
   })
 
@@ -58,7 +58,7 @@ export function AdminLoginPage({ onSuccess }: AdminLoginPageProps) {
   return (
     <div style={{ minHeight: '100svh', display: 'flex', flexDirection: 'column', background: 'var(--aurora-bg-image)', position: 'relative', overflow: 'hidden' }}>
 
-      <div style={{ position: 'absolute', top: '-10%', left: '50%', transform: 'translateX(-50%)', width: 500, height: 500, borderRadius: '50%', background: 'radial-gradient(circle,rgba(139,92,246,0.12) 0%,transparent 70%)', pointerEvents: 'none' }} />
+      <div style={{ position: 'absolute', top: '-10%', left: '50%', transform: 'translateX(-50%)', width: 500, height: 500, borderRadius: '50%', background: 'radial-gradient(circle,color-mix(in srgb, var(--aurora-violet) 12%, transparent) 0%,transparent 70%)', pointerEvents: 'none' }} />
 
       <div style={{ position: 'fixed', top: 16, right: 16, zIndex: 100 }}>
         <AuthThemeToggle />
@@ -69,7 +69,7 @@ export function AdminLoginPage({ onSuccess }: AdminLoginPageProps) {
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, marginBottom: 28 }}>
           <div style={{
             width: 56, height: 56, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-            background: 'linear-gradient(135deg, rgba(139,92,246,0.18), rgba(236,72,153,0.18))',
+            background: 'linear-gradient(135deg, color-mix(in srgb, var(--aurora-violet) 18%, transparent), rgba(236,72,153,0.18))',
             border: '1px solid var(--aurora-gline)',
           }}>
             <Lock size={24} strokeWidth={1.8} color="var(--aurora-violet)" />
@@ -139,7 +139,7 @@ export function AdminLoginPage({ onSuccess }: AdminLoginPageProps) {
                 border: 'none', borderRadius: 16,
                 color: 'white', fontSize: 14, fontWeight: 700,
                 cursor: loading ? 'default' : 'pointer',
-                boxShadow: loading ? 'none' : '0 4px 20px rgba(139,92,246,0.4)',
+                boxShadow: loading ? 'none' : '0 4px 20px color-mix(in srgb, var(--aurora-violet) 40%, transparent)',
                 opacity: loading ? 0.7 : 1,
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
                 fontFamily: "'Outfit', sans-serif",

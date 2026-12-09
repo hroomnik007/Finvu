@@ -344,7 +344,7 @@ export function PinSetupModal({ open, onClose, onSetPin, identityCheck = null, o
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     opacity: saving ? 0.5 : 1,
                   }}
-                  onPointerDown={e => (e.currentTarget.style.background = 'rgba(124,58,237,0.15)')}
+                  onPointerDown={e => (e.currentTarget.style.background = 'color-mix(in srgb, var(--aurora-violet) 15%, transparent)')}
                   onPointerUp={e => (e.currentTarget.style.background = k === '⌫' ? 'transparent' : 'var(--bg3)')}
                 >
                   {k === '⌫' ? <Delete size={18} /> : k}

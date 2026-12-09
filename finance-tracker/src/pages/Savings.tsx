@@ -281,7 +281,7 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
                 style={{
                   width: 38, height: 38, borderRadius: 10,
                   border: selected ? '2px solid var(--violet)' : '1px solid var(--border)',
-                  background: selected ? 'rgba(124,58,237,0.12)' : 'var(--bg3)',
+                  background: selected ? 'color-mix(in srgb, var(--aurora-violet) 12%, transparent)' : 'var(--bg3)',
                   cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
                 }}
               >

@@ -257,7 +257,7 @@ export function NotificationCenter({ onNavigate }: NotificationCenterProps) {
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-hi)' }}>{t.notifications.title}</span>
               {unreadCount > 0 && (
-                <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 700, padding: '2px 7px', borderRadius: 99, background: 'rgba(139,92,246,0.16)', color: 'var(--aurora-violet-text)' }}>
+                <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 700, padding: '2px 7px', borderRadius: 99, background: 'color-mix(in srgb, var(--aurora-violet) 16%, transparent)', color: 'var(--aurora-violet-text)' }}>
                   {pluralText(unreadCount, t.notifications.newBadge, locale)}
                 </span>
               )}
@@ -299,14 +299,14 @@ export function NotificationCenter({ onNavigate }: NotificationCenterProps) {
                     display: 'flex', alignItems: 'flex-start', gap: 11,
                     padding: '13px 16px',
                     borderBottom: i < notifications.length - 1 ? '1px solid var(--aurora-gline)' : 'none',
-                    background: n.read ? 'transparent' : 'rgba(139,92,246,0.05)',
+                    background: n.read ? 'transparent' : 'color-mix(in srgb, var(--aurora-violet) 5%, transparent)',
                     cursor: n.target ? 'pointer' : 'default',
                     transition: 'background 0.1s',
                     position: 'relative',
                     opacity: n.read ? 0.75 : 1,
                   }}
                   onMouseEnter={e => { if (n.target) (e.currentTarget as HTMLDivElement).style.background = 'var(--aurora-hover)' }}
-                  onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.background = n.read ? 'transparent' : 'rgba(139,92,246,0.05)' }}
+                  onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.background = n.read ? 'transparent' : 'color-mix(in srgb, var(--aurora-violet) 5%, transparent)' }}
                 >
                   {/* 3px left accent bar for unread */}
                   {!n.read && (
