@@ -60,3 +60,28 @@ export async function deleteDeposit(goalId: string, depositId: string): Promise<
   const { data } = await apiClient.delete(`/api/savings/${goalId}/deposits/${depositId}`)
   return (data as { data: ApiSavingsGoal }).data
 }
+
+// ── Shared goal (N4) ──────────────────────────────────────────────────────
+export interface GoalInvite { goalId: string; name: string; icon: string | null; targetAmount: number; savedAmount: number; fromName: string }
+
+export async function listGoalInvites(): Promise<GoalInvite[]> {
+  const { data } = await apiClient.get('/api/savings/invites')
+  return (data as { data: GoalInvite[] }).data
+}
+
+export async function inviteToGoal(goalId: string, userId: string): Promise<void> {
+  await apiClient.post(`/api/savings/${goalId}/members`, { userId })
+}
+
+export async function acceptGoalInvite(goalId: string): Promise<void> {
+  await apiClient.post(`/api/savings/${goalId}/accept`)
+}
+
+export async function declineGoalInvite(goalId: string): Promise<void> {
+  await apiClient.post(`/api/savings/${goalId}/decline`)
+}
+
+/** The owner removes someone (or an invitation); a member passes their own id to leave */
+export async function removeGoalMember(goalId: string, userId: string): Promise<void> {
+  await apiClient.delete(`/api/savings/${goalId}/members/${userId}`)
+}

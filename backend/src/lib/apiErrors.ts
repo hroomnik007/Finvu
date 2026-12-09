@@ -47,6 +47,10 @@ export const API_ERRORS = {
   HOUSEHOLD_ADMIN_ONLY: "Only the household admin can do this.",
   MEMBER_NOT_FOUND: "Member not found.",
   CANNOT_REMOVE_SELF: "You can't remove yourself. Use Leave household.",
+  // Shared savings goal (N4)
+  GOAL_INVITE_NOT_IN_HOUSEHOLD: "Only members of your household can be invited.",
+  GOAL_INVITE_EXISTS: "This person is already invited to the goal.",
+  GOAL_INVITE_NOT_FOUND: "The invitation no longer exists.",
   // Categories
   SHARING_REQUIRES_HOUSEHOLD: "Categories can only be shared in a household with sharing turned on.",
   SHARED_CATEGORY_LOCKED: "Shared category can't be renamed or use auto limit. Stop sharing it first.",

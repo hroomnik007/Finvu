@@ -22,6 +22,10 @@ interface SavingsDetailModalProps {
   onPause?: () => Promise<void>
   onResume?: () => Promise<void>
   formatAmount: (n: number) => string
+  /** Shared goal block (N4), shown above Plán */
+  shared?: React.ReactNode
+  /** Signed-in user: a shared goal lets each person delete only their own deposits */
+  currentUserId?: string
 }
 
 /** What has to be put aside each month to meet the deadline (Finvu makes no automatic transfers). */
@@ -41,7 +45,7 @@ function daysUntil(deadline: string): number {
   return Math.round((target.getTime() - today.getTime()) / 86400000)
 }
 
-export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDelete, onDeposit, onDeleteDeposit, onPause, onResume, formatAmount }: SavingsDetailModalProps) {
+export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDelete, onDeposit, onDeleteDeposit, onPause, onResume, formatAmount, shared, currentUserId }: SavingsDetailModalProps) {
   const { t, locale } = useTranslation()
   const { formatPercent } = useFormatters()
   const [depositMode, setDepositMode] = useState(false)
@@ -146,6 +150,13 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
   const sectionLabelStyle = { fontFamily: "'Outfit', sans-serif", fontSize: 14, color: 'var(--aurora-hi)', fontWeight: 600, margin: '0 0 4px' }
   const secondaryBtn: React.CSSProperties = { height: 38, borderRadius: 12, background: 'var(--aurora-glass)', border: '1px solid transparent', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, cursor: 'pointer' }
 
+  // Shared goal (N4): a member only deposits; deposits say who made them
+  const sharing = goal.sharing
+  const isMember = sharing?.role === 'member'
+  const isShared = !!sharing?.members?.some(m => m.status === 'accepted')
+  const people = [sharing?.owner, ...(sharing?.members ?? [])].filter(Boolean)
+  const personName = (userId: string) => people.find(p => p!.userId === userId)?.name ?? ''
+
   const depositsEl = deposits.length === 0 ? (
     <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12.5, color: 'var(--aurora-lo)', margin: '4px 0', textAlign: 'center' }}>{t.savings.noDeposits}</p>
   ) : (
@@ -155,6 +166,9 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
           <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', flex: 1 }}>
             {formatDateLocale(d.date, locale, { day: 'numeric', month: 'short', year: 'numeric' })}
           </span>
+          {isShared && d.userId && (
+            <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-lo)', whiteSpace: 'nowrap' }}>{personName(d.userId)}</span>
+          )}
           {confirmDeleteId === d.id ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)' }}>{t.savings.deleteDepositConfirm.replace('{amount}', formatAmount(d.amount))}</span>
@@ -170,7 +184,7 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
           ) : (
             <>
               <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-emerald)' }}>+{formatAmount(d.amount)}</span>
-              {onDeleteDeposit && (
+              {onDeleteDeposit && (!d.userId || !currentUserId || d.userId === currentUserId) && (
                 <button onClick={() => setConfirmDeleteId(d.id)}
                   style={{ width: 26, height: 26, borderRadius: 7, border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--aurora-faint)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
                   title={t.savings.deleteDeposit} aria-label={t.savings.deleteDeposit}>
@@ -246,7 +260,7 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
                 style={{ width: '100%', height: 44, borderRadius: 14, background: 'var(--aurora-violet)', color: '#fff', fontSize: 14, fontWeight: 700, border: 'none', cursor: 'pointer', fontFamily: "'Outfit', sans-serif", display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                 <Plus size={15} strokeWidth={2.4} /> {t.savings.depositBtn}
               </button>
-              <div style={{ display: 'grid', gridTemplateColumns: onDelete ? 'repeat(3, minmax(0, 1fr))' : 'repeat(2, minmax(0, 1fr))', gap: 6, marginTop: 6 }}>
+              {!isMember && <div style={{ display: 'grid', gridTemplateColumns: onDelete ? 'repeat(3, minmax(0, 1fr))' : 'repeat(2, minmax(0, 1fr))', gap: 6, marginTop: 6 }}>
                 <button onClick={onEdit} style={secondaryBtn}>{t.common.edit}</button>
                 {goal.paused ? (
                   <button onClick={handleResume} disabled={pauseLoading || !onResume} style={{ ...secondaryBtn, opacity: pauseLoading ? 0.7 : 1 }}>{t.savings.resumeBtn}</button>
@@ -254,10 +268,12 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
                   <button onClick={handlePause} disabled={pauseLoading || !onPause} style={{ ...secondaryBtn, opacity: pauseLoading ? 0.7 : 1 }}>{t.savings.pauseBtn}</button>
                 )}
                 {onDelete && <button onClick={onDelete} style={{ ...secondaryBtn, color: 'var(--aurora-rose)' }}>{t.common.delete}</button>}
-              </div>
+              </div>}
             </>
           )}
         </div>
+
+        {shared}
 
         {/* Plán */}
         <p style={sectionLabelStyle}>{t.savings.planTitle}</p>

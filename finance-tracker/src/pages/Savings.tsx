@@ -1,10 +1,12 @@
 import { useState, useCallback, useEffect } from 'react'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { PiggyBank, Target, Plus } from 'lucide-react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSaveFeedback } from '../hooks/useSaveFeedback'
 import { CompactModal } from '../components/CompactModal'
 import { SavingsDetailModal } from '../components/SavingsDetailModal'
+import { GoalInvites, SharedGoalSection } from '../components/SharedGoal'
+import { useAuth } from '../context/AuthContext'
 import { SwipeableRow } from '../components/SwipeableRow'
 import { GlassCard } from '../components/GlassCard'
 import { ListSkeleton, QueryError } from '../components/QueryState'
@@ -86,6 +88,7 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
   const listFailed = listError && goals.length === 0
   const { formatAmount, formatAmountParts } = useFormatters()
   const { t, locale } = useTranslation()
+  const { user } = useAuth()
   const feedback = useSaveFeedback()
 
   const [view, setView] = useState<'list' | 'detail' | 'edit'>('list')
@@ -115,6 +118,16 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
     const goal = goals.find(g => g.id === initialGoalId)
     if (goal && view === 'list') openDetail(goal)
   }, [goals]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A goal just joined from an invitation opens (the accept already refetched the list)
+  const qc = useQueryClient()
+  const openJoined = (goalId: string) => {
+    const goal = qc.getQueryData<SavingsGoal[]>(['savings'])?.find(g => g.id === goalId)
+    if (goal) openDetail(goal)
+  }
+
+  // The detail shows the live sharing state (an invite or a leave refetches the list)
+  const detailGoal = selectedGoal ? { ...selectedGoal, sharing: goals.find(g => g.id === selectedGoal.id)?.sharing ?? selectedGoal.sharing } : null
 
   const totalSaved = goals.reduce((s, g) => s + g.savedAmount, 0)
   const totalTarget = goals.reduce((s, g) => s + g.targetAmount, 0)
@@ -379,6 +392,7 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
 
         <div className="savings-layout">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
+        <GoalInvites onJoined={openJoined} />
         {/* Hero: saved of the target, the bar under the whole row (H1) */}
         <HeroCard variant="income">
           <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 8 }}>
@@ -488,11 +502,13 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
       />
 
       <SavingsDetailModal
-        goal={view === 'detail' ? selectedGoal : null}
+        goal={view === 'detail' ? detailGoal : null}
+        currentUserId={user?.id}
+        shared={detailGoal ? <SharedGoalSection goal={detailGoal} onLeft={closeDetail} /> : null}
         deposits={deposits}
         onClose={closeDetail}
         onEdit={() => { if (selectedGoal) openEdit(selectedGoal) }}
-        onDelete={selectedGoal ? () => setGoalToDelete(selectedGoal) : undefined}
+        onDelete={selectedGoal && detailGoal?.sharing?.role !== 'member' ? () => setGoalToDelete(selectedGoal) : undefined}
         onDeposit={handleDeposit}
         onDeleteDeposit={handleDeleteDeposit}
         onPause={handlePause}
@@ -548,6 +564,7 @@ function GoalRow({ goal, onClick }: { goal: SavingsGoal; onClick: () => void }) 
       <span style={{ flex: 1, minWidth: 0, display: 'block' }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span style={{ ...rowName, minWidth: 0 }}>{goal.name}</span>
+          {goal.sharing?.members?.some(m => m.status === 'accepted') && chip(t.savings.sharedChip, 'var(--aurora-cyan)')}
           {state}
         </span>
         <span style={{ display: 'block', height: 6, borderRadius: 9, background: 'var(--aurora-gline)', overflow: 'hidden', margin: '7px 0 5px' }}>

@@ -13,7 +13,7 @@ export interface NotificationView {
   time: string
   read: boolean
   color: string
-  kind: 'budget' | 'fixedDue' | 'income' | 'savings' | 'monthClose'
+  kind: 'budget' | 'fixedDue' | 'income' | 'savings' | 'monthClose' | 'savingsInvite'
   target?: Page
 }
 
@@ -84,5 +84,16 @@ export function notificationView(item: NotificationFeedItem, t: Translations, fo
         target: 'month-close',
       }
     }
+    case 'savingsInvite':
+      // Opens Sporenie, where the invitation card accepts or declines it
+      return {
+        kind: 'savingsInvite',
+        title: t.savings.inviteCardTitle.replace('{name}', item.fromName).replace('{goal}', item.goalName),
+        desc: n.savingsInviteDesc,
+        time: n.today,
+        read: false,
+        color: 'var(--aurora-violet)',
+        target: 'savings',
+      }
   }
 }

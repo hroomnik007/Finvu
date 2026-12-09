@@ -260,6 +260,21 @@ export const savingsDeposits = pgTable("savings_deposits", {
 });
 export type SavingsDeposit = typeof savingsDeposits.$inferSelect;
 
+// Shared savings goal (N4, migration 042): a household member invited to a goal
+// ('pending') or sharing it ('accepted'); declining / leaving deletes the row
+export const savingsGoalMembers = pgTable("savings_goal_members", {
+  goalId: uuid("goal_id").notNull().references(() => savingsGoals.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  invitedBy: uuid("invited_by").notNull().references(() => users.id, { onDelete: "cascade" }),
+  status: varchar("status", { length: 10 }).notNull().default("pending"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  respondedAt: timestamp("responded_at"),
+}, (t) => [
+  primaryKey({ columns: [t.goalId, t.userId] }),
+  check("savings_goal_members_status_check", sql`${t.status} IN ('pending', 'accepted')`),
+  index("savings_goal_members_user_id_idx").on(t.userId),
+]);
+
 export const userSessions = pgTable("user_sessions", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),

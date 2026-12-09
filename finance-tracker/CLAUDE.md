@@ -89,7 +89,7 @@ npm run preview   # preview buildu
 
 ## Databázové migrácie
 
-Migrácie sú číslované SQL súbory v `backend/migrations/` (posledná v čase písania je 041; vždy over cez `ls backend/migrations`), spúšťa ich `backend/src/scripts/migrate.ts` (`npm run db:migrate`) pri každom deployi v GitHub Actions. Nová migrácia = **ďalšie číslo** za poslednou a patrí **len do `backend/migrations/`**. `backend/drizzle/` je zmrazená pôvodná schéma (len pre prázdnu databázu cez `npm run db:setup`) — **nič do nej nepridávať**. CI overuje, že schéma postavená od nuly zodpovedá `backend/src/db/schema.ts` (`npm run db:check-schema`).
+Migrácie sú číslované SQL súbory v `backend/migrations/` (posledná v čase písania je 042; vždy over cez `ls backend/migrations`), spúšťa ich `backend/src/scripts/migrate.ts` (`npm run db:migrate`) pri každom deployi v GitHub Actions. Nová migrácia = **ďalšie číslo** za poslednou a patrí **len do `backend/migrations/`**. `backend/drizzle/` je zmrazená pôvodná schéma (len pre prázdnu databázu cez `npm run db:setup`) — **nič do nej nepridávať**. CI overuje, že schéma postavená od nuly zodpovedá `backend/src/db/schema.ts` (`npm run db:check-schema`).
 
 **Spustenie migrácií v produkcii** (vnútri Docker kontajnera):
 ```bash
@@ -113,6 +113,11 @@ docker exec finance-tracker-repo-backend-1 node dist/scripts/migrate.js
   - `App.tsx → getPageFromHash()` stripuje query params (`split('?')[0]`), takže `#sporenie?id=X` zostane na savings stránke
 - **SavingsDetailModal**: `maxHeight: 90svh` (iOS safe area), `WebkitOverflowScrolling: touch`, bottom padding `env(safe-area-inset-bottom)`
 - **Hook**: `useSavings` — exportuje `{ goals, addGoal, updateGoal, deleteGoal, pauseGoal, resumeGoal, reload }`
+- **Spoločný cieľ (N4, migrácia 042 `savings_goal_members`)**: vlastník pozve člena **svojej domácnosti** (`POST /api/savings/:id/members`), pozvaný dostane notifikáciu (`savingsInvite`, prvá vo feede; klik otvorí Sporenie s kartou pozvania `GoalInvites`). Prijať (`POST /:id/accept`) mu zapne `savings_enabled`; Odmietnuť (`/decline`) pozvanie zmaže. `GET /api/savings` vracia vlastné aj prijaté ciele s `role` (owner/member) a pri zdieľaných `owner`, `members`, `contributions`
+  - Člen vidí cieľ a vkladá; upraviť, pozastaviť a zmazať smie len vlastník (403). Každý maže len svoje vklady. Vklad znižuje zostatok toho, kto ho vložil (`savings_deposits.user_id`). Opustiť / zrušiť pozvanie = `DELETE /:id/members/:userId`; vklady v cieli ostanú
+  - Cudzí cieľ = 403, neexistujúci = 404 (test `accessControl` to vyžaduje)
+  - UI: štítok „Spoločný“ v riadku cieľa, v detaile blok „Spoločné sporenie“ (`components/SharedGoal.tsx`: ľudia, kto koľko vložil, Pozvať / Zrušiť / Opustiť cieľ), vo Vkladoch meno vkladateľa. Mená sa neskloňujú (tlačidlo „Danka Pozvať“, toast „Pozvanie odoslané: Danka“)
+  - Záloha nesie len vlastné vklady vo vlastných cieľoch
 
 ## Modul Kategórie
 

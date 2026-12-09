@@ -210,6 +210,20 @@ export interface Deposit {
   id: string
   amount: number
   date: string
+  /** Who deposited (a shared goal shows it) */
+  userId?: string
+}
+
+/** Shared savings goal (N4): the people in it */
+export interface GoalPerson { userId: string; name: string; avatarUrl: string | null }
+export interface GoalMember extends GoalPerson { status: 'pending' | 'accepted' }
+export interface GoalSharing {
+  /** The caller's role: the owner edits, a member only deposits */
+  role: 'owner' | 'member'
+  /** Present only once someone was invited */
+  owner?: GoalPerson
+  members?: GoalMember[]
+  contributions?: { userId: string; amount: number }[]
 }
 
 export interface ApiSavingsGoal {
@@ -225,6 +239,10 @@ export interface ApiSavingsGoal {
   paused: boolean
   createdAt: string
   updatedAt: string
+  role?: 'owner' | 'member'
+  owner?: GoalPerson
+  members?: GoalMember[]
+  contributions?: { userId: string; amount: number }[]
 }
 
 export interface SavingsGoal {
@@ -237,6 +255,7 @@ export interface SavingsGoal {
   color?: string
   note?: string
   paused?: boolean
+  sharing?: GoalSharing
 }
 
 export interface UserSession {

@@ -6,6 +6,7 @@ export type NotificationFeedItem =
   | { id: string; kind: 'income'; description: string | null; amount: number; daysAgo: number }
   | { id: string; kind: 'savings'; name: string; icon: string | null; savedAmount: number; targetAmount: number }
   | { id: string; kind: 'monthClose'; month: string }
+  | { id: string; kind: 'savingsInvite'; goalId: string; goalName: string; fromName: string }
 
 export interface NotificationFeed {
   data: NotificationFeedItem[]

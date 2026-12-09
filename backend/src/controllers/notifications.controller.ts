@@ -3,7 +3,7 @@ import { Response } from "express";
 import { eq, and, gte, lte, desc, asc } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../db";
-import { notificationsDismissed, transactions, categories, savingsGoals, users } from "../db/schema";
+import { notificationsDismissed, transactions, categories, savingsGoals, users, savingsGoalMembers } from "../db/schema";
 import { startMonthOf } from "../lib/trackingStart";
 import { AuthRequest } from "../middleware/authenticate";
 import { fixedDayOfMonth, isActiveInMonth, occursInMonth } from "../lib/recurring";
@@ -16,7 +16,8 @@ type FeedItem =
   | { id: string; kind: "fixedDue"; label: string; dayOfMonth: number; daysUntil: number; amount: number }
   | { id: string; kind: "income"; description: string | null; amount: number; daysAgo: number }
   | { id: string; kind: "savings"; name: string; icon: string | null; savedAmount: number; targetAmount: number }
-  | { id: string; kind: "monthClose"; month: string };
+  | { id: string; kind: "monthClose"; month: string }
+  | { id: string; kind: "savingsInvite"; goalId: string; goalName: string; fromName: string };
 
 // The month-close item shows in the first days of a month (until read), for the
 // month that just ended — only when that month was tracked.
@@ -167,6 +168,16 @@ export async function getFeed(req: AuthRequest, res: Response): Promise<void> {
     items.push({ id: `savings-${goal.id}`, kind: "savings", name: goal.name, icon: goal.icon, savedAmount: Number(goal.savedAmount), targetAmount: target });
     break;
   }
+
+  // N4: invitations to a shared savings goal, first, until answered (a new
+  // invitation after a decline gets a new id, so dismissing the old one doesn't hide it)
+  const invites = await db
+    .select({ goalId: savingsGoals.id, goalName: savingsGoals.name, fromName: users.name, at: savingsGoalMembers.createdAt })
+    .from(savingsGoalMembers)
+    .innerJoin(savingsGoals, eq(savingsGoals.id, savingsGoalMembers.goalId))
+    .innerJoin(users, eq(users.id, savingsGoalMembers.invitedBy))
+    .where(and(eq(savingsGoalMembers.userId, userId), eq(savingsGoalMembers.status, "pending")));
+  items.unshift(...invites.map(i => ({ id: `savingsInvite-${i.goalId}-${i.at.getTime()}`, kind: "savingsInvite" as const, goalId: i.goalId, goalName: i.goalName, fromName: i.fromName })));
 
   const dismissed = dismissedRows.map((r) => r.key);
   const dismissedSet = new Set(dismissed);

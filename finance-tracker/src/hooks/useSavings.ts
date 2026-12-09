@@ -21,6 +21,7 @@ function toSavingsGoal(g: ApiSavingsGoal): SavingsGoal {
     color: g.color ?? undefined,
     note: g.note ?? undefined,
     paused: g.paused ?? false,
+    sharing: { role: g.role ?? 'owner', owner: g.owner, members: g.members, contributions: g.contributions },
   }
 }
 

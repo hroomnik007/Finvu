@@ -9,7 +9,7 @@
 // The browser encrypts the JSON before it is saved, so the server only ever sees
 // it in the clear over the authenticated API, like any other request.
 import { randomUUID } from "node:crypto";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../db";
 import { users, categories, categoryRules, tags, transactions, savingsGoals, savingsDeposits, subscriptionDismissals } from "../db/schema";
@@ -133,7 +133,11 @@ export async function buildBackup(userId: string, now = new Date()): Promise<Bac
   const deposits = await db.select({
     goalId: savingsDeposits.goalId, amount: savingsDeposits.amount,
     createdAt: sql<string>`to_char(${savingsDeposits.createdAt}, 'YYYY-MM-DD"T"HH24:MI:SS.US')`,
-  }).from(savingsDeposits).where(eq(savingsDeposits.userId, userId)).orderBy(savingsDeposits.createdAt);
+  }).from(savingsDeposits).where(and(
+    eq(savingsDeposits.userId, userId),
+    // Own goals only: a deposit into someone else's shared goal (N4) belongs to that goal
+    sql`${savingsDeposits.goalId} IN (SELECT id FROM savings_goals WHERE user_id = ${userId})`,
+  )).orderBy(savingsDeposits.createdAt);
   const dismissals = await db.select({ key: subscriptionDismissals.patternKey }).from(subscriptionDismissals)
     .where(eq(subscriptionDismissals.userId, userId)).orderBy(subscriptionDismissals.patternKey);
   const ownCats = new Set(cats.map(c => c.id));
@@ -196,7 +200,12 @@ export async function restoreBackup(userId: string, backup: Backup, mode: "repla
     const householdId = u.householdEnabled && u.householdId ? u.householdId : null;
 
     if (mode === "replace") {
-      await tx.delete(savingsDeposits).where(eq(savingsDeposits.userId, userId));
+      // Deposits in the user's own goals (deleting the goals takes them too); deposits
+      // into someone else's shared goal (N4) stay, they are part of that goal
+      await tx.delete(savingsDeposits).where(and(
+        eq(savingsDeposits.userId, userId),
+        sql`${savingsDeposits.goalId} IN (SELECT id FROM savings_goals WHERE user_id = ${userId})`,
+      ));
       await tx.delete(savingsGoals).where(eq(savingsGoals.userId, userId));
       await tx.delete(transactions).where(eq(transactions.userId, userId));
       await tx.delete(categoryRules).where(eq(categoryRules.userId, userId));
