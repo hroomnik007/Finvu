@@ -58,7 +58,7 @@ const selectBtnStyle = (active: boolean): React.CSSProperties => ({
   fontFamily: "'Manrope', sans-serif",
   background: active ? 'rgba(139,92,246,0.18)' : 'var(--aurora-glass)',
   color: active ? 'var(--aurora-violet-text)' : 'var(--aurora-lo)',
-  border: active ? '1px solid rgba(139,92,246,0.45)' : '1px solid var(--aurora-gline)',
+  border: active ? '1px solid rgba(139,92,246,0.45)' : '1px solid transparent',
 })
 
 const PRESET_COLORS = [
@@ -97,7 +97,7 @@ function CategoryTitle({ cat, formatAmount, t, size }: Pick<CardProps, 'cat' | '
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
         <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: size, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cat.name}</span>
         {cat.shared && (
-          <span title={t.expenses.categories.sharedBadge} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, flexShrink: 0, fontFamily: "'Manrope', sans-serif", fontSize: 10.5, fontWeight: 700, color: 'var(--aurora-lo)', background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', padding: '1px 6px', borderRadius: 99 }}>
+          <span title={t.expenses.categories.sharedBadge} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, flexShrink: 0, fontFamily: "'Manrope', sans-serif", fontSize: 10.5, fontWeight: 700, color: 'var(--aurora-lo)', background: 'var(--aurora-glass)', border: '1px solid transparent', padding: '1px 6px', borderRadius: 99 }}>
             <Users size={10} aria-hidden />{t.expenses.categories.sharedBadge}
           </span>
         )}
@@ -142,7 +142,7 @@ function SortableGridCard({ cat, status, familyStatus, split, formatAmount, t, o
       onClick={() => onEdit(cat)}
       style={{
         background: severity ? `color-mix(in srgb, var(--aurora-${severity === 'red' ? 'rose' : 'amber'}) 10%, var(--aurora-glass))` : 'var(--aurora-glass)',
-        border: severity ? `1px solid color-mix(in srgb, var(--aurora-${severity === 'red' ? 'rose' : 'amber'}) 35%, var(--aurora-gline))` : '1px solid var(--aurora-gline)',
+        border: severity ? `1px solid color-mix(in srgb, var(--aurora-${severity === 'red' ? 'rose' : 'amber'}) 35%, var(--aurora-gline))` : '1px solid transparent',
         borderRadius: 20, padding: 16,
         backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)',
         cursor: isDragging ? 'grabbing' : 'pointer',
@@ -192,7 +192,7 @@ function SortableListCard(props: CardProps) {
       onClick={() => onEdit(cat)}
       style={{
         background: severity ? `color-mix(in srgb, var(--aurora-${severity === 'red' ? 'rose' : 'amber'}) 10%, var(--aurora-glass))` : 'var(--aurora-glass)',
-        border: severity ? `1px solid color-mix(in srgb, var(--aurora-${severity === 'red' ? 'rose' : 'amber'}) 35%, var(--aurora-gline))` : '1px solid var(--aurora-gline)',
+        border: severity ? `1px solid color-mix(in srgb, var(--aurora-${severity === 'red' ? 'rose' : 'amber'}) 35%, var(--aurora-gline))` : '1px solid transparent',
         borderRadius: 18, padding: '12px 16px',
         backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)',
         cursor: isDragging ? 'grabbing' : 'pointer',
@@ -252,7 +252,7 @@ function SortableMobileCard({ cat, status, familyStatus, split, formatAmount, t,
           onClick={() => onEdit(cat)}
           style={{
             background: severity ? `color-mix(in srgb, var(--aurora-${severity === 'red' ? 'rose' : 'amber'}) 10%, var(--aurora-glass))` : 'var(--aurora-glass)',
-            border: isDragging ? '2px solid var(--aurora-violet)' : severity ? `1px solid color-mix(in srgb, var(--aurora-${severity === 'red' ? 'rose' : 'amber'}) 35%, var(--aurora-gline))` : '1px solid var(--aurora-gline)',
+            border: isDragging ? '2px solid var(--aurora-violet)' : severity ? `1px solid color-mix(in srgb, var(--aurora-${severity === 'red' ? 'rose' : 'amber'}) 35%, var(--aurora-gline))` : '1px solid transparent',
             borderRadius: 18, padding: '12px 14px',
             backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)',
             display: 'flex', flexDirection: 'column', gap: 8,
@@ -712,7 +712,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
 
   // Mriežka / Zoznam switch (desktop: grid or rows; phone: cards or compact rows)
   const viewToggle = (current: 'grid' | 'list', set: (v: 'grid' | 'list') => void) => (
-                <div style={{display:'inline-flex',background:'var(--aurora-glass)',border:'1px solid var(--aurora-gline)',borderRadius:14,padding:3,gap:2}}>
+                <div style={{display:'inline-flex',background:'var(--aurora-glass)',border:'1px solid transparent',borderRadius:14,padding:3,gap:2}}>
                   {(['grid','list'] as const).map(v => (
                     <button key={v} onClick={() => set(v)} aria-pressed={current === v} style={{
                       display:'inline-flex',alignItems:'center',gap:6,padding:'7px 14px',
@@ -768,16 +768,16 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
               </div>
             )}
             <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-              <div style={{ background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 16, padding: '8px 12px', flex: 1, minWidth: 0 }}>
+              <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '8px 12px', flex: 1, minWidth: 0 }}>
                 <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{t.expenses.categories.totalLimit}</div>
                 <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-hi)' }}>{formatAmount(heroTotalLimit)}</div>
               </div>
-              <div style={{ background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 16, padding: '8px 12px', flex: 1, minWidth: 0 }}>
+              <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '8px 12px', flex: 1, minWidth: 0 }}>
                 {/* Past the total limit say by how much, not "Zostáva 0,00 €" */}
                 <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{heroTotalSpent > heroTotalLimit ? t.expenses.categories.overLimit : t.expenses.categories.remaining}</div>
                 <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: heroTotalSpent > heroTotalLimit ? 'var(--aurora-rose)' : 'var(--aurora-hi)' }}>{heroTotalSpent > heroTotalLimit ? `+${formatAmount(heroTotalSpent - heroTotalLimit)}` : formatAmount(heroTotalLimit - heroTotalSpent)}</div>
               </div>
-              <div style={{ background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 16, padding: '8px 12px', flex: 1, minWidth: 0 }}>
+              <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '8px 12px', flex: 1, minWidth: 0 }}>
                 <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{heroOverLimitCount > 0 ? t.expenses.categories.overLimit : t.expenses.categories.nearLimit}</div>
                 <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: heroOverLimitCount > 0 ? 'var(--aurora-rose)' : heroNearLimitCount > 0 ? 'var(--aurora-amber)' : 'var(--aurora-hi)' }}>{heroOverLimitCount === 1 ? `1 · ${heroStatuses.find(b => levelOfStatus(b) === 'over')?.categoryName ?? ''}` : heroOverLimitCount > 0 ? heroOverLimitCount : heroNearLimitCount}</div>
               </div>
@@ -921,7 +921,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
           placeholder={`${t.expenses.categories.limitLabel} · ${t.expenses.categories.bulkLimitHint}`}
           value={bulkLimit}
           onValueChange={setBulkLimit}
-          style={{ width: '100%', background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 14, padding: '11px 14px', color: 'var(--aurora-hi)', fontSize: 13, fontFamily: "'Manrope', sans-serif", outline: 'none', boxSizing: 'border-box' }}
+          style={{ width: '100%', background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 14, padding: '11px 14px', color: 'var(--aurora-hi)', fontSize: 13, fontFamily: "'Manrope', sans-serif", outline: 'none', boxSizing: 'border-box' }}
         />
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span style={{ fontSize: 12, color: 'var(--aurora-faint)', fontWeight: 700, fontFamily: "'Manrope', sans-serif", marginRight: 2 }}>{t.expenses.categories.colorLabel}</span>
@@ -992,7 +992,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
           value={name}
           onChange={e => setName(e.target.value)}
           disabled={editing?.shared === true}
-          style={{ width: '100%', background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 14, padding: '11px 14px', color: 'var(--aurora-hi)', fontSize: 13, fontFamily: "'Manrope', sans-serif", outline: 'none', boxSizing: 'border-box' }}
+          style={{ width: '100%', background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 14, padding: '11px 14px', color: 'var(--aurora-hi)', fontSize: 13, fontFamily: "'Manrope', sans-serif", outline: 'none', boxSizing: 'border-box' }}
         />
 
         {!editing && (
@@ -1031,7 +1031,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
                   width: 40, height: 40, borderRadius: '50%', flexShrink: 0,
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   background: selected ? color : 'var(--aurora-glass)',
-                  border: selected ? '1px solid transparent' : '1px solid var(--aurora-gline)',
+                  border: selected ? '1px solid transparent' : '1px solid transparent',
                   cursor: 'pointer', transition: 'all 0.12s',
                 }}
               >
@@ -1102,7 +1102,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
               aria-label={t.expenses.categories.limitReserveLabel}
               value={limitReserve}
               onValueChange={setLimitReserve}
-              style={{ width: '100%', marginTop: 8, background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 14, padding: '11px 14px', color: 'var(--aurora-hi)', fontSize: 13, fontFamily: "'Manrope', sans-serif", outline: 'none', boxSizing: 'border-box' }}
+              style={{ width: '100%', marginTop: 8, background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 14, padding: '11px 14px', color: 'var(--aurora-hi)', fontSize: 13, fontFamily: "'Manrope', sans-serif", outline: 'none', boxSizing: 'border-box' }}
             />
             </>
           ) : editing?.hasFixedExpenses && autoLimit && !sharedFlag ? (
@@ -1120,7 +1120,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
               placeholder={t.expenses.categories.limitReserveLabel}
               value={limitReserve}
               onValueChange={setLimitReserve}
-              style={{ width: '100%', marginTop: 8, background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 14, padding: '11px 14px', color: 'var(--aurora-hi)', fontSize: 13, fontFamily: "'Manrope', sans-serif", outline: 'none', boxSizing: 'border-box' }}
+              style={{ width: '100%', marginTop: 8, background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 14, padding: '11px 14px', color: 'var(--aurora-hi)', fontSize: 13, fontFamily: "'Manrope', sans-serif", outline: 'none', boxSizing: 'border-box' }}
             />
             </>
           ) : (
@@ -1128,7 +1128,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
               placeholder={`${t.expenses.categories.limitLabel} · ${t.expenses.categories.limitOptional}`}
               value={budgetLimit}
               onValueChange={setBudgetLimit}
-              style={{ width: '100%', background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 14, padding: '11px 14px', color: 'var(--aurora-hi)', fontSize: 13, fontFamily: "'Manrope', sans-serif", outline: 'none', boxSizing: 'border-box' }}
+              style={{ width: '100%', background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 14, padding: '11px 14px', color: 'var(--aurora-hi)', fontSize: 13, fontFamily: "'Manrope', sans-serif", outline: 'none', boxSizing: 'border-box' }}
             />
           )}
         </div>
@@ -1185,7 +1185,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
               <button
                 type="button"
                 onClick={() => { setAutoLimitWarning(false); void saveGuard.run(() => doSave(false)) }}
-                style={{ flex: 1, height: 44, borderRadius: 14, background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', fontSize: 12.5, fontWeight: 600, border: '1px solid var(--aurora-gline)', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
+                style={{ flex: 1, height: 44, borderRadius: 14, background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', fontSize: 12.5, fontWeight: 600, border: '1px solid transparent', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
               >
                 {t.expenses.overrideLimitKeep}
               </button>

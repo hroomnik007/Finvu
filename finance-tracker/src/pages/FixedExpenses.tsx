@@ -43,6 +43,7 @@ import { pickerCategories } from '../utils/entryDefaults'
 import { heatBg, heatInk, heatLevel, HEAT_LARGE_FROM } from '../utils/heatLevel'
 import { useRowOwner } from '../hooks/useRowOwner'
 import { MemberAvatar } from '../components/MemberAvatar'
+import { chipColors } from '../utils/chip'
 
 const FALLBACK_COLOR = '#6b7280'
 
@@ -54,9 +55,7 @@ const pillStyle = (active: boolean): React.CSSProperties => ({
   display: 'inline-flex', alignItems: 'center', gap: 6,
   padding: '8px 14px', borderRadius: 14, fontSize: 12,
   fontWeight: 600, cursor: 'pointer',
-  border: active ? '1px solid transparent' : '1px solid var(--aurora-gline)',
-  background: active ? 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))' : 'var(--aurora-glass)',
-  color: active ? '#fff' : 'var(--aurora-lo)',
+  ...chipColors(active),
   fontFamily: "'Manrope', sans-serif", transition: 'all 0.15s', whiteSpace: 'nowrap',
   flexShrink: 0,
 })
@@ -400,11 +399,11 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
               </span>
             </div>
             <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-              <div style={{ background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 16, padding: '8px 12px', flex: 1, minWidth: 0 }}>
+              <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '8px 12px', flex: 1, minWidth: 0 }}>
                 <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{t.expenses.fixed.yearlyLabel}</div>
                 <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, color: 'var(--aurora-hi)' }}>{formatAmount(filteredTotal * 12)}</div>
               </div>
-              <div style={{ background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 16, padding: '8px 12px', flex: 1, minWidth: 0 }}>
+              <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '8px 12px', flex: 1, minWidth: 0 }}>
                 <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{t.expenses.fixed.installmentsLabel}</div>
                 <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, color: 'var(--aurora-hi)' }}>{filtered.length}</div>
               </div>
@@ -415,7 +414,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
 
           {/* View toggle — mobile only (desktop always shows calendar + list stacked) */}
           <div className="lg:hidden">
-            <div style={{ display: 'flex', background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 16, padding: 4, gap: 2 }}>
+            <div style={{ display: 'flex', background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: 4, gap: 2 }}>
               {(['list', 'calendar'] as const).map(v => {
                 const isActive = mobileView === v
                 return (
@@ -544,7 +543,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       fontSize: 12, fontWeight: 600, fontFamily: "'Outfit', sans-serif",
                       color: hasPayment ? heatInk(heatLevel(sum)) : isToday ? 'var(--aurora-violet-text)' : 'var(--aurora-faint)',
-                      border: isToday ? '1.5px solid var(--aurora-violet)' : '1px solid var(--aurora-gline)',
+                      border: isToday ? '1.5px solid var(--aurora-violet)' : '1px solid transparent',
                       filter: isPast ? 'saturate(0.5)' : undefined,
                       cursor: hasPayment ? 'pointer' : 'default',
                       transition: 'transform 0.12s',
@@ -631,7 +630,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
                     <div style={{
                       width: 46, height: 46, borderRadius: 12, flexShrink: 0,
                       background: isPast || badge.tone === 'neutral' ? 'var(--aurora-glass)' : badge.bg,
-                      border: '1px solid var(--aurora-gline)',
+                      border: '1px solid transparent',
                       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1,
                     }}>
                       <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 17, fontWeight: 700, color: isPast ? 'var(--aurora-faint)' : badge.tone === 'neutral' ? 'var(--aurora-hi)' : badge.color, lineHeight: 1 }}>{expense.dayOfMonth}</span>
@@ -807,7 +806,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
           <GlassCard radius={16}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
               <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0, whiteSpace: 'nowrap' }}>{t.expenses.fixed.byCategory}</p>
-              <div role="group" aria-label={t.expenses.fixed.byCategory} style={{ display: 'inline-flex', background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 10, padding: 2 }}>
+              <div role="group" aria-label={t.expenses.fixed.byCategory} style={{ display: 'inline-flex', background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 10, padding: 2 }}>
                 {(['month', 'year'] as const).map(p => (
                   <button key={p} type="button" aria-pressed={catPeriod === p} onClick={() => setCatPeriod(p)}
                     style={{ padding: '3px 7px', borderRadius: 8, border: 'none', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 11, fontWeight: 600, background: catPeriod === p ? 'var(--aurora-hover)' : 'transparent', color: catPeriod === p ? 'var(--aurora-hi)' : 'var(--aurora-faint)' }}>
@@ -849,7 +848,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
           placeholder={t.expenses.fixed.namePlaceholder}
           value={label}
           onChange={e => setLabel(e.target.value)}
-          style={{ width: '100%', background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 14, padding: '11px 14px', color: 'var(--aurora-hi)', fontSize: 13, fontFamily: "'Manrope', sans-serif", outline: 'none', boxSizing: 'border-box' }}
+          style={{ width: '100%', background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 14, padding: '11px 14px', color: 'var(--aurora-hi)', fontSize: 13, fontFamily: "'Manrope', sans-serif", outline: 'none', boxSizing: 'border-box' }}
         />
 
         {pickerCats.length > 0 && (
@@ -867,7 +866,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
               type="button"
               aria-pressed={period === value}
               onClick={() => setPeriod(value)}
-              style={{ padding: '7px 12px', borderRadius: 99, fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, cursor: 'pointer', border: `1px solid ${period === value ? 'var(--aurora-violet)' : 'var(--aurora-gline)'}`, background: period === value ? 'color-mix(in srgb, var(--aurora-violet) 18%, transparent)' : 'var(--aurora-glass)', color: period === value ? 'var(--aurora-hi)' : 'var(--aurora-lo)' }}
+              style={{ padding: '7px 12px', borderRadius: 99, fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, cursor: 'pointer', ...chipColors(period === value) }}
             >{text}</button>
           ))}
           {period !== 1 && (
@@ -875,14 +874,14 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
               aria-label={t.expenses.fixed.anchorLabel}
               value={anchorMonth}
               onChange={e => setAnchorMonth(Number(e.target.value))}
-              style={{ padding: '7px 10px', borderRadius: 12, border: '1px solid var(--aurora-gline)', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 12, colorScheme: 'var(--aurora-color-scheme)' }}
+              style={{ padding: '7px 10px', borderRadius: 12, border: '1px solid transparent', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 12, colorScheme: 'var(--aurora-color-scheme)' }}
             >
               {t.months.map((name, i) => <option key={name} value={i + 1}>{t.expenses.fixed.anchorLabel}: {name}</option>)}
             </select>
           )}
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <div role="group" aria-label={t.expenses.fixed.dueDay} style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 12, padding: '6px 10px' }}>
+          <div role="group" aria-label={t.expenses.fixed.dueDay} style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 12, padding: '6px 10px' }}>
             <button
               type="button"
               className="hit-44"
@@ -921,11 +920,11 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
           placeholder={`${t.expenses.fixed.noteLabel} ${t.common.optional}`}
           value={note}
           onChange={e => setNote(e.target.value)}
-          style={{ width: '100%', background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 14, padding: '11px 14px', color: 'var(--aurora-hi)', fontSize: 13, fontFamily: "'Manrope', sans-serif", outline: 'none', boxSizing: 'border-box' }}
+          style={{ width: '100%', background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 14, padding: '11px 14px', color: 'var(--aurora-hi)', fontSize: 13, fontFamily: "'Manrope', sans-serif", outline: 'none', boxSizing: 'border-box' }}
         />
 
         {!editing && suggestedStart && (
-          <div style={{ background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 14, padding: '10px 14px' }}>
+          <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 14, padding: '10px 14px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-lo)', fontWeight: 600 }}>{t.subscriptions.startLabel}</span>
               <input
@@ -999,7 +998,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
                   </button>
                 </div>
               ) : (
-                <button type="button" onClick={() => setEndOpen(true)} style={{ alignSelf: 'flex-start', padding: '8px 12px', borderRadius: 12, background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', border: '1px solid var(--aurora-gline)', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600 }}>
+                <button type="button" onClick={() => setEndOpen(true)} style={{ alignSelf: 'flex-start', padding: '8px 12px', borderRadius: 12, background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', border: '1px solid transparent', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600 }}>
                   {t.expenses.fixed.endTitle}
                 </button>
               )}

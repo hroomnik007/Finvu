@@ -21,7 +21,7 @@ export function AuthThemeToggle() {
   }
 
   return (
-    <div style={{ display: 'flex', gap: 4, background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 14, padding: 4 }}>
+    <div style={{ display: 'flex', gap: 4, background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 14, padding: 4 }}>
       {([
         { id: 'dark', icon: Moon, label: t.auth.darkMode },
         { id: 'light', icon: Sun, label: t.auth.lightMode },

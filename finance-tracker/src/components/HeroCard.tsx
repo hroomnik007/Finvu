@@ -22,7 +22,7 @@ export function HeroCard({ children, variant = 'neutral', style, className, comp
   const { b1, b2 } = BLOB_COLORS[variant]
   return (
     <div
-      className={className}
+      className={className ? `hero-card ${className}` : 'hero-card'}
       style={{
         position: 'relative',
         borderRadius: compact ? 22 : 28,
@@ -30,7 +30,7 @@ export function HeroCard({ children, variant = 'neutral', style, className, comp
         overflow: 'hidden',
         flexShrink: 0,
         background: 'var(--aurora-hero-bg)',
-        border: '1px solid var(--aurora-gline)',
+        border: '1px solid transparent',
         backdropFilter: 'blur(20px)',
         WebkitBackdropFilter: 'blur(20px)',
         boxShadow: 'var(--aurora-hero-shadow)',

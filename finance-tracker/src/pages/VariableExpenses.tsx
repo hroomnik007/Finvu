@@ -48,6 +48,7 @@ import { AmountEntry } from '../components/AmountEntry'
 import { decimalSeparator, formatAmountInput, parseAmountInput } from '../utils/amountInput'
 import { useRowOwner } from '../hooks/useRowOwner'
 import { MemberAvatar } from '../components/MemberAvatar'
+import { chipColors } from '../utils/chip'
 
 interface VariableExpensesPageProps {
   month: number
@@ -73,9 +74,7 @@ const pillStyle = (active: boolean): React.CSSProperties => ({
   display: 'inline-flex', alignItems: 'center', gap: 6,
   padding: '8px 14px', borderRadius: 14, fontSize: 12,
   fontWeight: 600, cursor: 'pointer',
-  border: active ? '1px solid transparent' : '1px solid var(--aurora-gline)',
-  background: active ? 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))' : 'var(--aurora-glass)',
-  color: active ? '#fff' : 'var(--aurora-lo)',
+  ...chipColors(active),
   fontFamily: "'Manrope', sans-serif", transition: 'all 0.15s', whiteSpace: 'nowrap',
   flexShrink: 0,
 })
@@ -344,7 +343,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
             {/* Number of entries: one tile sized to its content */}
             {!listLoading && !listFailed && (
               <div style={{ display: 'flex', marginTop: 14 }}>
-                <div style={{ background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 16, padding: '10px 14px' }}>
+                <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '10px 14px' }}>
                   <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4, whiteSpace: 'nowrap' }}>{t.expenses.statTransactions}</div>
                   <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 15, fontWeight: 700, color: 'var(--aurora-hi)', fontVariantNumeric: 'tabular-nums' }}>{filteredSorted.length}</div>
                 </div>
@@ -372,7 +371,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
                 })}
               </div>
               {!selectMode && filteredSorted.length > 0 && (
-                <button type="button" className="hidden lg:inline-flex" onClick={() => setSelectMode(true)} style={{ padding: '8px 14px', borderRadius: 14, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: "'Manrope', sans-serif", background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', border: '1px solid var(--aurora-gline)', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                <button type="button" className="hidden lg:inline-flex" onClick={() => setSelectMode(true)} style={{ padding: '8px 14px', borderRadius: 14, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: "'Manrope', sans-serif", background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', border: '1px solid transparent', whiteSpace: 'nowrap', flexShrink: 0 }}>
                   {t.expenses.variable.selectMode}
                 </button>
               )}
@@ -524,12 +523,12 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
               placeholder={t.expenses.variable.newCategoryName}
               value={newCatName}
               onChange={e => setNewCatName(e.target.value)}
-              style={{ flex: 1, background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 14, padding: '11px 14px', color: 'var(--aurora-hi)', fontSize: 13, fontFamily: "'Manrope', sans-serif", outline: 'none' }}
+              style={{ flex: 1, background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 14, padding: '11px 14px', color: 'var(--aurora-hi)', fontSize: 13, fontFamily: "'Manrope', sans-serif", outline: 'none' }}
             />
             <button className="hit-44" aria-label={t.common.cancel} title={t.common.cancel}
               type="button"
               onClick={() => { setNewCatMode(false); setNewCatName('') }}
-              style={{ width: 38, borderRadius: 12, border: '1px solid var(--aurora-gline)', background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', cursor: 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              style={{ width: 38, borderRadius: 12, border: '1px solid transparent', background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', cursor: 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
             >
               <X size={14} />
             </button>

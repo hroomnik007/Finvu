@@ -20,6 +20,7 @@ import { pluralCount } from '../utils/plural'
 import { MemberAvatar } from '../components/MemberAvatar'
 import { useHousehold } from '../hooks/useHousehold'
 import { effectiveMemberFilter, memberFilterOptions, type MemberFilter } from '../utils/householdMembers'
+import { chipColors } from '../utils/chip'
 
 const PAGE = 50
 
@@ -37,9 +38,7 @@ const labelStyle: React.CSSProperties = {
 const chipStyle = (active: boolean): React.CSSProperties => ({
   padding: '7px 14px', borderRadius: 12, fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: "'Manrope', sans-serif",
   // Same active state as the filter pills on Variabilné / Fixné
-  background: active ? 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))' : 'var(--aurora-glass)',
-  color: active ? '#fff' : 'var(--aurora-lo)',
-  border: active ? '1px solid transparent' : '1px solid var(--aurora-gline)',
+  ...chipColors(active),
 })
 
 // "12,5" or "12.5" → 12.5; empty or invalid → undefined

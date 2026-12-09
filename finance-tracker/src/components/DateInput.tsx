@@ -3,6 +3,7 @@ import { Calendar } from 'lucide-react'
 import { useSettingsContext } from '../context/SettingsContext'
 import { useTranslation } from '../i18n'
 import { todayISO, toLocalISO } from '../utils/format'
+import { chipColors } from '../utils/chip'
 
 interface DateInputProps {
   value: string // always YYYY-MM-DD
@@ -57,9 +58,7 @@ export function DateInput({ value, onChange, compact, quick }: DateInputProps) {
         style={{
           flexShrink: 0, padding: '8px 11px', borderRadius: 12, cursor: 'pointer',
           fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap',
-          background: value === iso ? 'color-mix(in srgb, var(--accent-color, #3B82F6) 20%, transparent)' : 'var(--aurora-glass)',
-          border: `1px solid ${value === iso ? 'color-mix(in srgb, var(--accent-color, #3B82F6) 55%, transparent)' : 'var(--aurora-gline)'}`,
-          color: value === iso ? 'var(--aurora-hi)' : 'var(--aurora-lo)',
+          ...chipColors(value === iso),
         }}
       >{label}</button>
     )
@@ -71,7 +70,7 @@ export function DateInput({ value, onChange, compact, quick }: DateInputProps) {
           ? <DateInput compact value={value} onChange={onChange} />
           : (
             // Picker for any other day, as an icon until another day is chosen
-            <div style={{ position: 'relative', flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 38, background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 12, cursor: 'pointer' }} onClick={openPicker}>
+            <div style={{ position: 'relative', flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 38, background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 12, cursor: 'pointer' }} onClick={openPicker}>
               <Calendar size={14} color="var(--aurora-lo)" />
               <input
                 ref={hiddenRef}
@@ -94,7 +93,7 @@ export function DateInput({ value, onChange, compact, quick }: DateInputProps) {
         style={{
           position: 'relative', flexShrink: 0,
           display: 'inline-flex', alignItems: 'center', gap: 6,
-          background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)',
+          background: 'var(--aurora-glass)', border: '1px solid transparent',
           borderRadius: 12, padding: '8px 12px', cursor: 'pointer',
         }}
       >

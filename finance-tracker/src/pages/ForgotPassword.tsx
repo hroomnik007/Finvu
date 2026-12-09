@@ -31,7 +31,7 @@ export function ForgotPasswordPage({ onNavigateLogin }: ForgotPasswordPageProps)
     <AuthShell title={t.auth.forgotPasswordTitle} subtitle={sent ? undefined : t.auth.forgotPasswordDesc}>
       {sent ? (
         <div role="status" style={{
-          background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 16,
+          background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16,
           padding: 20, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, textAlign: 'center',
         }}>
           <CheckCircle size={40} color="var(--aurora-violet)" />

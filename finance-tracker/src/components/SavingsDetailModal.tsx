@@ -139,7 +139,7 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
       </button>
       <button onClick={() => { setDepositMode(false); setDepositInput('') }}
         aria-label={t.common.close}
-        style={{ width: 44, height: 44, borderRadius: 14, border: '1px solid var(--aurora-gline)', background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+        style={{ width: 44, height: 44, borderRadius: 14, border: '1px solid transparent', background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
         <X size={16} />
       </button>
     </div>
@@ -156,12 +156,12 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
   const sectionLabelStyle = { fontFamily: "'Outfit', sans-serif", fontSize: 14, color: 'var(--aurora-faint)', fontWeight: 600, margin: '0 0 10px 2px' }
 
   const depositsEl = deposits.length === 0 ? (
-    <div style={{ background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 16, padding: '24px 0', textAlign: 'center' }}>
+    <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '24px 0', textAlign: 'center' }}>
       <PiggyBank size={26} color="var(--aurora-faint)" style={{ marginBottom: 8 }} />
       <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', margin: 0 }}>{t.savings.noDeposits}</p>
     </div>
   ) : (
-    <div style={{ background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 16, padding: '0 14px' }}>
+    <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '0 14px' }}>
       {deposits.slice(0, 10).map((d, i) => (
         <div key={d.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '11px 0', borderTop: i > 0 ? '1px solid var(--aurora-gline)' : 'none' }}>
           <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', flex: 1 }}>
@@ -175,7 +175,7 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
                 {t.common.yes}
               </button>
               <button onClick={() => setConfirmDeleteId(null)}
-                style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-lo)', background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 8, padding: '3px 8px', cursor: 'pointer' }}>
+                style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-lo)', background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 8, padding: '3px 8px', cursor: 'pointer' }}>
                 {t.common.no}
               </button>
             </div>
@@ -231,7 +231,7 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
             </p>
           </div>
           <button onClick={onClose} aria-label={t.common.close}
-            style={{ width: 30, height: 30, borderRadius: '50%', background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--aurora-lo)', cursor: 'pointer', flexShrink: 0 }}>
+            style={{ width: 30, height: 30, borderRadius: '50%', background: 'var(--aurora-glass)', border: '1px solid transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--aurora-lo)', cursor: 'pointer', flexShrink: 0 }}>
             <X size={14} />
           </button>
         </div>
@@ -274,7 +274,7 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
         {/* Stats */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 18 }}>
           {stats.map(s => (
-            <div key={s.label} style={{ background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 14, padding: '10px 12px' }}>
+            <div key={s.label} style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 14, padding: '10px 12px' }}>
               <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', fontWeight: 700, marginBottom: 4 }}>{s.label}</div>
               <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, color: s.green ? 'var(--aurora-emerald)' : 'var(--aurora-hi)' }}>{s.value}</div>
             </div>
@@ -290,7 +290,7 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
                 <Plus size={15} strokeWidth={2.4} /> {t.savings.depositBtn}
               </button>
               <button onClick={onEdit} aria-label={t.common.edit} title={t.common.edit}
-                style={{ width: 44, height: 44, borderRadius: 14, background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', color: 'var(--aurora-lo)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                style={{ width: 44, height: 44, borderRadius: 14, background: 'var(--aurora-glass)', border: '1px solid transparent', color: 'var(--aurora-lo)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                 <Pencil size={16} strokeWidth={1.8} />
               </button>
               {goal.paused ? (
@@ -300,13 +300,13 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
                 </button>
               ) : (
                 <button onClick={handlePause} disabled={pauseLoading || !onPause} aria-label={t.savings.pauseBtn} title={t.savings.pauseBtn}
-                  style={{ width: 44, height: 44, borderRadius: 14, background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', color: 'var(--aurora-lo)', cursor: pauseLoading ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, opacity: pauseLoading ? 0.7 : 1 }}>
+                  style={{ width: 44, height: 44, borderRadius: 14, background: 'var(--aurora-glass)', border: '1px solid transparent', color: 'var(--aurora-lo)', cursor: pauseLoading ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, opacity: pauseLoading ? 0.7 : 1 }}>
                   <Pause size={16} strokeWidth={1.8} />
                 </button>
               )}
               {onDelete && (
                 <button onClick={onDelete} aria-label={t.common.delete} title={t.common.delete}
-                  style={{ width: 44, height: 44, borderRadius: 14, background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', color: 'var(--aurora-rose)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  style={{ width: 44, height: 44, borderRadius: 14, background: 'var(--aurora-glass)', border: '1px solid transparent', color: 'var(--aurora-rose)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <Trash2 size={16} strokeWidth={1.8} />
                 </button>
               )}
@@ -316,7 +316,7 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
 
         {/* Automatické pravidlá */}
         <p style={sectionLabelStyle}>{t.savings.autoRules}</p>
-        <div style={{ background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 16, padding: '0 14px', marginBottom: 18 }}>
+        <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '0 14px', marginBottom: 18 }}>
           {autoRulesRows.map((r, i) => {
             const Icon = r.icon
             return (

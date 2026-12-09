@@ -199,7 +199,7 @@ export function BackupModal({ open, mode, onClose }: BackupModalProps) {
       <div role="dialog" aria-modal="true" aria-label={title} style={{ position: 'relative', width: '100%', maxWidth: 460, maxHeight: '92vh', background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', borderRadius: 26, display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 30px 70px rgba(0,0,0,0.6)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', borderBottom: '1px solid var(--aurora-gline)' }}>
           <h2 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 16, fontWeight: 700, color: 'var(--aurora-hi)', margin: 0 }}>{title}</h2>
-          <button onClick={onClose} disabled={busy} aria-label={t.common.close} style={{ width: 28, height: 28, borderRadius: '50%', background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--aurora-lo)', cursor: 'pointer', flexShrink: 0 }}>
+          <button onClick={onClose} disabled={busy} aria-label={t.common.close} style={{ width: 28, height: 28, borderRadius: '50%', background: 'var(--aurora-glass)', border: '1px solid transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--aurora-lo)', cursor: 'pointer', flexShrink: 0 }}>
             <X size={14} />
           </button>
         </div>
@@ -266,7 +266,7 @@ export function BackupModal({ open, mode, onClose }: BackupModalProps) {
                   <span style={{ fontSize: 12, color: 'var(--aurora-faint)' }}>{b.pickFileHint}</span>
                 </button>
               ) : (
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '10px 12px', borderRadius: 12, background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', fontSize: 13, color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif" }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '10px 12px', borderRadius: 12, background: 'var(--aurora-glass)', border: '1px solid transparent', fontSize: 13, color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif" }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 6, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {encrypted && <Lock size={14} color="var(--aurora-violet)" />}{fileName}
                   </span>

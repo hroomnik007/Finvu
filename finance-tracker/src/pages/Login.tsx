@@ -178,7 +178,7 @@ export function LoginPage({ onNavigateRegister, onNavigateForgotPassword }: Logi
                 type="button"
                 onClick={() => setPinModalOpen(false)}
                 aria-label={t.common.close}
-                style={{ position: 'absolute', top: 24, right: 24, width: 28, height: 28, borderRadius: '50%', background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--aurora-lo)', cursor: 'pointer' }}
+                style={{ position: 'absolute', top: 24, right: 24, width: 28, height: 28, borderRadius: '50%', background: 'var(--aurora-glass)', border: '1px solid transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--aurora-lo)', cursor: 'pointer' }}
               >
                 <X size={14} />
               </button>

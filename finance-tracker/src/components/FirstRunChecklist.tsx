@@ -122,7 +122,7 @@ export function FirstRunChecklist({ onNavigate, onOpenTemplate, onSetTrackingSta
             const [title, desc, cta] = label[s.id]
             return (
               <li key={s.id} data-step={s.id} data-done={s.done} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderTop: '1px solid var(--aurora-gline)' }}>
-                <div aria-hidden style={{ width: 32, height: 32, borderRadius: 10, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: s.done ? 'rgba(52,211,153,0.16)' : 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)' }}>
+                <div aria-hidden style={{ width: 32, height: 32, borderRadius: 10, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: s.done ? 'rgba(52,211,153,0.16)' : 'var(--aurora-glass)', border: '1px solid transparent' }}>
                   {s.done ? <Check size={16} color="var(--aurora-emerald)" strokeWidth={2.5} /> : <Icon size={15} color="var(--aurora-lo)" />}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>

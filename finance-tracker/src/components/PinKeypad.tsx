@@ -59,7 +59,7 @@ export function PinKeypad({ length, digits, shake, disabled, onKey }: PinKeypadP
               style={{
                 width: 72, height: 72, borderRadius: '50%',
                 background: 'var(--aurora-glass)',
-                border: '1px solid var(--aurora-gline)',
+                border: '1px solid transparent',
                 color: 'var(--aurora-hi)', fontSize: 21, fontWeight: 600,
                 fontFamily: "'Outfit', sans-serif",
                 cursor: disabled ? 'default' : 'pointer',

@@ -85,7 +85,7 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
   )
 
   const monthNav = (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 2, background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 20, padding: 3, flexShrink: 0 }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 2, background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 20, padding: 3, flexShrink: 0 }}>
       <button
         type="button"
         className="hit-44"
@@ -203,7 +203,7 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
   )
 
   const familyToggle = (
-    <div role="group" aria-label={t.common.viewScope} style={{ display: 'flex', borderRadius: 20, background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', padding: 2, gap: 2 }}>
+    <div role="group" aria-label={t.common.viewScope} style={{ display: 'flex', borderRadius: 20, background: 'var(--aurora-glass)', border: '1px solid transparent', padding: 2, gap: 2 }}>
       {(['personal', 'family'] as const).map(v => (
         <button
           key={v}
@@ -278,7 +278,7 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
       style={{
         width: 36, height: 36, borderRadius: '50%',
         background: page === 'search' ? 'var(--aurora-hover)' : 'var(--aurora-glass)',
-        border: '1px solid var(--aurora-gline)',
+        border: '1px solid transparent',
         cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
         color: 'var(--aurora-lo)', flexShrink: 0,
       }}
@@ -295,7 +295,7 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
       style={{
         width: 36, height: 36, borderRadius: '50%',
         background: 'var(--aurora-glass)',
-        border: '1px solid var(--aurora-gline)',
+        border: '1px solid transparent',
         cursor: 'pointer', display: 'flex',
         alignItems: 'center', justifyContent: 'center',
         color: 'var(--aurora-lo)', flexShrink: 0,

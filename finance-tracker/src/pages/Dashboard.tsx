@@ -365,7 +365,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
           onClick={() => onNavigate('income')}
           onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.background = 'var(--aurora-hover)' }}
           onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.background = 'var(--aurora-glass)' }}
-          style={{ background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 16, padding: '10px 12px', flex: 1, minWidth: 0, cursor: 'pointer', transition: 'background 0.15s' }}
+          style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '10px 12px', flex: 1, minWidth: 0, cursor: 'pointer', transition: 'background 0.15s' }}
         >
           <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{t.dashboard.income}</div>
           <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-emerald)', lineHeight: 1.15, wordBreak: 'break-word' }}>{heroValue(formatAmount(animatedIncome))}</div>
@@ -374,12 +374,12 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
           onClick={() => onNavigate('variable-expenses')}
           onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.background = 'var(--aurora-hover)' }}
           onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.background = 'var(--aurora-glass)' }}
-          style={{ background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 16, padding: '10px 12px', flex: 1, minWidth: 0, cursor: 'pointer', transition: 'background 0.15s' }}
+          style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '10px 12px', flex: 1, minWidth: 0, cursor: 'pointer', transition: 'background 0.15s' }}
         >
           <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{t.dashboard.expenses}</div>
           <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-expense)', lineHeight: 1.15, wordBreak: 'break-word' }}>{heroValue(formatAmount(animatedExpenses))}</div>
         </div>
-        <div style={{ background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 16, padding: '10px 12px', flex: 1, minWidth: 0 }}>
+        <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '10px 12px', flex: 1, minWidth: 0 }}>
           <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{t.dashboard.monthResult}</div>
           <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: monthResult < 0 ? 'var(--aurora-rose)' : 'var(--aurora-emerald)', lineHeight: 1.15, wordBreak: 'break-word' }}>{heroValue(signedAmount(monthResult))}</div>
         </div>
@@ -618,7 +618,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
                 value={trackingDate}
                 onChange={e => setTrackingDate(e.target.value)}
                 style={{
-                  background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)',
+                  background: 'var(--aurora-glass)', border: '1px solid transparent',
                   borderRadius: 10, padding: '12px 14px', fontSize: 14,
                   color: 'var(--aurora-hi)', width: '100%', outline: 'none',
                   fontFamily: "'Manrope', sans-serif", boxSizing: 'border-box', colorScheme: 'var(--aurora-color-scheme)',
@@ -630,7 +630,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
                 onClick={() => setShowTrackingModal(false)}
                 style={{
                   flex: 1, padding: '12px', borderRadius: 10,
-                  background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)',
+                  background: 'var(--aurora-glass)', border: '1px solid transparent',
                   color: 'var(--aurora-lo)', fontSize: 14, fontWeight: 500, cursor: 'pointer', fontFamily: "'Outfit', sans-serif",
                 }}
               >

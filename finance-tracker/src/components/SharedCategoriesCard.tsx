@@ -92,7 +92,7 @@ export function SharedCategoriesCard({ tiles, onShare, onUnshare }: Props) {
           // Same card as on Kategórie: icon tile, name + limit, the family's
           // spend split per member with the limit marked, status as a sum
           return (
-            <div key={x.id} style={{ padding: 16, borderRadius: 20, border: `1px solid ${level === 'over' ? 'color-mix(in srgb, var(--aurora-rose) 35%, var(--aurora-gline))' : 'var(--aurora-gline)'}`, background: level === 'over' ? 'color-mix(in srgb, var(--aurora-rose) 7%, var(--aurora-glass))' : 'var(--aurora-glass)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div key={x.id} style={{ padding: 16, borderRadius: 20, border: `1px solid ${level === 'over' ? 'color-mix(in srgb, var(--aurora-rose) 35%, var(--aurora-gline))' : 'transparent'}`, background: level === 'over' ? 'color-mix(in srgb, var(--aurora-rose) 7%, var(--aurora-glass))' : 'var(--aurora-glass)', display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <span style={{ width: 44, height: 44, borderRadius: 14, background: x.color + '25', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <Icon size={20} color={x.color} strokeWidth={1.8} />

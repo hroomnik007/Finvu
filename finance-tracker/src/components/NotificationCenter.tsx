@@ -211,7 +211,7 @@ export function NotificationCenter({ onNavigate }: NotificationCenterProps) {
         style={{
           width: 36, height: 36, borderRadius: '50%',
           background: open ? 'var(--aurora-hover)' : 'var(--aurora-glass)',
-          border: '1px solid var(--aurora-gline)',
+          border: '1px solid transparent',
           cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
           color: 'var(--aurora-lo)', flexShrink: 0, position: 'relative',
           transition: 'background 0.15s',

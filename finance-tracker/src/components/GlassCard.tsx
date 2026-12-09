@@ -16,7 +16,8 @@ export function GlassCard({ children, style, className, onClick, radius = 20, bl
       onClick={onClick}
       style={{
         background: 'var(--aurora-glass)',
-        border: '1px solid var(--aurora-gline)',
+        // V2: cards are a surface without an outline (Revolut-like)
+        border: '1px solid transparent',
         borderRadius: radius,
         backdropFilter: `blur(${blur}px)`,
         WebkitBackdropFilter: `blur(${blur}px)`,

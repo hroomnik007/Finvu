@@ -118,7 +118,7 @@ export function PullToRefresh({ onRefresh, children }: PullToRefreshProps) {
       }}>
         <div style={{
           width: 30, height: 30, borderRadius: '50%',
-          background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)',
+          background: 'var(--aurora-glass)', border: '1px solid transparent',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           opacity: refreshing ? 1 : indicatorProgress,
         }}>

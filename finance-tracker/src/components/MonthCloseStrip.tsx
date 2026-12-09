@@ -29,7 +29,7 @@ function StripBody({ month, year, onOpen, onHide }: { month: number; year: numbe
     over.length > 0 ? pluralText(over.length, t.notifications.mcStripOver, locale) : '',
   ].filter(Boolean).join(' · ')
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 8px 10px 14px', borderRadius: 16, background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 8px 10px 14px', borderRadius: 16, background: 'var(--aurora-glass)', border: '1px solid transparent' }}>
       <CalendarCheck size={18} color="var(--aurora-violet-text)" strokeWidth={1.9} aria-hidden style={{ flexShrink: 0 }} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13.5, fontWeight: 700, color: 'var(--aurora-hi)' }}>{t.notifications.mcStripTitle.replace('{month}', monthName)}</div>

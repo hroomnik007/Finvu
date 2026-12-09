@@ -48,7 +48,7 @@ export function ResetPasswordPage({ token, onNavigateLogin }: ResetPasswordPageP
     <AuthShell title={t.auth.resetPasswordTitle} subtitle={success ? undefined : t.auth.resetPasswordDesc}>
       {success ? (
         <div role="status" style={{
-          background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 16,
+          background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16,
           padding: 20, textAlign: 'center', fontFamily: "'Manrope', sans-serif",
         }}>
           <p style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--aurora-hi)', margin: '0 0 8px' }}>{t.auth.resetSuccessMsg}</p>

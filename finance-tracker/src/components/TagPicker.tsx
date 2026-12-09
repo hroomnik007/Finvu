@@ -1,6 +1,7 @@
 import { Hash } from 'lucide-react'
 import type { Tag } from '../types'
 import { useTranslation } from '../i18n'
+import { chipColors } from '../utils/chip'
 
 /**
  * Trip / project tag of an expense (N7): "Bez štítku" and the user's tags as
@@ -16,9 +17,7 @@ export function TagPicker({ tags, value, onChange }: { tags: Tag[]; value: strin
         style={{
           display: 'inline-flex', alignItems: 'center', gap: 4, padding: '5px 10px', borderRadius: 99, flexShrink: 0,
           fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap',
-          border: `1px solid ${on ? 'var(--aurora-violet)' : 'var(--aurora-gline)'}`,
-          background: on ? 'color-mix(in srgb, var(--aurora-violet) 18%, transparent)' : 'var(--aurora-glass)',
-          color: on ? 'var(--aurora-hi)' : 'var(--aurora-lo)',
+          ...chipColors(on),
         }}>
         {id && <Hash size={11} aria-hidden="true" />}{label}
       </button>

@@ -21,7 +21,7 @@ export function CategoryCircle({ icon: Icon, label, selected, accent, accent2 = 
       <div style={{
         width: 42, height: 42, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
         background: selected ? `linear-gradient(135deg,${accent},${accent2})` : 'var(--aurora-glass)',
-        border: selected ? '1px solid transparent' : '1px solid var(--aurora-gline)',
+        border: selected ? '1px solid transparent' : '1px solid transparent',
       }}>
         <Icon size={18} color={selected ? '#fff' : tint ?? 'var(--aurora-lo)'} strokeWidth={1.8} />
       </div>

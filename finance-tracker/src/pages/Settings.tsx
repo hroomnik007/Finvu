@@ -867,7 +867,7 @@ export function SettingsPage() {
             <button
               onClick={backToSectionList}
               aria-label={t.common.back}
-              style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--aurora-hi)', cursor: 'pointer', flexShrink: 0 }}
+              style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--aurora-glass)', border: '1px solid transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--aurora-hi)', cursor: 'pointer', flexShrink: 0 }}
             >
               <ArrowLeft size={16} />
             </button>
@@ -953,7 +953,7 @@ export function SettingsPage() {
                           style={{
                             display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
                             padding: '8px 12px', borderRadius: 12, cursor: 'pointer',
-                            border: theme === id ? '2px solid var(--aurora-violet)' : '1px solid var(--aurora-gline)',
+                            border: theme === id ? '2px solid var(--aurora-violet)' : '1px solid transparent',
                             background: theme === id ? 'rgba(139,92,246,0.12)' : 'var(--aurora-glass)',
                             color: theme === id ? 'var(--aurora-violet-text)' : 'var(--aurora-lo)',
                             minWidth: 56, transition: 'all 0.15s', fontFamily: "'Manrope', sans-serif",
@@ -1094,7 +1094,7 @@ export function SettingsPage() {
                   </SettingRow>
 
                   <SettingRow label={t.settings.firstDayOfWeek}>
-                    <div style={{ display: 'flex', background: 'var(--aurora-glass)', borderRadius: 10, padding: 3, border: '1px solid var(--aurora-gline)' }}>
+                    <div style={{ display: 'flex', background: 'var(--aurora-glass)', borderRadius: 10, padding: 3, border: '1px solid transparent' }}>
                       {(['monday', 'sunday'] as const).map((day, i) => (
                         <button
                           key={day}
@@ -1143,14 +1143,14 @@ export function SettingsPage() {
                   <div className="p-5 flex flex-col gap-4 border-t border-white/[0.06]">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       {/* Vytvor domácnosť */}
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 12, padding: 16 }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 12, padding: 16 }}>
                         <p className="text-xs font-semibold" style={{ color: 'var(--aurora-hi)', fontFamily: "'Outfit', sans-serif" }}>{t.settings.householdCreate}</p>
                         <input
                           type="text"
                           placeholder={t.settings.householdCreatePlaceholder}
                           value={createName}
                           onChange={e => setCreateName(e.target.value)}
-                          style={{ background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 10, color: 'var(--aurora-hi)', padding: '12px 14px', fontSize: 14, outline: 'none', width: '100%', fontFamily: "'Manrope', sans-serif", boxSizing: 'border-box' }}
+                          style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 10, color: 'var(--aurora-hi)', padding: '12px 14px', fontSize: 14, outline: 'none', width: '100%', fontFamily: "'Manrope', sans-serif", boxSizing: 'border-box' }}
                         />
                         <button
                           onClick={handleCreateHousehold}
@@ -1162,14 +1162,14 @@ export function SettingsPage() {
                       </div>
 
                       {/* Pripoj sa */}
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 12, padding: 16 }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 12, padding: 16 }}>
                         <p className="text-xs font-semibold" style={{ color: 'var(--aurora-hi)', fontFamily: "'Outfit', sans-serif" }}>{t.settings.householdJoin}</p>
                         <input
                           type="text"
                           placeholder={t.settings.householdJoinPlaceholder}
                           value={joinCode}
                           onChange={e => { setJoinCode(e.target.value.toUpperCase()); setJoinError(null) }}
-                          style={{ background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 10, color: 'var(--aurora-hi)', padding: '12px 14px', fontSize: 14, outline: 'none', width: '100%', fontFamily: "'Manrope', sans-serif", boxSizing: 'border-box' }}
+                          style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 10, color: 'var(--aurora-hi)', padding: '12px 14px', fontSize: 14, outline: 'none', width: '100%', fontFamily: "'Manrope', sans-serif", boxSizing: 'border-box' }}
                         />
                         {joinError && <p className="text-xs text-red-400">{joinError}</p>}
                         <button
@@ -1415,7 +1415,7 @@ export function SettingsPage() {
                   <SettingRow label={t.backup.restoreTitle} sublabel={t.backup.restoreSub}>
                     <button
                       onClick={() => setBackupModal('restore')}
-                      style={{ padding: '7px 14px', borderRadius: 10, fontSize: 12, fontWeight: 700, background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', color: 'var(--aurora-hi)', cursor: 'pointer', fontFamily: "'Outfit', sans-serif" }}
+                      style={{ padding: '7px 14px', borderRadius: 10, fontSize: 12, fontWeight: 700, background: 'var(--aurora-glass)', border: '1px solid transparent', color: 'var(--aurora-hi)', cursor: 'pointer', fontFamily: "'Outfit', sans-serif" }}
                     >
                       {t.backup.restore}
                     </button>
@@ -1483,7 +1483,7 @@ export function SettingsPage() {
                   placeholder={t.settings.resetConfirmWord}
                   value={dangerConfirmText}
                   onChange={e => setDangerConfirmText(e.target.value)}
-                  style={{ height: 44, width: '100%', background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 10, color: 'var(--aurora-hi)', fontSize: 14, padding: '0 14px', outline: 'none', fontFamily: "'Manrope', sans-serif", boxSizing: 'border-box' }}
+                  style={{ height: 44, width: '100%', background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 10, color: 'var(--aurora-hi)', fontSize: 14, padding: '0 14px', outline: 'none', fontFamily: "'Manrope', sans-serif", boxSizing: 'border-box' }}
                 />
               </div>
             )}
@@ -1528,9 +1528,9 @@ export function SettingsPage() {
                 </div>
               ) : (
                 <>
-                  <input type="password" name="current-password" autoComplete="current-password" aria-label={t.settings.currentPassword} placeholder={t.settings.currentPassword} value={currentPw} onChange={e => setCurrentPw(e.target.value)} style={{ height: 44, width: '100%', background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 10, color: 'var(--aurora-hi)', fontSize: 14, padding: '0 14px', outline: 'none', fontFamily: "'Manrope', sans-serif", boxSizing: 'border-box' }} />
-                  <input type="password" name="new-password" autoComplete="new-password" aria-label={t.settings.newPasswordPlaceholder} placeholder={t.settings.newPasswordPlaceholder} value={newPw} onChange={e => setNewPw(e.target.value)} style={{ height: 44, width: '100%', background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 10, color: 'var(--aurora-hi)', fontSize: 14, padding: '0 14px', outline: 'none', fontFamily: "'Manrope', sans-serif", boxSizing: 'border-box' }} />
-                  <input type="password" name="confirm-new-password" autoComplete="new-password" aria-label={t.settings.confirmNewPassword} placeholder={t.settings.confirmNewPassword} value={confirmPw} onChange={e => setConfirmPw(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleChangePassword()} style={{ height: 44, width: '100%', background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 10, color: 'var(--aurora-hi)', fontSize: 14, padding: '0 14px', outline: 'none', fontFamily: "'Manrope', sans-serif", boxSizing: 'border-box' }} />
+                  <input type="password" name="current-password" autoComplete="current-password" aria-label={t.settings.currentPassword} placeholder={t.settings.currentPassword} value={currentPw} onChange={e => setCurrentPw(e.target.value)} style={{ height: 44, width: '100%', background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 10, color: 'var(--aurora-hi)', fontSize: 14, padding: '0 14px', outline: 'none', fontFamily: "'Manrope', sans-serif", boxSizing: 'border-box' }} />
+                  <input type="password" name="new-password" autoComplete="new-password" aria-label={t.settings.newPasswordPlaceholder} placeholder={t.settings.newPasswordPlaceholder} value={newPw} onChange={e => setNewPw(e.target.value)} style={{ height: 44, width: '100%', background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 10, color: 'var(--aurora-hi)', fontSize: 14, padding: '0 14px', outline: 'none', fontFamily: "'Manrope', sans-serif", boxSizing: 'border-box' }} />
+                  <input type="password" name="confirm-new-password" autoComplete="new-password" aria-label={t.settings.confirmNewPassword} placeholder={t.settings.confirmNewPassword} value={confirmPw} onChange={e => setConfirmPw(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleChangePassword()} style={{ height: 44, width: '100%', background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 10, color: 'var(--aurora-hi)', fontSize: 14, padding: '0 14px', outline: 'none', fontFamily: "'Manrope', sans-serif", boxSizing: 'border-box' }} />
                   <button
                     onClick={handleChangePassword}
                     disabled={changePwLoading}
@@ -1571,7 +1571,7 @@ export function SettingsPage() {
                     : Monitor
                   return (
                     <GlassCard key={session.id} radius={14} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                      <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--aurora-glass)', border: '1px solid transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                         <DeviceIcon size={18} strokeWidth={1.5} color="var(--aurora-lo)" />
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
@@ -1625,7 +1625,7 @@ export function SettingsPage() {
                         : Monitor
                       return (
                         <GlassCard key={device.id} radius={14} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                          <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                          <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--aurora-glass)', border: '1px solid transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                             <DeviceIcon size={18} strokeWidth={1.5} color="var(--aurora-lo)" />
                           </div>
                           <div style={{ flex: 1, minWidth: 0 }}>
@@ -1729,7 +1729,7 @@ export function SettingsPage() {
                 value={trackingDate}
                 onChange={e => setTrackingDate(e.target.value)}
                 style={{
-                  background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)',
+                  background: 'var(--aurora-glass)', border: '1px solid transparent',
                   borderRadius: 10, padding: '11px 14px', fontSize: 14,
                   color: 'var(--aurora-hi)', width: '100%', outline: 'none',
                   fontFamily: "'Manrope', sans-serif", boxSizing: 'border-box', colorScheme: 'var(--aurora-color-scheme)',
@@ -1751,7 +1751,7 @@ export function SettingsPage() {
                 <button
                   onClick={handleClearTrackingDate}
                   disabled={trackingSaving}
-                  style={{ flex: 1, height: 44, borderRadius: 10, fontSize: 14, fontWeight: 500, background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', color: 'var(--aurora-lo)', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", opacity: trackingSaving ? 0.6 : 1 }}
+                  style={{ flex: 1, height: 44, borderRadius: 10, fontSize: 14, fontWeight: 500, background: 'var(--aurora-glass)', border: '1px solid transparent', color: 'var(--aurora-lo)', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", opacity: trackingSaving ? 0.6 : 1 }}
                 >
                   {t.settings.trackingClear}
                 </button>

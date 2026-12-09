@@ -76,7 +76,7 @@ export function BudgetOverviewCard({ title, items, categories, onRowClick, empty
   return (
     <div style={{
       background: 'var(--aurora-glass)',
-      border: '1px solid var(--aurora-gline)',
+      border: '1px solid transparent',
       borderRadius: 16,
       backdropFilter: 'blur(16px)',
       WebkitBackdropFilter: 'blur(16px)',

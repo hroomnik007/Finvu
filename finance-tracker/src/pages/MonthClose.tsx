@@ -49,7 +49,7 @@ export function MonthClosePage({ onNavigate, onMonthChange }: {
             {t.notifications.monthCloseTitle.replace('{month}', monthTitle)}
           </h1>
           <button type="button" onClick={openMonth}
-            style={{ height: 34, padding: '0 14px', borderRadius: 20, border: '1px solid var(--aurora-gline)', background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
+            style={{ height: 34, padding: '0 14px', borderRadius: 20, border: '1px solid transparent', background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
             {t.notifications.mcOpenMonth}
           </button>
         </div>

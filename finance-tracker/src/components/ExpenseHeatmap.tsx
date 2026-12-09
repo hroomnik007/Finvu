@@ -121,7 +121,7 @@ export function ExpenseHeatmap({ expenses, month, year, categories = [], onNavig
                 borderRadius: 8,
                 background: hasSpend ? severityColor(amount) : 'var(--aurora-glass)',
                 cursor: hasSpend ? 'pointer' : 'default',
-                border: isSelected ? '1.5px solid #F59E0B' : isToday ? '1.5px solid var(--aurora-violet)' : isFuture ? '1px dashed var(--aurora-gline)' : noSpendDay ? '1px solid color-mix(in srgb, var(--aurora-emerald) 45%, transparent)' : '1px solid var(--aurora-gline)',
+                border: isSelected ? '1.5px solid #F59E0B' : isToday ? '1.5px solid var(--aurora-violet)' : isFuture ? '1px dashed var(--aurora-gline)' : noSpendDay ? '1px solid color-mix(in srgb, var(--aurora-emerald) 45%, transparent)' : '1px solid transparent',
                 opacity: isFuture ? 0.5 : 1,
                 display: 'flex',
                 alignItems: 'center',

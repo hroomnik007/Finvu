@@ -59,7 +59,7 @@ export function OfflineStatus() {
   return (
     <div style={{ padding: '8px 16px 0', display: 'flex', flexDirection: 'column', gap: 8 }}>
       {(offline || waiting > 0) && (
-        <div role="status" aria-live="polite" className="offline-banner" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderRadius: 12, background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)' }}>
+        <div role="status" aria-live="polite" className="offline-banner" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderRadius: 12, background: 'var(--aurora-glass)', border: '1px solid transparent', fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)' }}>
           <CloudOff size={15} aria-hidden="true" style={{ flexShrink: 0, color: 'var(--aurora-lo)' }} />
           <span>
             {offline && t.offline.banner}
@@ -102,7 +102,7 @@ export function PendingBadge({ state }: { state: 'pending' | 'failed' | undefine
   if (!state) return null
   const failed = state === 'failed'
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 3, padding: '1px 7px', borderRadius: 999, fontSize: 11, fontWeight: 600, fontFamily: "'Manrope', sans-serif", background: failed ? 'rgba(244,63,94,0.15)' : 'var(--aurora-glass)', color: failed ? 'var(--aurora-rose)' : 'var(--aurora-lo)', border: '1px solid var(--aurora-gline)', whiteSpace: 'nowrap' }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 3, padding: '1px 7px', borderRadius: 999, fontSize: 11, fontWeight: 600, fontFamily: "'Manrope', sans-serif", background: failed ? 'rgba(244,63,94,0.15)' : 'var(--aurora-glass)', color: failed ? 'var(--aurora-rose)' : 'var(--aurora-lo)', border: '1px solid transparent', whiteSpace: 'nowrap' }}>
       <CloudOff size={11} aria-hidden="true" />
       {failed ? t.offline.failedBadge : t.offline.pendingBadge}
     </span>

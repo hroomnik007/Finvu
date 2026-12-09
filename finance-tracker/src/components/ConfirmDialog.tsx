@@ -72,7 +72,7 @@ export function ConfirmDialog({ open, message, onConfirm, onCancel, neutral = fa
             type="button"
             onClick={onCancel}
             disabled={guard.pending}
-            style={{ flex: 1, background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', border: '1px solid var(--aurora-gline)', borderRadius: 14, minHeight: 46, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
+            style={{ flex: 1, background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', border: '1px solid transparent', borderRadius: 14, minHeight: 46, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
           >
             {t.common.cancel}
           </button>

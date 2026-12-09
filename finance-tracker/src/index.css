@@ -32,7 +32,7 @@
   /* over a budget limit: a clear red (the approved review mockup), not the pink rose */
   --aurora-over:    #F87171;
   --aurora-amber:   #FBBF24;
-  --aurora-glass:   rgba(255,255,255,.06);
+  --aurora-glass:   rgba(255,255,255,.07); /* V2: a shade lighter, cards have no outline */
   --aurora-gline:   rgba(255,255,255,.12);
   --aurora-hover:   rgba(255,255,255,.08);
 
@@ -1165,7 +1165,7 @@ html.compact .card { padding: var(--card-padding); }
 /* Dense day-grouped lists: one card per day, rows separated by hairlines. */
 .dense-card {
   background: var(--aurora-glass);
-  border: 1px solid var(--aurora-gline);
+  border: 1px solid transparent;
   border-radius: 16px;
   overflow: hidden;
   box-shadow: var(--aurora-card-shadow);
@@ -1246,6 +1246,10 @@ html.has-session .boot-user { display: flex; }
 
 /* Household activity: day cards flow into two columns on desktop, each card stays whole */
 @media (hover: hover) { .annual-export-item:hover { background: var(--aurora-hover) !important; } }
+
+/* V2: inside a hero the figures are label + number, no tile frame or fill */
+.hero-card [style*="var(--aurora-glass)"] { background: transparent !important; border-color: transparent !important; }
+@media (hover: hover) { .hero-card [style*="cursor: pointer"]:hover { background: var(--aurora-hover) !important; } }
 
 /* Profil (U12): a full screen on the phone, today's window on desktop */
 .profile-panel { width: 100%; height: 100%; }

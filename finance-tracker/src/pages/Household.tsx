@@ -25,6 +25,7 @@ import type { HouseholdData, MonthlyStats, ActivityItem } from '../api/household
 import { parseDescription } from '../hooks/useFixedExpenses'
 import { DenseCard, DenseRow } from '../components/DenseList'
 import { limitIsFixedOnly } from '../utils/budgetLevel'
+import { chipColors } from '../utils/chip'
 
 const CAT_COLORS = ['#10B981', '#3B82F6', '#F59E0B', '#EC4899', '#A78BFA', '#F97316']
 
@@ -269,7 +270,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
   if (!householdEnabled) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, padding: '64px 20px', textAlign: 'center' }}>
-        <div style={{ width: 64, height: 64, borderRadius: 16, background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ width: 64, height: 64, borderRadius: 16, background: 'var(--aurora-glass)', border: '1px solid transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Users size={28} color="var(--aurora-faint)" />
         </div>
         <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 14, color: 'var(--aurora-faint)', maxWidth: 280 }}>{ht.notEnabled}</p>
@@ -341,16 +342,16 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
           {ht.sinceStart}: <span style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, color: balance < 0 ? 'var(--aurora-rose)' : 'var(--aurora-hi)' }}>{balance < 0 ? '−' : ''}{formatAmount(Math.abs(animatedBalance))}</span>
         </div>
         <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
-          <div style={{ background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 16, padding: '10px 12px', flex: 1, minWidth: 0 }}>
+          <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '10px 12px', flex: 1, minWidth: 0 }}>
             <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{ht.totalIncomeStat}</div>
             {/* No +/− here (the label and colour say it, as on Prehľad): the sign pushed "€" to a third line */}
             <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-emerald)', whiteSpace: 'nowrap' }}>{formatAmount(totalIncome)}</div>
           </div>
-          <div style={{ background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 16, padding: '10px 12px', flex: 1, minWidth: 0 }}>
+          <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '10px 12px', flex: 1, minWidth: 0 }}>
             <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{ht.totalExpensesStat}</div>
             <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-expense)', whiteSpace: 'nowrap' }}>{formatAmount(totalExpenses)}</div>
           </div>
-          <div style={{ background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 16, padding: '10px 12px', flex: 1, minWidth: 0 }}>
+          <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '10px 12px', flex: 1, minWidth: 0 }}>
             <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{ht.membersCount}</div>
             <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, color: 'var(--aurora-hi)' }}>{memberCount}</div>
           </div>
@@ -431,7 +432,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
                           <Crown size={9} /> {ht.owner}
                         </span>
                       ) : (
-                        <span style={{ fontSize: 12, fontWeight: 500, padding: '2px 7px', borderRadius: 99, background: 'var(--aurora-glass)', color: 'var(--aurora-faint)', border: '1px solid var(--aurora-gline)' }}>
+                        <span style={{ fontSize: 12, fontWeight: 500, padding: '2px 7px', borderRadius: 99, background: 'var(--aurora-glass)', color: 'var(--aurora-faint)', border: '1px solid transparent' }}>
                           {ht.member}
                         </span>
                       )}
@@ -571,9 +572,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
                   return (
                     <button key={m.id} type="button" aria-pressed={on} onClick={() => setActivityMember(m.id)}
                       style={{ flexShrink: 0, padding: '7px 14px', borderRadius: 99, cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap',
-                        border: '1px solid ' + (on ? 'transparent' : 'var(--aurora-gline)'),
-                        background: on ? 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))' : 'var(--aurora-glass)',
-                        color: on ? '#fff' : 'var(--aurora-lo)' }}>
+                        ...chipColors(on) }}>
                       {m.name}
                     </button>
                   )

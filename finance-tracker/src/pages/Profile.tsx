@@ -375,7 +375,7 @@ export function ProfileModal({ onClose, onLogout }: { onClose: () => void; onLog
             <div style={{ display: 'flex', gap: 12 }}>
               <button
                 onClick={() => setLogoutConfirm(false)}
-                style={{ flex: 1, height: 48, borderRadius: 14, background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', color: 'var(--aurora-lo)', fontSize: 14, fontWeight: 500, cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
+                style={{ flex: 1, height: 48, borderRadius: 14, background: 'var(--aurora-glass)', border: '1px solid transparent', color: 'var(--aurora-lo)', fontSize: 14, fontWeight: 500, cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
               >
                 {t.common.cancel}
               </button>

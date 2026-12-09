@@ -78,7 +78,7 @@ function MonthPicker({
             type="button"
             onClick={onClose}
             aria-label={t.common.close}
-            style={{ width: 26, height: 26, borderRadius: '50%', background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--aurora-lo)', cursor: 'pointer' }}
+            style={{ width: 26, height: 26, borderRadius: '50%', background: 'var(--aurora-glass)', border: '1px solid transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--aurora-lo)', cursor: 'pointer' }}
           >
             <X size={13} />
           </button>
@@ -89,7 +89,7 @@ function MonthPicker({
             type="button"
             onClick={() => setCursorYear(y => y - 1)}
             aria-label={t.common.prevYear}
-            style={{ width: 28, height: 28, borderRadius: '50%', background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--aurora-lo)', cursor: 'pointer' }}
+            style={{ width: 28, height: 28, borderRadius: '50%', background: 'var(--aurora-glass)', border: '1px solid transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--aurora-lo)', cursor: 'pointer' }}
           >
             <ChevronLeft size={15} />
           </button>
@@ -98,7 +98,7 @@ function MonthPicker({
             type="button"
             onClick={() => setCursorYear(y => y + 1)}
             aria-label={t.common.nextYear}
-            style={{ width: 28, height: 28, borderRadius: '50%', background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--aurora-lo)', cursor: 'pointer' }}
+            style={{ width: 28, height: 28, borderRadius: '50%', background: 'var(--aurora-glass)', border: '1px solid transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--aurora-lo)', cursor: 'pointer' }}
           >
             <ChevronRight size={15} />
           </button>
@@ -123,7 +123,7 @@ function MonthPicker({
                   fontWeight: 700,
                   fontFamily: "'Outfit', sans-serif",
                   background: isSelected ? GRADIENT : 'var(--aurora-glass)',
-                  border: isSelected ? 'none' : '1px solid var(--aurora-gline)',
+                  border: isSelected ? 'none' : '1px solid transparent',
                   color: isSelected ? '#fff' : isFuture ? 'var(--aurora-faint)' : 'var(--aurora-lo)',
                   opacity: isFuture ? 0.4 : 1,
                   cursor: isFuture ? 'not-allowed' : 'pointer',
@@ -236,7 +236,7 @@ export function ExportDataModal({ open, onClose, onGenerate, generating }: Expor
               type="button"
               onClick={onClose}
               aria-label={t.common.close}
-              style={{ width: 28, height: 28, borderRadius: '50%', background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--aurora-lo)', cursor: 'pointer' }}
+              style={{ width: 28, height: 28, borderRadius: '50%', background: 'var(--aurora-glass)', border: '1px solid transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--aurora-lo)', cursor: 'pointer' }}
             >
               <X size={14} />
             </button>
@@ -246,7 +246,7 @@ export function ExportDataModal({ open, onClose, onGenerate, generating }: Expor
           <div
             style={{
               display: 'flex', gap: 4, padding: 4, borderRadius: 14,
-              background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)',
+              background: 'var(--aurora-glass)', border: '1px solid transparent',
               marginBottom: 16,
             }}
           >
@@ -276,7 +276,7 @@ export function ExportDataModal({ open, onClose, onGenerate, generating }: Expor
               style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 width: '100%', height: 48, padding: '0 14px', borderRadius: 12,
-                background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)',
+                background: 'var(--aurora-glass)', border: '1px solid transparent',
                 cursor: 'pointer', fontFamily: "'Manrope', sans-serif",
               }}
             >
@@ -289,7 +289,7 @@ export function ExportDataModal({ open, onClose, onGenerate, generating }: Expor
               style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 width: '100%', height: 48, padding: '0 14px', borderRadius: 12,
-                background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)',
+                background: 'var(--aurora-glass)', border: '1px solid transparent',
                 cursor: 'pointer', fontFamily: "'Manrope', sans-serif",
               }}
             >

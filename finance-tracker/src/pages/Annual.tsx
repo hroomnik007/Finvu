@@ -142,7 +142,7 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
               disabled={months.length === 0 || pdfBusy}
               aria-haspopup="menu"
               aria-expanded={exportOpen}
-              style={{ opacity: months.length === 0 ? 0.45 : 1, display: 'inline-flex', alignItems: 'center', gap: 6, height: 34, padding: '0 12px', borderRadius: 20, border: '1px solid var(--aurora-gline)', background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', fontWeight: 600, fontSize: 12, cursor: months.length === 0 ? 'default' : 'pointer', fontFamily: "'Manrope', sans-serif", whiteSpace: 'nowrap' }}
+              style={{ opacity: months.length === 0 ? 0.45 : 1, display: 'inline-flex', alignItems: 'center', gap: 6, height: 34, padding: '0 12px', borderRadius: 20, border: '1px solid transparent', background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', fontWeight: 600, fontSize: 12, cursor: months.length === 0 ? 'default' : 'pointer', fontFamily: "'Manrope', sans-serif", whiteSpace: 'nowrap' }}
             >
               <Download size={14} /> {t.annual.export} <ChevronDown size={13} />
             </button>
@@ -162,7 +162,7 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
               </div>
             )}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 2, background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 20, padding: 3, flexShrink: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 2, background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 20, padding: 3, flexShrink: 0 }}>
             <button type="button" className="hit-44" aria-label={t.common.prevYear} title={t.common.prevYear} onClick={() => setYear(y => y - 1)}
               style={yearBtn('var(--aurora-lo)', true)}
               onMouseEnter={e => { e.currentTarget.style.background = 'var(--aurora-hover)' }}

@@ -324,7 +324,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
     ...(savingsEnabled ? [{ type: 'savings' as ModalType, label: t.fab.savingsLabel }] : []),
   ]
   const typeSwitch = (
-    <div role="radiogroup" aria-label={t.fab.typeSwitch} style={{ display: 'flex', gap: 2, padding: 3, borderRadius: 12, background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)' }}>
+    <div role="radiogroup" aria-label={t.fab.typeSwitch} style={{ display: 'flex', gap: 2, padding: 3, borderRadius: 12, background: 'var(--aurora-glass)', border: '1px solid transparent' }}>
       {typeOptions.map(o => {
         const on = activeModal === o.type
         return (
@@ -415,7 +415,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
             <button className="hit-44" aria-label={t.common.cancel} title={t.common.cancel}
               type="button"
               onClick={() => { setVarNewCatMode(false); setVarNewCatName('') }}
-              style={{ width: 38, borderRadius: 12, border: '1px solid var(--aurora-gline)', background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', cursor: 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              style={{ width: 38, borderRadius: 12, border: '1px solid transparent', background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', cursor: 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
             >
               <X size={14} />
             </button>
@@ -457,7 +457,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
         )}
         <SuggestedCategoryHint name={categoryName(fixSuggestion.suggestedId)} />
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <div role="group" aria-label={t.expenses.fixed.dayLabel} style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 12, padding: '6px 10px' }}>
+          <div role="group" aria-label={t.expenses.fixed.dayLabel} style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 12, padding: '6px 10px' }}>
             <button
               type="button"
               className="hit-44"
@@ -498,7 +498,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
               aria-label={t.expenses.fixed.anchorLabel}
               value={fixAnchor}
               onChange={e => setFixAnchor(Number(e.target.value))}
-              style={{ minWidth: 0, padding: '8px 8px', borderRadius: 12, border: '1px solid var(--aurora-gline)', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 12, colorScheme: 'var(--aurora-color-scheme)' }}
+              style={{ minWidth: 0, padding: '8px 8px', borderRadius: 12, border: '1px solid transparent', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 12, colorScheme: 'var(--aurora-color-scheme)' }}
             >
               {t.months.map((name, i) => <option key={name} value={i + 1}>{name}</option>)}
             </select>
@@ -543,7 +543,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
                   width: 40, height: 40, borderRadius: '50%', flexShrink: 0,
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   background: selected ? catColor : 'var(--aurora-glass)',
-                  border: selected ? '1px solid transparent' : '1px solid var(--aurora-gline)',
+                  border: selected ? '1px solid transparent' : '1px solid transparent',
                   cursor: 'pointer', transition: 'all 0.12s',
                 }}
               >
@@ -611,7 +611,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
                   width: 40, height: 40, borderRadius: '50%', flexShrink: 0,
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   background: selected ? '#A855F7' : 'var(--aurora-glass)',
-                  border: selected ? '1px solid transparent' : '1px solid var(--aurora-gline)',
+                  border: selected ? '1px solid transparent' : '1px solid transparent',
                   cursor: 'pointer', transition: 'all 0.12s',
                 }}
               >
