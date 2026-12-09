@@ -745,7 +745,8 @@ export async function updateWeeklyEmail(req: AuthRequest, res: Response): Promis
 
 export async function updateUserSettings(req: AuthRequest, res: Response): Promise<void> {
   const userId = req.userId!;
-  const { onboardingComplete, monthlyEmailEnabled, monthlyEmailScope, monthlyEmailHour, defaultPage, currencyFormat, theme, savingsEnabled, trackingStartDate, openingBalance, onboardingBannerDismissed, language, autoLockMinutes } = req.body as {
+  const { name, onboardingComplete, monthlyEmailEnabled, monthlyEmailScope, monthlyEmailHour, defaultPage, currencyFormat, theme, savingsEnabled, trackingStartDate, openingBalance, onboardingBannerDismissed, language, autoLockMinutes } = req.body as {
+    name?: string;
     onboardingComplete?: boolean;
     monthlyEmailEnabled?: boolean;
     monthlyEmailScope?: string;
@@ -760,12 +761,19 @@ export async function updateUserSettings(req: AuthRequest, res: Response): Promi
     language?: string;
     autoLockMinutes?: number | null;
   };
-  const VALID_PAGES = ['dashboard', 'income', 'variable-expenses', 'fixed-expenses', 'categories', 'settings'];
+  // 'savings' was offered by the picker but never accepted, so choosing it did nothing
+  const VALID_PAGES = ['dashboard', 'income', 'variable-expenses', 'fixed-expenses', 'categories', 'savings', 'settings'];
   const VALID_FORMATS = ['sk', 'en', 'de'];
   const VALID_THEMES: readonly string[] = THEMES;
   const VALID_LANGS = ['sk', 'cs', 'pl', 'hu', 'en'];
   const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
   const update: Record<string, unknown> = { updatedAt: new Date() };
+  // Profile name, edited in place (same bounds as at registration)
+  if (typeof name === 'string') {
+    const trimmed = name.trim();
+    if (trimmed.length < 2 || trimmed.length > 100) { res.status(400).json(apiError("INVALID_NAME")); return; }
+    update.name = trimmed;
+  }
   if (typeof onboardingComplete === 'boolean') update.onboardingComplete = onboardingComplete;
   if (typeof monthlyEmailEnabled === 'boolean') update.monthlyEmailEnabled = monthlyEmailEnabled;
   if (monthlyEmailScope === 'personal' || monthlyEmailScope === 'family') update.monthlyEmailScope = monthlyEmailScope;

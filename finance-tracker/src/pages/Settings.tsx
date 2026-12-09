@@ -39,6 +39,7 @@ import { ExportDataModal } from '../components/ExportDataModal'
 import type { ExportFormat, ExportPeriod } from '../components/ExportDataModal'
 import type { ApiTransaction, UserSession } from '../types'
 import { apiErrorMessage } from '../utils/apiError'
+import { showErrorToast } from '../lib/toastStore'
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -249,6 +250,13 @@ export function SettingsPage() {
   const CURRENCIES = useMemo(() => currencyOptions(locale), [locale])
   const pluralForm = (n: number, one: string, few: string, many: string) => pluralFormOf(n, { one, few, many }, locale)
   const { user, updateMonthlyEmail, refreshUser } = useAuth()
+  const [defaultPage, setDefaultPage] = useState<string>(user?.defaultPage ?? 'dashboard')
+  const handleDefaultPageChange = async (value: string) => {
+    const before = defaultPage
+    setDefaultPage(value)
+    try { await updateUserSettings({ defaultPage: value }); await refreshUser() }
+    catch (err) { setDefaultPage(before); showErrorToast(apiErrorMessage(err, t.common.saveFailed, t)) }
+  }
   const { setupPin, hasPin, removePin } = usePinLockContext()
 
   const compactStorageKey = window.innerWidth < 768 ? 'finvu_compact_mobile' : 'finvu_compact_desktop'
@@ -959,6 +967,28 @@ export function SettingsPage() {
                   </SettingRow>
                   <SettingRow label={t.settings.compactMode} sublabel={t.settings.compactModeSubtitle}>
                     <Toggle checked={compactMode} onChange={handleCompactToggle} />
+                  </SettingRow>
+                  {/* U13: an app setting, moved here from Profil; saved as soon as it is picked */}
+                  <SettingRow label={t.profile.defaultPage} sublabel={t.settings.defaultPageSubtitle}>
+                    <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                      <select
+                        value={defaultPage}
+                        onChange={e => void handleDefaultPageChange(e.target.value)}
+                        style={{ appearance: 'none' as const, background: 'transparent', border: 'none', outline: 'none', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, cursor: 'pointer', paddingRight: 18, colorScheme: 'var(--aurora-color-scheme)', accentColor: 'var(--accent-color)' }}
+                      >
+                        {([
+                          ['dashboard', t.nav.overview],
+                          ['income', t.nav.income],
+                          ['variable-expenses', t.expenses.variable.title],
+                          ['fixed-expenses', t.expenses.fixed.title],
+                          ['categories', t.nav.categories],
+                          ['savings', t.nav.savings],
+                        ] as const).map(([value, label]) => (
+                          <option key={value} value={value} style={{ background: 'var(--aurora-panel)', color: 'var(--aurora-hi)' }}>{label}</option>
+                        ))}
+                      </select>
+                      <ChevronRight size={14} style={{ position: 'absolute', right: 0, color: 'var(--aurora-faint)', pointerEvents: 'none' }} />
+                    </div>
                   </SettingRow>
                 </div>
               </SectionCard>

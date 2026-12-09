@@ -86,6 +86,8 @@ export async function googleLogin(accessToken: string, theme?: ThemePreference):
 }
 
 export async function updateUserSettings(settings: {
+  /** Profile name, 2–100 characters (400 INVALID_NAME otherwise) */
+  name?: string
   onboardingComplete?: boolean
   monthlyEmailEnabled?: boolean
   monthlyEmailScope?: 'personal' | 'family'

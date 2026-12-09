@@ -1245,6 +1245,14 @@ html.has-session .boot-user { display: flex; }
 .budget-row:focus-visible { outline: 2px solid var(--aurora-violet); outline-offset: -2px; }
 
 /* Household activity: day cards flow into two columns on desktop, each card stays whole */
+/* Profil (U12): a full screen on the phone, today's window on desktop */
+.profile-panel { width: 100%; height: 100%; }
+@media (min-width: 1024px) {
+  .profile-backdrop { padding: 16px; }
+  .profile-panel { max-width: 440px; height: auto; max-height: 90vh; border-radius: 22px; border: 1px solid var(--aurora-gline); }
+}
+@media (hover: hover) { .profile-link:hover { background: var(--aurora-hover) !important; } }
+
 /* Uzávierka (U10): two columns on desktop, one on the phone */
 .month-close-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
 .month-close-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }

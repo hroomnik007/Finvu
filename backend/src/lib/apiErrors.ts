@@ -8,6 +8,7 @@ export const API_ERRORS = {
   // Split payment
   RATE_LIMITED: "Too many requests. Try again in a moment.",
   USER_NOT_FOUND: "User not found.",
+  INVALID_NAME: "The name must be 2 to 100 characters long.",
   // E-mail verification and password reset
   MISSING_VERIFICATION_TOKEN: "Verification token is missing.",
   INVALID_VERIFICATION_LINK: "The verification link is invalid or expired.",

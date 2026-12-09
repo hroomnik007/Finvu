@@ -138,11 +138,14 @@ docker exec finance-tracker-repo-backend-1 node dist/scripts/migrate.js
 
 ## Modul Profil
 
-- **Úspory stat**: suma všetkých `savedAmount` naprieč savings goals; zobrazuje `—` keď žiadne ciele neexistujú (nie `0 €`)
+- **Jedna obrazovka (U12, 2026-12-09)**: mobil na celú obrazovku (‹ späť), desktop okno 440 px (✕). Žiadne karty Profil/Účet/Úspechy, žiadny odznak ani karta „Pro“ (Finvu nemá platený plán)
+- Hlavička: avatar, meno, e-mail, „sleduješ od …“ (+ „Rodina …“ s domácnosťou). Ceruzka pri avatare ukáže „Nahrať fotku“ a farby monogramu, inak sú skryté
+- Štatistiky: transakcie, dni sledovania, úspechy X z Y (žiadne Úspory ani Séria)
+- Meno sa upravuje priamo v riadku a ukladá hneď cez `PATCH /api/auth/settings` `{ name }` (2–100 znakov, inak `400 INVALID_NAME`)
+- Bezpečnosť a Dáta sú len odkazy do Nastavení (`settings_open_section`), nie kópie. Predvolená stránka je v Nastavenia → Vzhľad (ukladá sa hneď; server prijíma aj `savings`)
+- **Krajina**: SK, CZ, HU, PL, GB. Pozor: v DB na ňu nie je stĺpec a `PATCH /api/auth/profile` na serveri neexistuje, výber sa teda neuloží (stav pred 12-09, čaká na rozhodnutie majiteľa)
 - **Telefón**: pole bolo odstránené z UI aj save logiky
-- **Krajina**: SK, CZ, HU, PL, GB (Veľká Británia) — AT a DE boli odstránené
-- **Jazyk**: zmena jazyka v Profile/Settings ukladá preferenicu do DB (`users.language`)
-- **Štatistiky v hlavičke**: počet transakcií (z API), celkové sporenie, dátum registrácie
+- **Jazyk**: zmena jazyka v Settings ukladá preferenciu do DB (`users.language`)
 
 ## Onboarding
 
