@@ -227,3 +227,56 @@ export function detectSubscriptions(
 
   return out.sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name));
 }
+
+export interface PriceChange {
+  /** Normalized merchant name: what "not a change" is stored under */
+  key: string;
+  /** The fixed expense's own label, to find it in the list */
+  fixedLabel: string;
+  oldAmount: number;
+  newAmount: number;
+  /** Date of the charge with the new amount */
+  date: string;
+}
+
+/**
+ * N1 (2026-12-09): a running monthly fixed expense whose latest charge in the
+ * statement (this month or last, same merchant) has another amount, e.g.
+ * Netflix 11,99 -> 13,99. Only plausible price moves (half to double).
+ */
+export function detectPriceChanges(
+  variable: VariableRow[],
+  fixed: FixedSeriesRow[],
+  today: string,
+  dismissed: Iterable<string> = [],
+): PriceChange[] {
+  const hidden = new Set(dismissed);
+  const todayMi = monthIndex(today);
+  const recent = variable
+    .map(r => ({ date: r.date, amount: Math.round(Number(r.amount) * 100) / 100, key: normalizeDescription(r.description) }))
+    .filter(i => i.key && i.amount > 0 && i.date <= today && monthIndex(i.date) >= todayMi - 1)
+    .sort((a, b) => b.date.localeCompare(a.date));
+
+  const series = new Map<string, FixedSeriesRow>();
+  for (const f of fixed) {
+    const k = f.description ?? "";
+    const prev = series.get(k);
+    if (!prev || f.date > prev.date) series.set(k, f);
+  }
+
+  const out: PriceChange[] = [];
+  for (const f of series.values()) {
+    if (f.endedOn && f.endedOn <= today) continue;
+    // Monthly ones only: a quarterly / yearly charge is compared in its own month
+    try { const o = JSON.parse(f.description ?? ""); if (o && typeof o.p === "number" && o.p !== 1) continue; } catch { /* plain text */ }
+    const label = labelOf(f.description);
+    const key = normalizeDescription(label);
+    if (!key || hidden.has(key)) continue;
+    const oldAmount = Number(f.amount);
+    const hit = recent.find(i => similarNames(key, i.key));
+    if (!hit || close(hit.amount, oldAmount)) continue;
+    if (hit.amount < oldAmount / 2 || hit.amount > oldAmount * 2) continue;
+    out.push({ key, fixedLabel: label, oldAmount, newAmount: hit.amount, date: hit.date });
+  }
+  return out.sort((a, b) => a.fixedLabel.localeCompare(b.fixedLabel));
+}

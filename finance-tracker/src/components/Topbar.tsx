@@ -6,6 +6,7 @@ import { useTranslation } from '../i18n'
 import { useAuth } from '../context/AuthContext'
 import { isPhotoUrl, avatarSrc, monogramGradientFor } from '../utils/avatar'
 import { NotificationCenter } from './NotificationCenter'
+import type { ProfileOrigin } from '../pages/Profile'
 
 const MONTH_PAGES: Page[] = ['dashboard', 'income', 'variable-expenses', 'fixed-expenses', 'household']
 
@@ -16,7 +17,8 @@ interface TopbarProps {
   onMonthChange: (month: number, year: number) => void
   dashView: 'personal' | 'family'
   onDashViewChange: (v: 'personal' | 'family') => void
-  onOpenProfile: () => void
+  /** The avatar's centre and size: the phone profile grows out of it (PR) */
+  onOpenProfile: (origin?: ProfileOrigin) => void
   onOpenAdd?: () => void
   onNavigate?: (page: Page) => void
   onToggleTheme: () => void
@@ -230,7 +232,7 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
   const avatarEl = (size: number) => (
     <button
       type="button"
-      onClick={onOpenProfile}
+      onClick={e => { const r = e.currentTarget.getBoundingClientRect(); onOpenProfile({ x: r.left + r.width / 2, y: r.top + r.height / 2, size: r.width }) }}
       aria-label={t.nav.profile}
       title={t.nav.profile}
       style={{ width: size, height: size, borderRadius: '50%', overflow: 'hidden', background: isPhotoUrl(user?.avatarUrl) ? 'transparent' : avatarMonogram ? `linear-gradient(135deg,${avatarMonogram[0]},${avatarMonogram[1]})` : 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))', border: '1px solid var(--aurora-gline)', cursor: 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
@@ -359,10 +361,11 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
 
       {/* ── Mobile: row 1 always + row 2 conditionally ── */}
       <div className="md:hidden" style={{ paddingTop: 'max(20px, var(--safe-top))' }}>
-        {/* Row 1: logo | notifications + avatar */}
+        {/* Row 1: logo | search + notifications + avatar (HL 2026-12-09: search as on desktop) */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 52, padding: '0 14px' }}>
           {logoMark(36)}
           <div style={{ flex: 1 }} />
+          {searchBtn}
           <NotificationCenter onNavigate={onNavigate} />
           {avatarEl(44)}
         </div>

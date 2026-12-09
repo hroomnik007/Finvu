@@ -25,6 +25,7 @@ const AnnualPage = lazy(() => import('./pages/Annual').then(m => ({ default: m.A
 const MonthClosePage = lazy(() => import('./pages/MonthClose').then(m => ({ default: m.MonthClosePage })))
 const SearchPage = lazy(() => import('./pages/Search').then(m => ({ default: m.SearchPage })))
 const SettingsPage = lazy(() => import('./pages/Settings').then(m => ({ default: m.SettingsPage })))
+import type { ProfileOrigin } from './pages/Profile'
 const ProfileModal = lazy(() => import('./pages/Profile').then(m => ({ default: m.ProfileModal })))
 const AdminPage = lazy(() => import('./pages/Admin').then(m => ({ default: m.AdminPage })))
 const RegisterPage = lazy(() => import('./pages/Register').then(m => ({ default: m.RegisterPage })))
@@ -174,6 +175,7 @@ function App() {
     setShowBudgetTemplate(false)
   }
   const [isProfileOpen, setIsProfileOpen] = useState(false)
+  const [profileOrigin, setProfileOrigin] = useState<ProfileOrigin | null>(null)
   const [isDesktop, setIsDesktop] = useState(() => window.innerWidth >= 1024)
   const [cmdPaletteOpen, setCmdPaletteOpen] = useState(false)
   const [fabTrigger, setFabTrigger] = useState(0)
@@ -538,7 +540,7 @@ function App() {
           onChange={setPage}
           collapsed={sidebarCollapsed}
           onToggle={toggleSidebar}
-          onOpenProfile={() => setIsProfileOpen(true)}
+          onOpenProfile={() => { setProfileOrigin(null); setIsProfileOpen(true) }}
         />
       )}
 
@@ -567,7 +569,7 @@ function App() {
           onMonthChange={handleMonthChange}
           dashView={dashView}
           onDashViewChange={handleDashViewChange}
-          onOpenProfile={() => setIsProfileOpen(true)}
+          onOpenProfile={origin => { setProfileOrigin(origin ?? null); setIsProfileOpen(true) }}
           onOpenAdd={() => { if (page === 'savings') setSavingsFabTrigger(v => v + 1); else setFabTrigger(v => v + 1) }}
           onNavigate={setPage}
           onToggleTheme={handleToggleTheme}
@@ -586,7 +588,7 @@ function App() {
             />
           )}
           {page === 'income' && (
-            <IncomePage month={month} year={year} onMonthChange={handleMonthChange} />
+            <IncomePage month={month} year={year} />
           )}
           {page === 'variable-expenses' && (
             <VariableExpensesPage month={month} year={year} showToast={showToast} />
@@ -643,7 +645,7 @@ function App() {
 
       {isProfileOpen && (
         <Suspense fallback={null}>
-          <ProfileModal onClose={() => setIsProfileOpen(false)} onLogout={handleLogout} />
+          <ProfileModal origin={profileOrigin} onClose={() => setIsProfileOpen(false)} onLogout={handleLogout} />
         </Suspense>
       )}
 

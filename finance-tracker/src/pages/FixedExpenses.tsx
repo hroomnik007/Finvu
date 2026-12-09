@@ -10,11 +10,11 @@ import { CompactModal } from '../components/CompactModal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { CsvImportModal } from '../components/CsvImportModal'
 import { SubscriptionSuggestions } from '../components/SubscriptionSuggestions'
-import type { SubscriptionSuggestion } from '../api/subscriptions'
+import type { PriceChange, SubscriptionSuggestion } from '../api/subscriptions'
 import { peekFixedPrefill, clearFixedPrefill } from '../utils/fixedPrefill'
 import { GlassCard } from '../components/GlassCard'
 import { ListSkeleton, QueryError } from '../components/QueryState'
-import { HeroCard } from '../components/HeroCard'
+import { HeroCard, HeroFigure, HeroLedger } from '../components/HeroCard'
 import { useFixedExpenses, isEndedInMonth, occursInMonth, monthlyEquivalent, isFixedExpenseDue } from '../hooks/useFixedExpenses'
 import { monthlyReserve, upcomingIrregular } from '../utils/fixedReserve'
 import { useVariableExpenses } from '../hooks/useVariableExpenses'
@@ -211,6 +211,10 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
 
   // O8: one colour rule (utils/countdown): red overdue / today, amber tomorrow, else neutral
   const countdownBadge = (daysUntil: number) => countdownBadgeOf(daysUntil, t.expenses.fixed.countdown, locale)
+  // Phone hero: the next payment still to come in the viewed (current) month
+  const nextDueDay = calendarToday === -1 ? null
+    : monthItems.filter(e => !paidItems.includes(e)).reduce<number | null>((min, e) => min === null || e.dayOfMonth < min ? e.dayOfMonth : min, null)
+  const nextDue = nextDueDay === null ? null : countdownBadge(nextDueDay - calendarToday)
 
   function openAdd() {
     setEditing(null)
@@ -232,6 +236,15 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
     setPeriod(1); setAnchorMonth(new Date().getMonth() + 1)
     setSuggestedStart(s.nextDate); setStartMonth(s.nextDate.slice(0, 7))
     setSheetOpen(true)
+  }
+
+  // N1: the statement shows a new price; the form opens on that fixed expense
+  // with the new amount, changed from this month on (history keeps the old one)
+  function openPriceChange(c: PriceChange) {
+    const e = fixedExpenses.find(x => x.label === c.fixedLabel && isMine(x.ownerId))
+    if (!e) return
+    openEdit(e)
+    setAmount(formatAmountInput(c.newAmount, decimalSeparator(locale)))
   }
 
   function openEdit(e: FixedExpense) {
@@ -386,7 +399,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
             <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 6 }}>
               {t.expenses.fixed.title} · {t.expenses.fixed.recurringMonthly}
             </div>
-            <div className="hero-split">
+            <div className="hero-split dt-only">
             <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap' as const }}>
               <span style={{
                 fontFamily: "'Outfit', sans-serif", fontWeight: 800, fontSize: 'clamp(34px, 9vw, 44px)', lineHeight: 1,
@@ -410,9 +423,23 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
               </div>
             </div>
             </div>
+            {/* Phone (HM): the bar is the viewed month, paid against still to come */}
+            <HeroLedger
+              figure={<HeroFigure main={formatAmountParts(animatedFilteredTotal).main} rest={`${formatAmountParts(animatedFilteredTotal).rest}${t.expenses.perMonthSuffix}`} />}
+              sub={<>{t.expenses.fixed.yearlyLabel} <b>{formatAmount(filteredTotal * 12)}</b>{monthItems.length > 0 ? ` · ${t.expenses.fixed.statusCount.replace('{paid}', String(paidItems.length)).replace('{total}', String(monthItems.length))}` : ''}</>}
+              segments={[
+                { value: paidSum, color: 'var(--aurora-amber)' },
+                { value: monthSum - paidSum, color: 'var(--aurora-gline)' },
+              ]}
+              cells={[
+                { key: 'paid', label: t.expenses.fixed.heroPaid, value: formatAmount(paidSum), dot: 'var(--aurora-amber)' },
+                { key: 'due', label: t.expenses.fixed.heroDue, value: formatAmount(monthSum - paidSum), dot: 'var(--aurora-gline)' },
+                { key: 'next', label: t.expenses.fixed.nextPayment, value: nextDue ? nextDue.text : '—', color: nextDue && nextDue.tone !== 'neutral' ? nextDue.color : undefined },
+              ]}
+            />
           </HeroCard>
 
-          <SubscriptionSuggestions onAdd={openFromSuggestion} />
+          <SubscriptionSuggestions onAdd={openFromSuggestion} onEditPrice={openPriceChange} />
 
           {/* View toggle — mobile only (desktop always shows calendar + list stacked) */}
           <div className="lg:hidden">

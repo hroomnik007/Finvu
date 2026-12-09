@@ -5,7 +5,7 @@ import { MemberAvatar } from '../components/MemberAvatar'
 import { BottomSheet } from '../components/BottomSheet'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { GlassCard } from '../components/GlassCard'
-import { HeroCard } from '../components/HeroCard'
+import { HeroCard, HeroFigure, HeroLedger } from '../components/HeroCard'
 import { SharedCategoriesCard } from '../components/SharedCategoriesCard'
 import type { SharedCategoryTile } from '../components/SharedCategoriesCard'
 import { useAuth } from '../context/AuthContext'
@@ -206,14 +206,10 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
   // (same backend rules) are only the fallback and feed the member cards.
   const totalIncome = summaryCards?.income ?? stats?.total_income ?? 0
   const totalExpenses = summaryCards?.expenses ?? stats?.total_expenses ?? 0
-  // Zostatok sa kumuluje naprieč mesiacmi (rovnaká logika ako Dashboard Rodinné) —
-  // fallback na mesačný rozdiel kým sa summary-cards nenačíta / pri chybe.
-  const balance = summaryCards?.balance ?? (totalIncome - totalExpenses)
   // Miera úspory ostáva mesačná (príjmy − výdavky za daný mesiac), nezávisle od
   // kumulatívneho zostatku.
   const savingsRate = totalIncome > 0 ? Math.round(((totalIncome - totalExpenses) / totalIncome) * 100) : 0
   const memberCount = householdData?.members.length ?? 0
-  const animatedBalance = useCountUp(balance, 800)
   const animatedResult = useCountUp(totalIncome - totalExpenses, 800)
 
   // Every own expense category with the family's spend (paired by name, like the
@@ -312,9 +308,9 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
         </div>
 
         <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 8 }}>
-          Rodina {householdData?.name ?? ''} · {t.dashboard.monthResult}
+          Rodina {householdData?.name ?? ''} · {t.dashboard.heroMonthChange.replace('{month}', t.dashboard.monthsIn[month - 1])}
         </div>
-        <div className="hero-split">
+        <div className="hero-split dt-only" style={{ marginTop: 26 }}>
         <div>
         <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap' as const, gap: 8 }}>
           <div style={{ display: 'flex', alignItems: 'baseline' }}>
@@ -338,11 +334,8 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
             {savingsRate >= 0 ? `+${savingsRate}% ${ht.savings}` : ht.inMinus}
           </span>
         </div>
-        {/* The big figure is this month's (the badge beside it too); the running
-            total since tracking began is a second, quieter line */}
-        <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12.5, color: 'var(--aurora-lo)', marginTop: 8 }}>
-          {ht.sinceStart}: <span style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, color: balance < 0 ? 'var(--aurora-rose)' : 'var(--aurora-hi)' }}>{balance < 0 ? '−' : ''}{formatAmount(Math.abs(animatedBalance))}</span>
-        </div>
+        {/* "Od začiatku sledovania" (the running balance) is gone: it is Prehľad's
+            Celkový zostatok under another name (owner, 2026-12-09) */}
         </div>
         <div className="hero-stats" style={{ display: 'flex', gap: 8, marginTop: 16 }}>
           <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '10px 12px', flex: 1, minWidth: 0 }}>
@@ -355,11 +348,25 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
             <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-expense)', whiteSpace: 'nowrap' }}>{formatAmount(totalExpenses)}</div>
           </div>
           <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '10px 12px', flex: 1, minWidth: 0 }}>
-            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{ht.membersCount}</div>
+            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{ht.membersSection}</div>
             <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, color: 'var(--aurora-hi)' }}>{memberCount}</div>
           </div>
         </div>
         </div>
+        {/* Phone (HM): the bar is what of the income is left (green) and spent (rose) */}
+        <HeroLedger
+          figure={<HeroFigure main={`${monthResult >= 0 ? '+' : '−'}${formatAmountParts(Math.abs(animatedResult)).main}`} rest={formatAmountParts(Math.abs(animatedResult)).rest} />}
+          sub={totalIncome > 0 ? <>{t.dashboard.savingsRate} <b style={{ color: savingsRate >= 0 ? 'var(--aurora-emerald)' : 'var(--aurora-rose)' }}>{formatPercent(savingsRate)}</b></> : undefined}
+          segments={[
+            { value: Math.max(totalIncome - totalExpenses, 0), color: 'var(--aurora-emerald)' },
+            { value: totalExpenses, color: 'var(--aurora-rose)' },
+          ]}
+          cells={[
+            { key: 'in', label: ht.totalIncomeStat, value: formatAmount(totalIncome), dot: 'var(--aurora-emerald)', color: 'var(--aurora-emerald)' },
+            { key: 'out', label: ht.totalExpensesStat, value: formatAmount(totalExpenses), dot: 'var(--aurora-rose)' },
+            { key: 'members', label: ht.membersSection, value: memberCount },
+          ]}
+        />
       </HeroCard>
 
       {/* ── ČLENOVIA section header ── */}

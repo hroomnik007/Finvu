@@ -132,6 +132,15 @@ docker exec finance-tracker-repo-backend-1 node dist/scripts/migrate.js
 - **Štvrťročné / ročné fixné výdavky**: v JSON popise navyše `p` (3 alebo 12) a `m` (mesiac platby 1–12); mesačná položka sa ukladá bez nich (popis = identita série, nesmie sa zmeniť). Počítajú sa celé v mesiaci platby a medzi tým vôbec (`occursInMonth` v `backend/src/lib/recurring.ts` aj `hooks/useFixedExpenses.ts`); stránka Fixné ukazuje mesačný priemer (`monthlyEquivalent`). Zoznam „teraz“ (`useFixedExpenses()` bez mesiaca) obsahuje aj položky mimo mesiaca platby, mesačný zoznam nie
 - **Vklad do sporenia je prevod**: `savings_deposits` znižujú Celkový zostatok (v mesiaci vkladu, len v sledovaných mesiacoch), ale nie sú výdavok ani súčasť miery úspory; zmazaním vkladu alebo cieľa sa suma vráti
 
+## Predplatné vo výpise (N1)
+
+- Server (`lib/subscriptions.ts`, `GET /api/subscriptions/suggestions`) vracia `data` (opakované platby medzi variabilnými výdavkami, ktoré ešte nie sú fixné) a `priceChanges` (mesačný fixný výdavok, ktorého posledná platba vo výpise za tento alebo minulý mesiac má inú sumu, v rozmedzí polovica až dvojnásobok). Skryť = `subscription_dismissals` podľa obchodníka
+- Karta `SubscriptionSuggestions`: Prehľad (osobný pohľad, len návrhy) a Fixné (aj zmeny ceny; „Upraviť sumu“ otvorí fixný výdavok s novou sumou od tohto mesiaca)
+
+## Logo
+
+- L1 (2026-12-09): tri zaoblené stĺpce v modrom štvorci (#4C8DFF → #1D4ED8), posledný zelený. `public/logo.svg` = `favicon.svg`; PNG ikony PWA a maskovacia (celá plocha, stĺpce zmenšené) sa generujú z neho. `theme_color` je navy #000D19
+
 ## Štítky (migrácia 040)
 
 - **Štítky (N7)**: tabuľka `tags` (názov, farba, voliteľný `budget`), na transakcii `tag_id` (jeden štítok na riadok, `ON DELETE SET NULL`). API `GET/POST/PATCH/DELETE /api/tags`; zoznam nesie `spent` a `count` (výdavky so štítkom, celé obdobie). `GET /api/transactions?tag=` filtruje. Správa v Kategórie → Štítky (`components/TagsSection.tsx`), výber vo formulári výdavku (`TagPicker`), filter v Hľadať (odovzdanie cez `sessionStorage` `finvu_search_tag`)
@@ -141,6 +150,7 @@ docker exec finance-tracker-repo-backend-1 node dist/scripts/migrate.js
 ## Modul Profil
 
 - **Jedna obrazovka (U12, 2026-12-09)**: mobil na celú obrazovku (okrúhle ← späť ako v Nastaveniach, F2), desktop okno 440 px (✕ v rovnakom kruhu). Úspechy sú všetky naraz, zalomené do riadkov; nezískané stlmené so zámkom (F1). Žiadne karty Profil/Účet/Úspechy, žiadny odznak ani karta „Pro“ (Finvu nemá platený plán)
+- **Otvorenie na mobile (PR, 2026-12-09)**: profil vyrastie kruhom (`clip-path`) z ťuknutej fotky v hornej lište a fotka doletí do stredu; ← ho zavrie rovnakým pohybom späť. Topbar posiela stred a veľkosť fotky (`ProfileOrigin`). Desktop a „obmedziť pohyb“ bez animácie. Na mobile bez stmaveného pozadia (`--profile-dim/--profile-blur`); neanimovať `opacity` obalu, zprůhľadní aj panel
 - Hlavička: avatar, meno, e-mail, „sleduješ od …“ (+ „Rodina …“ s domácnosťou). Ceruzka pri avatare ukáže „Nahrať fotku“ a farby monogramu, inak sú skryté
 - Štatistiky: transakcie, dni sledovania, úspechy X z Y (žiadne Úspory ani Séria)
 - Meno sa upravuje priamo v riadku a ukladá hneď cez `PATCH /api/auth/settings` `{ name }` (2–100 znakov, inak `400 INVALID_NAME`)
@@ -277,7 +287,8 @@ Zámok prihlasovania (`lib/loginLockout.ts`, `lib/lockoutStore.ts`, politika v `
 ### Grid a šírky
 - Kostra aplikácie (navigácia, `Topbar`, obsah stránky v `PullToRefresh`) je v `src/App.tsx`; presné štýly wrapperov pozri tam
 - Šírku a centrovanie obsahu riadi `PullToRefresh` (`PAGE_MAX_WIDTH` = 1232): nastaví CSS premennú `--page-inset` na scroll kontajneri a stránky ju pridávajú do horizontálneho paddingu (`padding: 20px calc(20px + var(--page-inset, 0px))`), takže scrollbar ostáva na okraji obrazovky. Na page-level komponentoch (Dashboard, Income, …) sa nepoužíva `max-w-*`; k 2026-11-13 sa `max-w-*` v `src/` vyskytuje len v `ConfirmDialog` (dialóg, nie stránka). Sidebar a Topbar zostávajú na celú šírku
-- **Hero karty (H1 A, 2026-12-09)**: na desktope sú čísla v jednom riadku vpravo od veľkej sumy (`.hero-split` > suma + `.hero-stats` v `index.css`), lišta (Kategórie, Sporenie) pod celým riadkom; mobil po starom
+- **Hero karty (H1 A, 2026-12-09)**: na desktope sú čísla v jednom riadku vpravo od veľkej sumy (`.hero-split` > suma + `.hero-stats` v `index.css`), lišta (Kategórie, Sporenie) pod celým riadkom
+- **Hero karty na mobile (HM, 2026-12-09)**: namiesto škvŕn jeden odtieň farby modulu v rohu (`--hero-tint`, prop `tint`), suma jednou farbou (centy menšie), Prehľad / Príjmy / Fixné / Domácnosť majú `HeroLedger` (`.mb-only`; desktop je `.hero-split dt-only`): veta pod sumou, pás o mesiaci a riadok čísel ako na výpise (bodky = časti pásu). Variabilné, Kategórie a Sporenie majú len vzhľad riadku čísel cez CSS; obsah hero Variabilných čaká na nový návrh (pôvodný s kategóriami zamietnutý: kategórií môže byť veľa)
 - Dashboard má na desktope (lg+) dva stĺpce (hlavný obsah vľavo, kontextový panel vpravo), na mobile jeden stĺpec; presné rozmery pozri `src/pages/Dashboard.tsx`
 
 ### Sidebar
@@ -295,7 +306,7 @@ Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj prav
 
 ### Topbar
 - Desktop: 2 sekcie — ľavá (greeting 22px bold + dátum) | pravá (toggle + monthNav + themeBtn + avatar)
-- Mobile: Row1: logo | notifikácie | avatar; Row2 (kde je mesiac alebo prepínač): vľavo „‹ December 2026 ▾ ›“ ako nadpis (ťuknutie otvorí mriežku mesiacov), vpravo Moje / Rodinné (len Prehľad, Ročný)
+- Mobile: Row1: logo | lupa (Hľadať, HL 2026-12-09) | notifikácie | avatar; Row2 (kde je mesiac alebo prepínač): vľavo „‹ December 2026 ▾ ›“ ako nadpis (ťuknutie otvorí mriežku mesiacov), vpravo Moje / Rodinné (len Prehľad, Ročný)
 - Theme toggle: ☀️/🌙 button v Topbar (desktop aj mobile) — mení `data-theme` na `<html>` + localStorage
 
 ### Login/Register stránky
@@ -308,7 +319,7 @@ Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj prav
 - Riadky Príjmov / Variabilných / Fixných na desktope: suma pri pravom okraji (`.row-end` > `.row-amount`), úprava a zmazanie ju pri hover nahradia (`index.css`, `@media (hover: hover)`); avatar člena je pred sumou. `DayHeader` má rovnaký bočný padding ako riadky
 - Formulár výdavku aj príjmu: suma → názov (`NameField`, „Za čo?“ / „Názov“, celá šírka) → návrh kategórie → kategórie → dátum. Rýchly zápis (N5) bol 2026-12-09 odstránený
 - Mobil Variabilné: čipy kategórií majú celý riadok, „Označiť“ je v hlavičke prvého dňa; dlhé podržanie riadku (`useLongPress`) spustí označovanie s tým riadkom
-- Príjmy: karta „Rok“ (`IncomeYearCard`) pod zoznamom na mobile aj desktope (pravý panel zrušený, P1 2026-12-09); pod stĺpcami skratky mesiacov (Jan…Dec, nie len prvé písmeno), stĺpce najviac 34 px široké; stĺpec prepne mesiac len v Príjmoch, budúce mesiace a mesiace pred začiatkom sledovania sa vybrať nedajú. Karta „Zdroje príjmov“ bola odstránená
+- Príjmy: karta „Rok“ bola odstránená (RK 2026-12-09, opakovala hero; súčet roka je tretie číslo v hero). Karta „Zdroje príjmov“ bola odstránená
 - Kategórie: súhrn navrchu počíta spoločné kategórie za celú rodinu (rovnako ako karty), vlastné len tebe
 
 ### Ročný prehľad
@@ -330,6 +341,7 @@ Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj prav
 
 ### Domácnosť
 - Názov domácnosti sa zobrazuje s prefixom `"Rodina "` — napr. `"Rodina Bližňákovcov"`
+- Hero: „Rodina X · Zmena v decembri“, čísla Príjmy / Výdavky / Členovia; riadok „Od začiatku sledovania“ odstránený (2026-12-09, bol to Celkový zostatok pod iným názvom)
 - Default dashboard view: `family` keď `householdEnabled === true` a nie je uložená preferencia
 - Aktivita: celý zvolený mesiac podľa dátumu platby (nie času zápisu), jeden stĺpec, ďalších 50 položiek sa načíta pri posune (`GET /api/households/:id/activity?limit&offset`, max 50); čas zápisu („pred 3 h“) len pri položkách zapísaných dnes. Čipy Všetci · člen filtrujú len zoznam, súčty nie. Desktop má vpravo lepkavú kartu mesiaca s výdavkami každého člena
 

@@ -1,9 +1,6 @@
 import { useState } from 'react'
 import { usePageAdd } from '../hooks/usePageAdd'
-import { IncomeYearCard } from '../components/IncomeYearCard'
 import { NameField } from '../components/NameField'
-import { useAuth } from '../context/AuthContext'
-import { trackingStartOf } from '../utils/trackingStart'
 import { Repeat, Edit2, Trash2, Calendar, PiggyBank, ArrowUp } from 'lucide-react'
 import { EmptyStateAction } from '../components/EmptyStateAction'
 
@@ -14,7 +11,7 @@ import { DateInput } from '../components/DateInput'
 import { CsvImportModal } from '../components/CsvImportModal'
 import { GlassCard } from '../components/GlassCard'
 import { HeroAmountPlaceholder, ListSkeleton, QueryError } from '../components/QueryState'
-import { HeroCard } from '../components/HeroCard'
+import { HeroCard, HeroFigure, HeroLedger } from '../components/HeroCard'
 import { useIncomes } from '../hooks/useIncomes'
 import { useFormatters } from '../hooks/useFormatters'
 import { useCountUp } from '../hooks/useCountUp'
@@ -47,8 +44,6 @@ interface IncomePageProps {
   year: number
   /** Moje / Rodinné from the top bar: the family view lists every member's rows (others read-only). */
   scope?: 'personal' | 'family'
-  /** A column of the "Rok" card switches the whole app to its month. */
-  onMonthChange?: (month: number, year: number) => void
 }
 
 interface FormState {
@@ -106,11 +101,11 @@ function FormBody({ form, setForm, t, adding }: FormBodyProps) {
 }
 
 
-export function IncomePage({ month, year, scope = 'personal', onMonthChange }: IncomePageProps) {
+export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps) {
   const { incomes, isLoading: listLoading, isError: listError, refetch: listRetry, addIncome, updateIncome, deleteIncome, changeIncomePrice, endIncome } = useIncomes(month, year, scope)
   const { isMine, ownerOf } = useRowOwner(scope)
   const listFailed = listError && incomes.length === 0
-  const { formatAmount, formatAmountParts } = useFormatters()
+  const { formatAmount, formatAmountParts, formatLongDate } = useFormatters()
   const { t, locale } = useTranslation()
   const offline = useOffline()
   const feedback = useSaveFeedback()
@@ -135,13 +130,6 @@ export function IncomePage({ month, year, scope = 'personal', onMonthChange }: I
     queryFn: () => getMonthlySeries(`${year}-01`, `${year}-12`, scope, 'categories'),
   })
   const yearlyIncome = yearTotals(monthsUpTo(yearSeries?.months ?? [], todayISO().substring(0, 7))).income
-  const { user } = useAuth()
-  const yearCard = (
-    <IncomeYearCard
-      months={yearSeries?.months ?? []} month={month} year={year} yearTotal={yearlyIncome}
-      trackingStart={trackingStartOf(user)} onMonthChange={(m, y) => onMonthChange?.(m, y)}
-    />
-  )
 
   const openAdd = () => { setEditing(null); setIsCorrection(false); setEndOpen(false); setForm(makeEmpty(month, year)); setSheetOpen(true) }
   // The bottom nav's "+" opens this page's own form (it replaced the floating button)
@@ -196,6 +184,8 @@ export function IncomePage({ month, year, scope = 'personal', onMonthChange }: I
     .sort((a, b) => b.date.localeCompare(a.date))
   const totalAmount = sorted.reduce((s, i) => s + i.amount, 0)
   const recurringIncomes = sorted.filter(i => i.recurring)
+  // Latest income already received (an expected recurring one later this month does not count)
+  const lastReceived = sorted.find(i => i.date <= todayISO())?.date
 
 
 
@@ -232,7 +222,7 @@ export function IncomePage({ month, year, scope = 'personal', onMonthChange }: I
             <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 6 }}>
               {t.income.title} · {MONTH_NAME} {year}
             </div>
-            <div className="hero-split">
+            <div className="hero-split dt-only">
             {listLoading || listFailed ? <HeroAmountPlaceholder error={listFailed} /> : (
             <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap' as const }}>
               <span style={{
@@ -263,6 +253,25 @@ export function IncomePage({ month, year, scope = 'personal', onMonthChange }: I
               </div>
             </div>
             </div>
+            {/* Phone (HM): the bar splits the month into recurring and one-off income */}
+            {listLoading || listFailed ? <div className="mb-only"><HeroAmountPlaceholder error={listFailed} /></div> : (
+              <HeroLedger
+                figure={<HeroFigure main={`${signFor(animatedTotal, '+')}${formatAmountParts(animatedTotal).main}`} rest={formatAmountParts(animatedTotal).rest} />}
+                sub={sorted.length > 0 ? <>
+                  {pluralCount(sorted.length, t.common.txCount, locale)}
+                  {lastReceived ? ` · ${t.income.heroLast.replace('{date}', formatLongDate(lastReceived, { day: 'numeric', month: 'long' }))}` : ''}
+                </> : undefined}
+                segments={[
+                  { value: recurringTotal, color: 'var(--aurora-cyan)' },
+                  { value: oneTimeTotal, color: 'var(--aurora-emerald)' },
+                ]}
+                cells={[
+                  { key: 'rec', label: t.income.recurringLabel, value: formatAmount(recurringTotal), dot: 'var(--aurora-cyan)' },
+                  { key: 'one', label: t.income.oneTimeLabel, value: formatAmount(oneTimeTotal), dot: 'var(--aurora-emerald)' },
+                  { key: 'year', label: t.income.yearlyIncomeTitle.replace('{year}', String(year)), value: formatAmount(yearlyIncome) },
+                ]}
+              />
+            )}
           </HeroCard>
 
           {/* List / empty state */}
@@ -349,11 +358,8 @@ export function IncomePage({ month, year, scope = 'personal', onMonthChange }: I
             </>
           )}
 
-          {/* The year under the list, phone and desktop alike: a month has only a
-              few incomes, so a right panel left a gap (owner, P1 2026-12-09) */}
-          <div style={{ marginTop: 16, paddingBottom: 'var(--page-pad-bottom)' }}>
-            {yearCard}
-          </div>
+          {/* The year's total is in the hero; the "Rok" card under the list repeated it (RK, 2026-12-09) */}
+          <div style={{ paddingBottom: 'var(--page-pad-bottom)' }} />
         </div>
 
       </div>

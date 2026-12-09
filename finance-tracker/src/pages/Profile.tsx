@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
 import { X, Check, Pencil, ChevronRight, ArrowLeft, LogOut, Camera, Lock } from 'lucide-react'
 import { useTranslation } from '../i18n'
 import { showErrorToast } from '../lib/toastStore'
@@ -29,7 +29,49 @@ const COUNTRY_OPTIONS = [
   { code: 'GB', flag: '🇬🇧' },
 ]
 
-export function ProfileModal({ onClose, onLogout }: { onClose: () => void; onLogout?: () => void }) {
+/** Centre and size of the avatar the profile was opened from (top bar) */
+export interface ProfileOrigin { x: number; y: number; size: number }
+
+const REVEAL_MS = 360
+const REVEAL_EASE = 'cubic-bezier(.3,.7,.2,1)'
+// PR (2026-12-09): on a phone the profile grows out of the tapped avatar as a
+// circle and closes back into it; desktop keeps the window, reduced motion skips it
+const revealWanted = (origin?: ProfileOrigin | null): origin is ProfileOrigin =>
+  !!origin && typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+  && window.matchMedia('(max-width: 1023px)').matches
+  && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: () => void; onLogout?: () => void; origin?: ProfileOrigin | null }) {
+  const panelEl = useRef<HTMLDivElement | null>(null)
+  const avatarEl = useRef<HTMLDivElement>(null)
+  const closing = useRef(false)
+  const circle = (r: number, o: ProfileOrigin) => `circle(${r}px at ${o.x}px ${o.y}px)`
+  const farthest = (o: ProfileOrigin) => Math.hypot(Math.max(o.x, window.innerWidth - o.x), Math.max(o.y, window.innerHeight - o.y))
+  // The avatar flies from the top bar to the middle while the circle opens
+  const avatarFrom = (o: ProfileOrigin) => {
+    const r = avatarEl.current?.getBoundingClientRect()
+    if (!r || !r.width) return null
+    return `translate(${o.x - (r.left + r.width / 2)}px, ${o.y - (r.top + r.height / 2)}px) scale(${o.size / r.width})`
+  }
+  useLayoutEffect(() => {
+    if (!revealWanted(origin) || !panelEl.current?.animate) return
+    const opts = { duration: REVEAL_MS, easing: REVEAL_EASE }
+    panelEl.current.animate([{ clipPath: circle(origin.size / 2, origin) }, { clipPath: circle(farthest(origin), origin) }], opts)
+    const from = avatarFrom(origin)
+    if (from) avatarEl.current?.animate([{ transform: from }, { transform: 'none' }], opts)
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, on open
+  }, [])
+  const onClose = useCallback(() => {
+    if (closing.current) return
+    if (!revealWanted(origin) || !panelEl.current?.animate) { close(); return }
+    closing.current = true
+    const opts = { duration: REVEAL_MS * 0.85, easing: REVEAL_EASE, fill: 'forwards' as const }
+    const anim = panelEl.current.animate([{ clipPath: circle(farthest(origin), origin) }, { clipPath: circle(origin.size / 2, origin) }], opts)
+    const from = avatarFrom(origin)
+    if (from) avatarEl.current?.animate([{ transform: 'none' }, { transform: from }], opts)
+    anim.onfinish = () => close()
+  }, [close, origin])
+
   const { profileName: ctxName, profileAvatar: ctxAvatar, setProfile } = useSettingsContext()
   const { user, refreshUser } = useAuth()
   const { t, locale } = useTranslation()
@@ -147,11 +189,11 @@ export function ProfileModal({ onClose, onLogout }: { onClose: () => void; onLog
   return (
     <div
       className="profile-backdrop fixed inset-0 z-50 flex items-center justify-center"
-      style={{ background: 'rgba(4,3,8,0.6)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }}
+      style={{ background: 'var(--profile-dim, rgba(4,3,8,0.6))', backdropFilter: 'var(--profile-blur, blur(6px))', WebkitBackdropFilter: 'var(--profile-blur, blur(6px))' }}
       onClick={onClose}
     >
       <div
-        ref={profileModalPanelRef} {...profileModalDialogProps}
+        ref={el => { profileModalPanelRef.current = el; panelEl.current = el }} {...profileModalDialogProps}
         className="profile-panel"
         style={{ outline: 'none', background: 'var(--aurora-bg-image)', display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden' }}
         onClick={e => e.stopPropagation()}
@@ -173,7 +215,7 @@ export function ProfileModal({ onClose, onLogout }: { onClose: () => void; onLog
           {/* ── Header ── */}
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 4, marginBottom: 16 }}>
             <div style={{ position: 'relative', marginBottom: 8 }}>
-              <div style={{ width: 84, height: 84, borderRadius: '50%', overflow: 'hidden', background: photoUrl ? 'transparent' : avatarMonogram ? `linear-gradient(135deg,${avatarMonogram[0]},${avatarMonogram[1]})` : 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: photoUploading ? 0.6 : 1 }}>
+              <div ref={avatarEl} style={{ width: 84, height: 84, borderRadius: '50%', overflow: 'hidden', background: photoUrl ? 'transparent' : avatarMonogram ? `linear-gradient(135deg,${avatarMonogram[0]},${avatarMonogram[1]})` : 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: photoUploading ? 0.6 : 1 }}>
                 {photoUrl ? (
                   <img src={avatarSrc(photoUrl)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
                 ) : avatarMonogram ? (

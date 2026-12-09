@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectSubscriptions, normalizeDescription, similarNames, type VariableRow } from "./subscriptions";
+import { detectPriceChanges, detectSubscriptions, normalizeDescription, similarNames, type VariableRow } from "./subscriptions";
 
 const tx = (date: string, amount: number | string, description: string | null, categoryId: string | null = "cat-fun"): VariableRow =>
   ({ date, amount: String(amount), description, categoryId });
@@ -105,5 +105,24 @@ describe("detectSubscriptions", () => {
   it("lists several, largest first", () => {
     const rows = [...netflix, tx("2026-07-02", 29, "Fitko"), tx("2026-08-01", 29, "Fitko"), tx("2026-09-03", 29, "Fitko")];
     expect(detectSubscriptions(rows, [], "2026-09-20").map(s => s.key)).toEqual(["fitko", "netflix"]);
+  });
+});
+
+describe("detectPriceChanges", () => {
+  const fixed = [fixedRow("Netflix", 11.99, "2026-01-14", 14)];
+  it("reports a fixed expense whose latest charge in the statement costs more", () => {
+    const out = detectPriceChanges([tx("2026-09-13", 13.99, "NETFLIX.COM 4402*1234")], fixed, "2026-09-20");
+    expect(out).toEqual([{ key: "netflix", fixedLabel: "Netflix", oldAmount: 11.99, newAmount: 13.99, date: "2026-09-13" }]);
+  });
+  it("stays quiet for the same price, an old charge, an ended series, a hidden one or an unrelated amount", () => {
+    expect(detectPriceChanges([tx("2026-09-13", 12.2, "NETFLIX.COM")], fixed, "2026-09-20")).toEqual([]);
+    expect(detectPriceChanges([tx("2026-06-13", 13.99, "NETFLIX.COM")], fixed, "2026-09-20")).toEqual([]);
+    expect(detectPriceChanges([tx("2026-09-13", 13.99, "NETFLIX.COM")], [fixedRow("Netflix", 11.99, "2026-01-14", 14, "2026-08-01")], "2026-09-20")).toEqual([]);
+    expect(detectPriceChanges([tx("2026-09-13", 13.99, "NETFLIX.COM")], fixed, "2026-09-20", ["netflix"])).toEqual([]);
+    expect(detectPriceChanges([tx("2026-09-13", 89, "NETFLIX.COM gift card")], fixed, "2026-09-20")).toEqual([]);
+  });
+  it("skips quarterly and yearly fixed expenses", () => {
+    const yearly = [{ description: JSON.stringify({ l: "Netflix", n: "", d: 14, p: 12, m: 9 }), amount: "119", date: "2026-01-14", endedOn: null }];
+    expect(detectPriceChanges([tx("2026-09-13", 139, "NETFLIX.COM")], yearly, "2026-09-20")).toEqual([]);
   });
 });

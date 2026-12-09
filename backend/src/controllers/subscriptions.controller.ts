@@ -5,7 +5,7 @@ import { db } from "../db";
 import { subscriptionDismissals, transactions } from "../db/schema";
 import { AuthRequest } from "../middleware/authenticate";
 import { localDateISO } from "../lib/localDate";
-import { detectSubscriptions, normalizeDescription } from "../lib/subscriptions";
+import { detectPriceChanges, detectSubscriptions, normalizeDescription } from "../lib/subscriptions";
 
 // How far back to look for monthly charges
 const LOOKBACK_MONTHS = 14;
@@ -31,8 +31,10 @@ export async function listSuggestions(req: AuthRequest, res: Response): Promise<
       .where(and(eq(transactions.userId, userId), eq(transactions.type, "expense"), eq(transactions.isFixed, true))),
     db.select({ key: subscriptionDismissals.patternKey }).from(subscriptionDismissals).where(eq(subscriptionDismissals.userId, userId)),
   ]);
-  const data = detectSubscriptions(variable, fixed, today, dismissed.map(d => d.key));
-  res.json({ data });
+  const hidden = dismissed.map(d => d.key);
+  const data = detectSubscriptions(variable, fixed, today, hidden);
+  const priceChanges = detectPriceChanges(variable, fixed, today, hidden);
+  res.json({ data, priceChanges });
 }
 
 const dismissSchema = z.object({ key: z.string().trim().min(1).max(120) });

@@ -7,7 +7,7 @@ import { CategoryDonutCard } from '../components/CategoryDonutCard'
 import { MonthCloseStrip } from '../components/MonthCloseStrip'
 import { ForecastCard, type ForecastRow } from '../components/ForecastCard'
 import { GlassCard } from '../components/GlassCard'
-import { HeroCard } from '../components/HeroCard'
+import { HeroCard, HeroFigure, HeroLedger } from '../components/HeroCard'
 import { HeroAmountPlaceholder, QueryError, Skeleton } from '../components/QueryState'
 import { SubscriptionSuggestions } from '../components/SubscriptionSuggestions'
 import { setFixedPrefill } from '../utils/fixedPrefill'
@@ -84,7 +84,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
     allMonthFixedExpenses.filter(f => isFixedExpenseDue(f.dayOfMonth, month, year)),
   [allMonthFixedExpenses, month, year])
   const { goals: savingsGoals } = useSavings()
-  const { formatAmount, formatAmountParts, formatLongDate } = useFormatters()
+  const { formatAmount, formatAmountParts, formatLongDate, formatPercent } = useFormatters()
   const { t, locale } = useTranslation()
   const { profileName } = useSettingsContext()
   const { user, refreshUser } = useAuth()
@@ -340,7 +340,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
           <CalendarRange size={15} aria-hidden /> <span className="hero-link-text">{t.annual.link}</span>
         </button>
       </div>
-      <div className="hero-split">
+      <div className="hero-split dt-only">
       {dashFailed ? <QueryError compact onRetry={retryDash} /> : dashLoading ? <HeroAmountPlaceholder error={false} /> : (
       <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap' as const }}>
         {balanceSettled ? (
@@ -386,6 +386,22 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
         </div>
       </div>
       </div>
+      {/* Phone (HM): the month's change is a sentence, the bar is what of the income is left (green) and spent (rose) */}
+      {dashFailed ? <div className="mb-only"><QueryError compact onRetry={retryDash} /></div> : dashLoading ? <div className="mb-only"><HeroAmountPlaceholder error={false} /></div> : (
+        <HeroLedger
+          figure={<HeroFigure main={`${balanceSign}${balanceText}`} rest={balanceParts.rest} />}
+          sub={<>{t.dashboard.heroMonthChange.replace('{month}', t.dashboard.monthsIn[month - 1])} <b style={{ color: monthResult < 0 ? 'var(--aurora-rose)' : 'var(--aurora-emerald)' }}>{signedAmount(monthResult)}</b></>}
+          segments={[
+            { value: Math.max(heroIncome - heroExpenses, 0), color: 'var(--aurora-emerald)' },
+            { value: heroExpenses, color: 'var(--aurora-rose)' },
+          ]}
+          cells={[
+            { key: 'in', label: t.dashboard.income, value: formatAmount(animatedIncome), dot: 'var(--aurora-emerald)', color: 'var(--aurora-emerald)', onClick: () => onNavigate('income') },
+            { key: 'out', label: t.dashboard.expenses, value: formatAmount(animatedExpenses), dot: 'var(--aurora-rose)', onClick: () => onNavigate('variable-expenses') },
+            { key: 'rate', label: t.dashboard.savingsRate, value: heroIncome > 0 ? formatPercent(Math.round(((heroIncome - heroExpenses) / heroIncome) * 100)) : '—', color: heroIncome > 0 && heroExpenses > heroIncome ? 'var(--aurora-rose)' : undefined },
+          ]}
+        />
+      )}
     </HeroCard>
   )
 
