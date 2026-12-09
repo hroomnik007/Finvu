@@ -232,6 +232,7 @@ export function IncomePage({ month, year, scope = 'personal', onMonthChange }: I
             <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 6 }}>
               {t.income.title} · {MONTH_NAME} {year}
             </div>
+            <div className="hero-split">
             {listLoading || listFailed ? <HeroAmountPlaceholder error={listFailed} /> : (
             <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap' as const }}>
               <span style={{
@@ -246,7 +247,7 @@ export function IncomePage({ month, year, scope = 'personal', onMonthChange }: I
               </span>
             </div>
             )}
-            <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+            <div className="hero-stats" style={{ display: 'flex', gap: 8, marginTop: 12 }}>
               <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '8px 12px', flex: 1, minWidth: 0 }}>
                 <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{t.income.recurringLabel}</div>
                 <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, color: 'var(--aurora-hi)' }}>{formatAmount(recurringTotal)}</div>
@@ -260,6 +261,7 @@ export function IncomePage({ month, year, scope = 'personal', onMonthChange }: I
                 <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4, whiteSpace: 'nowrap' }}>{t.income.yearlyIncomeTitle.replace('{year}', String(year))}</div>
                 <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, color: 'var(--aurora-emerald)' }}>{formatAmount(yearlyIncome)}</div>
               </div>
+            </div>
             </div>
           </HeroCard>
 

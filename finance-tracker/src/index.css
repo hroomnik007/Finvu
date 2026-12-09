@@ -1250,6 +1250,19 @@ html.has-session .boot-user { display: flex; }
 
 /* V2: inside a hero the figures are label + number, no tile frame or fill */
 .hero-card [style*="var(--aurora-glass)"] { background: transparent !important; border-color: transparent !important; }
+/* S1 (2026-12-09): Sporenie — hero + goals left, suggested deposit and latest deposits right on desktop */
+.savings-layout { display: flex; flex-direction: column; gap: 16px; }
+@media (min-width: 1024px) { .savings-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; } }
+/* S2: the goal detail is a sheet from the bottom on phones, a window on desktop */
+@media (max-width: 1023px) { .savings-sheet { max-width: none !important; border-radius: 24px 24px 0 0 !important; max-height: 90svh !important; padding-bottom: calc(22px + env(safe-area-inset-bottom)) !important; } }
+/* H1 (2026-12-09): on desktop the hero's numbers sit right of the big amount,
+   on its line (the card is lower and uses its width); phones keep the row under it */
+@media (min-width: 1024px) {
+  .hero-split { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+  .hero-split > .hero-stats { margin: 0 -10px -6px 0 !important; gap: 10px !important; flex: 0 1 auto; }
+  .hero-stats > * { flex: 0 0 auto !important; padding: 6px 10px !important; text-align: right; }
+  .hero-stats > * > :last-child { font-size: 19px !important; white-space: nowrap; }
+}
 @media (hover: hover) { .hero-card [style*="cursor: pointer"]:hover { background: var(--aurora-hover) !important; } }
 
 /* Profil (U12): a full screen on the phone, today's window on desktop */

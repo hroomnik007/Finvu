@@ -314,6 +314,8 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
         <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 8 }}>
           Rodina {householdData?.name ?? ''} · {t.dashboard.monthResult}
         </div>
+        <div className="hero-split">
+        <div>
         <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap' as const, gap: 8 }}>
           <div style={{ display: 'flex', alignItems: 'baseline' }}>
             <span style={{
@@ -341,7 +343,8 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
         <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12.5, color: 'var(--aurora-lo)', marginTop: 8 }}>
           {ht.sinceStart}: <span style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, color: balance < 0 ? 'var(--aurora-rose)' : 'var(--aurora-hi)' }}>{balance < 0 ? '−' : ''}{formatAmount(Math.abs(animatedBalance))}</span>
         </div>
-        <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+        </div>
+        <div className="hero-stats" style={{ display: 'flex', gap: 8, marginTop: 16 }}>
           <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '10px 12px', flex: 1, minWidth: 0 }}>
             <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{ht.totalIncomeStat}</div>
             {/* No +/− here (the label and colour say it, as on Prehľad): the sign pushed "€" to a third line */}
@@ -355,6 +358,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
             <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{ht.membersCount}</div>
             <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, color: 'var(--aurora-hi)' }}>{memberCount}</div>
           </div>
+        </div>
         </div>
       </HeroCard>
 

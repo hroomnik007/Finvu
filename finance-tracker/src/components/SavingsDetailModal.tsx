@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { X, Pencil, Pause, Play, Plus, Trash2, Calendar, Target, Bell, PiggyBank } from 'lucide-react'
+import { X, Plus, Trash2, Calendar, Target, CalendarClock } from 'lucide-react'
 import type { SavingsGoal, Deposit } from '../types'
 import { useTranslation } from '../i18n'
 import { formatDateLocale } from '../utils/format'
@@ -9,6 +9,7 @@ import { parseAmountInput } from '../utils/amountInput'
 import { useSubmitGuard } from '../hooks/useSubmitGuard'
 import { useSaveFeedback } from '../hooks/useSaveFeedback'
 import { useModalA11y } from '../hooks/useModalA11y'
+import { useFormatters } from '../hooks/useFormatters'
 
 interface SavingsDetailModalProps {
   goal: SavingsGoal | null
@@ -23,6 +24,7 @@ interface SavingsDetailModalProps {
   formatAmount: (n: number) => string
 }
 
+/** What has to be put aside each month to meet the deadline (Finvu makes no automatic transfers). */
 function calcMonthly(goal: SavingsGoal): number {
   if (!goal.deadline) return 0
   const today = new Date()
@@ -31,18 +33,17 @@ function calcMonthly(goal: SavingsGoal): number {
   return Math.max(0, goal.targetAmount - goal.savedAmount) / ml
 }
 
-function calcMonthsLeft(deadline: string | null | undefined): number {
-  if (!deadline) return 0
+function daysUntil(deadline: string): number {
   const today = new Date()
-  const d = new Date(deadline)
-  return Math.max(0, (d.getFullYear() - today.getFullYear()) * 12 + (d.getMonth() - today.getMonth()))
+  today.setHours(0, 0, 0, 0)
+  const target = new Date(deadline)
+  target.setHours(0, 0, 0, 0)
+  return Math.round((target.getTime() - today.getTime()) / 86400000)
 }
-
-// Ring: 104px rendered, stroke 10px — matches the mockup's single unified card
-const R_SIZE = 104, R_SW = 10, R_R = (R_SIZE - R_SW * 2) / 2, R_CIRC = 2 * Math.PI * R_R
 
 export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDelete, onDeposit, onDeleteDeposit, onPause, onResume, formatAmount }: SavingsDetailModalProps) {
   const { t, locale } = useTranslation()
+  const { formatPercent } = useFormatters()
   const [depositMode, setDepositMode] = useState(false)
   const [depositInput, setDepositInput] = useState('')
   const depositGuard = useSubmitGuard()
@@ -73,24 +74,13 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
   const rawPct = goal.targetAmount > 0 ? (goal.savedAmount / goal.targetAmount) * 100 : 0
   const pct = Math.min(100, rawPct)
   const isCompleted = pct >= 100
-  const color = isCompleted ? 'var(--aurora-emerald)' : (goal.color ?? 'var(--aurora-violet)')
-  const color2 = isCompleted ? 'var(--aurora-cyan)' : 'var(--aurora-fuchsia)'
-
-  const pctFixed = pct.toFixed(1)
-  const pctStr = pct === 0 ? '0%' : pctFixed === '0.0' ? '< 0.1%' : pctFixed + '%'
-
+  const accent = goal.color ?? 'var(--aurora-violet)'
   const displayPct = animated ? pct : 0
-  const ringOffset = R_CIRC * (1 - displayPct / 100)
-
-  const monthly = calcMonthly(goal)
-  const monthsLeft = calcMonthsLeft(goal.deadline)
   const remaining = Math.max(0, goal.targetAmount - goal.savedAmount)
-  const glowId = goal.id ?? 'g'
-
-  const stats = [
-    { label: t.savings.monthlyLabel.toUpperCase(), value: monthly > 0 ? `+${formatAmount(monthly)}` : '—', green: true },
-    { label: t.savings.monthsLabel.toUpperCase(), value: monthsLeft > 0 ? String(monthsLeft) : '—', green: false },
-  ]
+  const passed = !isCompleted && !!goal.deadline && daysUntil(goal.deadline) < 0
+  const monthly = !isCompleted && !goal.paused && goal.deadline && !passed ? calcMonthly(goal) : 0
+  const longDate = (d: string) => formatDateLocale(d, locale, { day: 'numeric', month: 'long', year: 'numeric' })
+  const numDate = (d: string) => formatDateLocale(d, locale, { day: 'numeric', month: 'numeric', year: 'numeric' })
 
   // Guarded: Enter and the button share one in-flight flag, so a double
   // Enter / double tap can't add the deposit twice.
@@ -120,7 +110,6 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
     try { await onResume() } finally { setPauseLoading(false) }
   }
 
-  const pausedBadge = { fontSize: 12, fontWeight: 700, padding: '2px 7px', borderRadius: 99, background: 'rgba(251,146,60,0.15)', border: '1px solid rgba(251,146,60,0.35)', color: '#fb923c', letterSpacing: '0.05em', flexShrink: 0 } as const
 
   const glassInputStyle = { flex: 1, padding: '11px 14px', borderRadius: 14, border: '1px solid var(--aurora-gline)', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', fontSize: 14, fontFamily: "'Manrope', sans-serif", outline: 'none', boxSizing: 'border-box' as const }
 
@@ -134,7 +123,7 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
         style={glassInputStyle}
       />
       <button onClick={handleDeposit} disabled={saving || !((parseAmountInput(depositInput) ?? 0) > 0)} aria-busy={saving}
-        style={{ padding: '0 18px', borderRadius: 14, background: 'linear-gradient(135deg,var(--aurora-emerald),var(--aurora-cyan))', color: '#052e21', fontSize: 14, fontWeight: 700, border: 'none', cursor: saving ? 'not-allowed' : 'pointer', fontFamily: "'Outfit', sans-serif", opacity: saving ? 0.7 : 1 }}>
+        style={{ padding: '0 18px', borderRadius: 14, background: 'var(--aurora-violet)', color: '#fff', fontSize: 14, fontWeight: 700, border: 'none', cursor: saving ? 'not-allowed' : 'pointer', fontFamily: "'Outfit', sans-serif", opacity: saving ? 0.7 : 1 }}>
         {saving ? t.common.saving : t.common.save}
       </button>
       <button onClick={() => { setDepositMode(false); setDepositInput('') }}
@@ -147,21 +136,20 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
     </div>
   )
 
-  const autoRulesRows = [
-    { icon: Calendar, label: t.savings.monthlyTransfer, sub: t.savings.firstOfMonth, val: monthly > 0 ? formatAmount(monthly) : '—' },
-    { icon: Target, label: t.savings.goalAmount, sub: `${t.savings.remainingLabel} ${formatAmount(remaining)}`, val: formatAmount(goal.targetAmount) },
-    { icon: Bell, label: t.savings.reminder, sub: t.savings.reminderSub, val: '—' },
+  // S2: the plan as it is (no automatic transfer, no reminder: Finvu has neither)
+  const planRows = [
+    { icon: Target, label: t.savings.goalAmount, sub: null as string | null, subColor: '', val: formatAmount(goal.targetAmount) },
+    { icon: Calendar, label: t.savings.deadlineLabel, sub: passed ? t.savings.deadlinePassedSub : null, subColor: 'var(--aurora-amber)', val: goal.deadline ? numDate(goal.deadline) : t.savings.noDeadline },
+    { icon: CalendarClock, label: t.savings.neededMonthly, sub: t.savings.neededMonthlySub, subColor: '', val: monthly > 0 ? formatAmount(monthly) : '—' },
   ]
 
-  const sectionLabelStyle = { fontFamily: "'Outfit', sans-serif", fontSize: 14, color: 'var(--aurora-faint)', fontWeight: 600, margin: '0 0 10px 2px' }
+  const sectionLabelStyle = { fontFamily: "'Outfit', sans-serif", fontSize: 14, color: 'var(--aurora-hi)', fontWeight: 600, margin: '0 0 4px' }
+  const secondaryBtn: React.CSSProperties = { height: 38, borderRadius: 12, background: 'var(--aurora-glass)', border: '1px solid transparent', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, cursor: 'pointer' }
 
   const depositsEl = deposits.length === 0 ? (
-    <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '24px 0', textAlign: 'center' }}>
-      <PiggyBank size={26} color="var(--aurora-faint)" style={{ marginBottom: 8 }} />
-      <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', margin: 0 }}>{t.savings.noDeposits}</p>
-    </div>
+    <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12.5, color: 'var(--aurora-lo)', margin: '4px 0', textAlign: 'center' }}>{t.savings.noDeposits}</p>
   ) : (
-    <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '0 14px' }}>
+    <div>
       {deposits.slice(0, 10).map((d, i) => (
         <div key={d.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '11px 0', borderTop: i > 0 ? '1px solid var(--aurora-gline)' : 'none' }}>
           <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', flex: 1 }}>
@@ -198,12 +186,12 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
 
   return (
     <div
-      className="fixed inset-0 flex items-center justify-center p-4 fade-in"
+      className="fixed inset-0 flex items-end lg:items-center justify-center lg:p-4 fade-in"
       style={{ background: 'rgba(4,3,8,0.6)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', zIndex: 60 }}
       onClick={onClose}
     >
       <div
-        className="modal-in"
+        className="modal-in savings-sheet"
         ref={panelRef}
         {...dialogProps}
         style={{
@@ -216,126 +204,83 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
         }}
         onClick={e => e.stopPropagation()}
       >
-        {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
-          <div style={{ width: 42, height: 42, borderRadius: 14, flexShrink: 0, background: `${goal.color ?? '#8B5CF6'}29`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            {(() => { const Icon = SAVINGS_ICON_MAP[goal.icon ?? ''] ?? Target; return <Icon size={22} color={goal.color ?? '#8B5CF6'} strokeWidth={1.8} /> })()}
+        {/* Header: name, state, deadline */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+          <div style={{ width: 42, height: 42, borderRadius: '50%', flexShrink: 0, background: `color-mix(in srgb, ${accent} 16%, transparent)`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            {(() => { const Icon = SAVINGS_ICON_MAP[goal.icon ?? ''] ?? Target; return <Icon size={21} color={accent} strokeWidth={1.8} /> })()}
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
               <h2 id={titleId} tabIndex={-1} style={{ margin: 0, outline: 'none', fontFamily: "'Outfit', sans-serif", fontSize: 16, fontWeight: 700, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{goal.name}</h2>
-              {goal.paused && <span style={pausedBadge}>{t.savings.pausedBadge}</span>}
+              {goal.paused && <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 11.5, fontWeight: 700, padding: '2px 8px', borderRadius: 99, background: 'color-mix(in srgb, var(--aurora-amber) 15%, transparent)', color: 'var(--aurora-amber)', flexShrink: 0 }}>{t.savings.pausedChip}</span>}
             </div>
-            <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', margin: '2px 0 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {goal.note ? goal.note : goal.deadline ? `${t.savings.goalUntil} ${formatDateLocale(goal.deadline, locale, { day: 'numeric', month: 'long', year: 'numeric' })}` : `${pctStr} ${t.savings.filled}`}
+            <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: passed ? 'var(--aurora-amber)' : 'var(--aurora-lo)', margin: '2px 0 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {goal.deadline
+                ? passed ? t.savings.deadlinePassedLong.replace('{date}', longDate(goal.deadline)) : `${t.savings.goalUntil} ${longDate(goal.deadline)}`
+                : goal.note ?? ''}
             </p>
           </div>
           <button onClick={onClose} aria-label={t.common.close}
-            style={{ width: 30, height: 30, borderRadius: '50%', background: 'var(--aurora-glass)', border: '1px solid transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--aurora-lo)', cursor: 'pointer', flexShrink: 0 }}>
-            <X size={14} />
+            style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--aurora-glass)', border: '1px solid transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--aurora-hi)', cursor: 'pointer', flexShrink: 0 }}>
+            <X size={16} />
           </button>
         </div>
+        {goal.note && goal.deadline && <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12.5, color: 'var(--aurora-lo)', margin: '-6px 0 14px' }}>{goal.note}</p>}
 
-        {/* Ring + amount */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 18, marginBottom: 20 }}>
-          <div style={{ position: 'relative', width: R_SIZE, height: R_SIZE, flexShrink: 0 }}>
-            <svg width={R_SIZE} height={R_SIZE} style={{ transform: 'rotate(-90deg)' }}>
-              <defs>
-                <linearGradient id={`ring-${glowId}`}>
-                  <stop offset="0%" stopColor={color} />
-                  <stop offset="100%" stopColor={color2} />
-                </linearGradient>
-                <filter id={`glow-${glowId}`} x="-30%" y="-30%" width="160%" height="160%">
-                  <feDropShadow dx="0" dy="0" stdDeviation="4" floodColor={color} floodOpacity="0.4" />
-                </filter>
-              </defs>
-              <circle cx={R_SIZE / 2} cy={R_SIZE / 2} r={R_R} fill="none" stroke="var(--aurora-gline)" strokeWidth={R_SW} />
-              <circle cx={R_SIZE / 2} cy={R_SIZE / 2} r={R_R} fill="none" stroke={`url(#ring-${glowId})`} strokeWidth={R_SW}
-                strokeLinecap="round" strokeDasharray={`${R_CIRC}`} strokeDashoffset={`${ringOffset}`}
-                style={{ transition: 'stroke-dashoffset 1s cubic-bezier(0.4,0,0.2,1)', filter: `url(#glow-${glowId})` }}
-              />
-            </svg>
-            <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-              <span style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 800, fontSize: 20, color: 'var(--aurora-hi)' }}>{pctStr}</span>
-              <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', fontWeight: 700 }}>{t.savings.filled}</span>
-            </div>
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <div>
-              <span style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 22, color: 'var(--aurora-hi)' }}>{formatAmount(goal.savedAmount)}</span>
-              <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 14, color: 'var(--aurora-faint)' }}> / {formatAmount(goal.targetAmount)}</span>
-            </div>
-            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', marginTop: 6 }}>
-              {isCompleted ? `🎉 ${t.savings.completed}` : `${t.savings.remainingLabel} ${formatAmount(remaining)}`}
-            </div>
-          </div>
+        {/* Saved of the target, bar, percent and what is left */}
+        <div style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 26, color: 'var(--aurora-hi)', letterSpacing: '-0.5px' }}>
+          {formatAmount(goal.savedAmount)} <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-lo)', letterSpacing: 0 }}>{t.savings.ofAmount.replace('{amount}', formatAmount(goal.targetAmount))}</span>
+        </div>
+        <div role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} style={{ height: 8, borderRadius: 99, background: 'var(--aurora-gline)', overflow: 'hidden', margin: '8px 0 6px' }}>
+          <div style={{ height: '100%', width: `${displayPct}%`, background: isCompleted ? 'var(--aurora-emerald)' : accent, borderRadius: 99, transition: 'width 1s cubic-bezier(0.4,0,0.2,1)' }} />
+        </div>
+        <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-lo)', marginBottom: 16 }}>
+          {isCompleted ? `🎉 ${t.savings.completed}` : t.savings.pctRemaining.replace('{pct}', formatPercent(Math.floor(pct))).replace('{amount}', formatAmount(remaining))}
         </div>
 
-        {/* Stats */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 18 }}>
-          {stats.map(s => (
-            <div key={s.label} style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 14, padding: '10px 12px' }}>
-              <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', fontWeight: 700, marginBottom: 4 }}>{s.label}</div>
-              <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, color: s.green ? 'var(--aurora-emerald)' : 'var(--aurora-hi)' }}>{s.value}</div>
-            </div>
-          ))}
-        </div>
-
-        {/* Actions */}
+        {/* Actions: Vložiť, then the rest as labelled buttons */}
         <div style={{ marginBottom: 20 }}>
           {depositMode ? depositInputEl : (
-            <div style={{ display: 'flex', gap: 8 }}>
+            <>
               <button onClick={() => setDepositMode(true)}
-                style={{ flex: 1, height: 44, borderRadius: 14, background: 'linear-gradient(135deg,var(--aurora-emerald),var(--aurora-cyan))', color: '#052e21', fontSize: 13, fontWeight: 700, border: 'none', cursor: 'pointer', fontFamily: "'Outfit', sans-serif", display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                style={{ width: '100%', height: 44, borderRadius: 14, background: 'var(--aurora-violet)', color: '#fff', fontSize: 14, fontWeight: 700, border: 'none', cursor: 'pointer', fontFamily: "'Outfit', sans-serif", display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                 <Plus size={15} strokeWidth={2.4} /> {t.savings.depositBtn}
               </button>
-              <button onClick={onEdit} aria-label={t.common.edit} title={t.common.edit}
-                style={{ width: 44, height: 44, borderRadius: 14, background: 'var(--aurora-glass)', border: '1px solid transparent', color: 'var(--aurora-lo)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <Pencil size={16} strokeWidth={1.8} />
-              </button>
-              {goal.paused ? (
-                <button onClick={handleResume} disabled={pauseLoading || !onResume} aria-label={t.savings.resumeBtn} title={t.savings.resumeBtn}
-                  style={{ width: 44, height: 44, borderRadius: 14, background: 'rgba(52,211,153,0.12)', border: '1px solid rgba(52,211,153,0.35)', color: 'var(--aurora-emerald)', cursor: pauseLoading ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, opacity: pauseLoading ? 0.7 : 1 }}>
-                  <Play size={16} strokeWidth={1.8} />
-                </button>
-              ) : (
-                <button onClick={handlePause} disabled={pauseLoading || !onPause} aria-label={t.savings.pauseBtn} title={t.savings.pauseBtn}
-                  style={{ width: 44, height: 44, borderRadius: 14, background: 'var(--aurora-glass)', border: '1px solid transparent', color: 'var(--aurora-lo)', cursor: pauseLoading ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, opacity: pauseLoading ? 0.7 : 1 }}>
-                  <Pause size={16} strokeWidth={1.8} />
-                </button>
-              )}
-              {onDelete && (
-                <button onClick={onDelete} aria-label={t.common.delete} title={t.common.delete}
-                  style={{ width: 44, height: 44, borderRadius: 14, background: 'var(--aurora-glass)', border: '1px solid transparent', color: 'var(--aurora-rose)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                  <Trash2 size={16} strokeWidth={1.8} />
-                </button>
-              )}
-            </div>
+              <div style={{ display: 'grid', gridTemplateColumns: onDelete ? 'repeat(3, minmax(0, 1fr))' : 'repeat(2, minmax(0, 1fr))', gap: 6, marginTop: 6 }}>
+                <button onClick={onEdit} style={secondaryBtn}>{t.common.edit}</button>
+                {goal.paused ? (
+                  <button onClick={handleResume} disabled={pauseLoading || !onResume} style={{ ...secondaryBtn, opacity: pauseLoading ? 0.7 : 1 }}>{t.savings.resumeBtn}</button>
+                ) : (
+                  <button onClick={handlePause} disabled={pauseLoading || !onPause} style={{ ...secondaryBtn, opacity: pauseLoading ? 0.7 : 1 }}>{t.savings.pauseBtn}</button>
+                )}
+                {onDelete && <button onClick={onDelete} style={{ ...secondaryBtn, color: 'var(--aurora-rose)' }}>{t.common.delete}</button>}
+              </div>
+            </>
           )}
         </div>
 
-        {/* Automatické pravidlá */}
-        <p style={sectionLabelStyle}>{t.savings.autoRules}</p>
-        <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '0 14px', marginBottom: 18 }}>
-          {autoRulesRows.map((r, i) => {
+        {/* Plán */}
+        <p style={sectionLabelStyle}>{t.savings.planTitle}</p>
+        <div style={{ marginBottom: 16 }}>
+          {planRows.map((r, i) => {
             const Icon = r.icon
             return (
-              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '11px 0', borderTop: i > 0 ? '1px solid var(--aurora-gline)' : 'none' }}>
-                <div style={{ width: 32, height: 32, borderRadius: 10, background: 'var(--aurora-hover)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <div key={r.label} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderTop: i > 0 ? '1px solid var(--aurora-gline)' : 'none' }}>
+                <div style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--aurora-glass)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <Icon size={15} color="var(--aurora-lo)" strokeWidth={1.8} />
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12.5, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.label}</div>
-                  <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', marginTop: 1 }}>{r.sub}</div>
+                  <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-hi)' }}>{r.label}</div>
+                  {r.sub && <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: r.subColor || 'var(--aurora-lo)', marginTop: 1 }}>{r.sub}</div>}
                 </div>
-                <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 12.5, fontWeight: 700, color: r.val === '—' ? 'var(--aurora-faint)' : 'var(--aurora-hi)', flexShrink: 0 }}>{r.val}</div>
+                <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13.5, fontWeight: 700, color: r.val === '—' ? 'var(--aurora-faint)' : 'var(--aurora-hi)', flexShrink: 0, whiteSpace: 'nowrap' }}>{r.val}</div>
               </div>
             )
           })}
         </div>
 
-        {/* Posledné vklady */}
-        <p style={sectionLabelStyle}>{t.savings.latestDeposits}</p>
+        {/* Vklady */}
+        <p style={sectionLabelStyle}>{t.savings.depositsTitle}</p>
         {depositsEl}
       </div>
     </div>

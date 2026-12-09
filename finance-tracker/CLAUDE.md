@@ -104,8 +104,10 @@ docker exec finance-tracker-repo-backend-1 node dist/scripts/migrate.js
 
 - **API endpointy**: `GET/POST /api/savings`, `PATCH /api/savings/:id`, `DELETE /api/savings/:id`
 - **Pozastaviť/Obnoviť**: `PATCH /api/savings/:id/pause` a `/resume` — nastavujú `paused` boolean v DB
-  - Pozastavené ciele preskakujú mesačné prevody a notifikácie
-  - UI: oranžový badge `POZASTAVENÉ` na karte aj v detail modali; tlačidlo prepína medzi `Pozastaviť`/`Obnoviť`
+  - **Finvu nerobí automatické prevody ani pripomienky** (S1/S2 2026-12-09): „Treba mesačne“ = zostáva ÷ mesiace do termínu (`goalMonthly`), len informácia; po termíne sa nepočíta, cieľ dostane štítok „Termín uplynul …“. Žiadne texty typu „automaticky“, „Mesačný prevod“, „Pripomienka“
+  - UI: štítok „Pozastavené“ v riadku cieľa aj v detaile; tlačidlo prepína medzi `Pozastaviť`/`Obnoviť`
+- **Stránka (S1 A)**: hero (odložené „z X“, Odporúčaný vklad v mesiaci, Zostáva, lišta pod celým riadkom), karta „Ciele“ s riadkami (ikona, názov, stav, lišta, „X z Y · chýba Z“, vpravo „Treba mesačne“ len pri budúcom termíne) a tlačidlom Nový cieľ; desktop vpravo 300 px (`.savings-layout`): „Odporúčaný vklad v decembri“ (súčet cieľov s budúcim termínom, nie pozastavených ani splnených) a „Posledné vklady“ zo všetkých cieľov
+- **Detail (S2 A)**: suma „z X“ + lišta + „% · zostáva“, modré Vložiť, textové Upraviť / Pozastaviť / Zmazať, „Plán“ (Cieľová suma, Termín, Treba mesačne), „Vklady“. Mobil: panel zdola (`.savings-sheet`)
 - **Deep link**: otvorenie detailu cieľa zapíše `#sporenie?id=GOAL_ID` do URL
   - F5 / zdieľanie URL: `useEffect` v `SavingsPage` pri načítaní goals skontroluje hash parameter `?id=` a auto-otvorí detail
   - `App.tsx → getPageFromHash()` stripuje query params (`split('?')[0]`), takže `#sporenie?id=X` zostane na savings stránke
@@ -275,6 +277,7 @@ Zámok prihlasovania (`lib/loginLockout.ts`, `lib/lockoutStore.ts`, politika v `
 ### Grid a šírky
 - Kostra aplikácie (navigácia, `Topbar`, obsah stránky v `PullToRefresh`) je v `src/App.tsx`; presné štýly wrapperov pozri tam
 - Šírku a centrovanie obsahu riadi `PullToRefresh` (`PAGE_MAX_WIDTH` = 1232): nastaví CSS premennú `--page-inset` na scroll kontajneri a stránky ju pridávajú do horizontálneho paddingu (`padding: 20px calc(20px + var(--page-inset, 0px))`), takže scrollbar ostáva na okraji obrazovky. Na page-level komponentoch (Dashboard, Income, …) sa nepoužíva `max-w-*`; k 2026-11-13 sa `max-w-*` v `src/` vyskytuje len v `ConfirmDialog` (dialóg, nie stránka). Sidebar a Topbar zostávajú na celú šírku
+- **Hero karty (H1 A, 2026-12-09)**: na desktope sú čísla v jednom riadku vpravo od veľkej sumy (`.hero-split` > suma + `.hero-stats` v `index.css`), lišta (Kategórie, Sporenie) pod celým riadkom; mobil po starom
 - Dashboard má na desktope (lg+) dva stĺpce (hlavný obsah vľavo, kontextový panel vpravo), na mobile jeden stĺpec; presné rozmery pozri `src/pages/Dashboard.tsx`
 
 ### Sidebar
@@ -305,7 +308,7 @@ Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj prav
 - Riadky Príjmov / Variabilných / Fixných na desktope: suma pri pravom okraji (`.row-end` > `.row-amount`), úprava a zmazanie ju pri hover nahradia (`index.css`, `@media (hover: hover)`); avatar člena je pred sumou. `DayHeader` má rovnaký bočný padding ako riadky
 - Formulár výdavku aj príjmu: suma → názov (`NameField`, „Za čo?“ / „Názov“, celá šírka) → návrh kategórie → kategórie → dátum. Rýchly zápis (N5) bol 2026-12-09 odstránený
 - Mobil Variabilné: čipy kategórií majú celý riadok, „Označiť“ je v hlavičke prvého dňa; dlhé podržanie riadku (`useLongPress`) spustí označovanie s tým riadkom
-- Príjmy: karta „Rok“ (`IncomeYearCard`) pod zoznamom na mobile aj desktope (pravý panel zrušený, P1 2026-12-09); stĺpec prepne mesiac len v Príjmoch, budúce mesiace a mesiace pred začiatkom sledovania sa vybrať nedajú. Karta „Zdroje príjmov“ bola odstránená
+- Príjmy: karta „Rok“ (`IncomeYearCard`) pod zoznamom na mobile aj desktope (pravý panel zrušený, P1 2026-12-09); pod stĺpcami skratky mesiacov (Jan…Dec, nie len prvé písmeno), stĺpce najviac 34 px široké; stĺpec prepne mesiac len v Príjmoch, budúce mesiace a mesiace pred začiatkom sledovania sa vybrať nedajú. Karta „Zdroje príjmov“ bola odstránená
 - Kategórie: súhrn navrchu počíta spoločné kategórie za celú rodinu (rovnako ako karty), vlastné len tebe
 
 ### Ročný prehľad

@@ -340,6 +340,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
           <CalendarRange size={15} aria-hidden /> <span className="hero-link-text">{t.annual.link}</span>
         </button>
       </div>
+      <div className="hero-split">
       {dashFailed ? <QueryError compact onRetry={retryDash} /> : dashLoading ? <HeroAmountPlaceholder error={false} /> : (
       <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap' as const }}>
         {balanceSettled ? (
@@ -360,7 +361,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
         </span>
       </div>
       )}
-      <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+      <div className="hero-stats" style={{ display: 'flex', gap: 8, marginTop: 12 }}>
         <div
           onClick={() => onNavigate('income')}
           onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.background = 'var(--aurora-hover)' }}
@@ -383,6 +384,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
           <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{t.dashboard.heroMonthChange.replace('{month}', t.dashboard.monthsIn[month - 1])}</div>
           <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: monthResult < 0 ? 'var(--aurora-rose)' : 'var(--aurora-emerald)', lineHeight: 1.15, wordBreak: 'break-word' }}>{heroValue(signedAmount(monthResult))}</div>
         </div>
+      </div>
       </div>
     </HeroCard>
   )

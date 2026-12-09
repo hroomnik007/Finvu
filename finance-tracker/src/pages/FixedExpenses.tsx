@@ -386,6 +386,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
             <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 6 }}>
               {t.expenses.fixed.title} · {t.expenses.fixed.recurringMonthly}
             </div>
+            <div className="hero-split">
             <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap' as const }}>
               <span style={{
                 fontFamily: "'Outfit', sans-serif", fontWeight: 800, fontSize: 'clamp(34px, 9vw, 44px)', lineHeight: 1,
@@ -398,7 +399,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
                 {formatAmountParts(animatedFilteredTotal).rest}{t.expenses.perMonthSuffix}
               </span>
             </div>
-            <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+            <div className="hero-stats" style={{ display: 'flex', gap: 8, marginTop: 12 }}>
               <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '8px 12px', flex: 1, minWidth: 0 }}>
                 <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{t.expenses.fixed.yearlyLabel}</div>
                 <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, color: 'var(--aurora-hi)' }}>{formatAmount(filteredTotal * 12)}</div>
@@ -407,6 +408,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
                 <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{t.expenses.fixed.installmentsLabel}</div>
                 <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, color: 'var(--aurora-hi)' }}>{filtered.length}</div>
               </div>
+            </div>
             </div>
           </HeroCard>
 

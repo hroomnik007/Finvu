@@ -325,6 +325,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
             <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 6 }}>
               {t.expenses.variable.title} · {MONTH_NAME_VAR} {year}
             </div>
+            <div className="hero-split">
             {listLoading || listFailed ? <HeroAmountPlaceholder error={listFailed} /> : (
             <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap' as const }}>
               <span style={{
@@ -342,13 +343,14 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
             )}
             {/* Number of entries: one tile sized to its content */}
             {!listLoading && !listFailed && (
-              <div style={{ display: 'flex', marginTop: 14 }}>
+              <div className="hero-stats" style={{ display: 'flex', marginTop: 14 }}>
                 <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '10px 14px' }}>
                   <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4, whiteSpace: 'nowrap' }}>{t.expenses.statTransactions}</div>
                   <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 15, fontWeight: 700, color: 'var(--aurora-hi)', fontVariantNumeric: 'tabular-nums' }}>{filteredSorted.length}</div>
                 </div>
               </div>
             )}
+            </div>
           </HeroCard>
 
           {/* Category filter pills (the whole row on the phone) + "Označiť viac" on desktop; on the phone "Označiť" sits in the list's first day header */}

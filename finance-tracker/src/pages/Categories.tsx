@@ -746,6 +746,8 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
             </div>
             {/* The bar below already shows how much of the limit is used; the
                 "38 % z 3 778,86 €" chip beside the amount repeated the tiles */}
+            <div className="hero-split">
+            <div>
             <div style={{ display: 'flex', alignItems: 'baseline' }}>
               <span style={{
                 fontFamily: "'Outfit', sans-serif", fontWeight: 800, fontSize: 'clamp(34px, 9vw, 44px)', lineHeight: 1,
@@ -762,12 +764,14 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
             <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-lo)', marginTop: 6 }}>
               {t.expenses.categories.spentFromBudget} · {t.dashboard.budgetThisMonth}
             </div>
+            </div>
+            {/* Phone: the bar between the amount and the numbers; desktop: under the whole row (H1) */}
             {heroTotalLimit > 0 && (
-              <div style={{ height: 8, borderRadius: 99, background: 'var(--aurora-gline)', overflow: 'hidden', marginTop: 12 }}>
+              <div className="lg:hidden" style={{ height: 8, borderRadius: 99, background: 'var(--aurora-gline)', overflow: 'hidden', marginTop: 12 }}>
                 <div style={{ height: '100%', width: `${Math.min(heroOverallPct, 100)}%`, background: heroBarColor, borderRadius: 99, transition: 'width 1s cubic-bezier(0.4,0,0.2,1)' }} />
               </div>
             )}
-            <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+            <div className="hero-stats" style={{ display: 'flex', gap: 8, marginTop: 12 }}>
               <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '8px 12px', flex: 1, minWidth: 0 }}>
                 <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{t.expenses.categories.totalLimit}</div>
                 <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-hi)' }}>{formatAmount(heroTotalLimit)}</div>
@@ -782,6 +786,12 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
                 <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: heroOverLimitCount > 0 ? 'var(--aurora-rose)' : heroNearLimitCount > 0 ? 'var(--aurora-amber)' : 'var(--aurora-hi)' }}>{heroOverLimitCount === 1 ? `1 · ${heroStatuses.find(b => levelOfStatus(b) === 'over')?.categoryName ?? ''}` : heroOverLimitCount > 0 ? heroOverLimitCount : heroNearLimitCount}</div>
               </div>
             </div>
+            </div>
+            {heroTotalLimit > 0 && (
+              <div className="hidden lg:block" style={{ height: 8, borderRadius: 99, background: 'var(--aurora-gline)', overflow: 'hidden', marginTop: 14 }}>
+                <div style={{ height: '100%', width: `${Math.min(heroOverallPct, 100)}%`, background: heroBarColor, borderRadius: 99, transition: 'width 1s cubic-bezier(0.4,0,0.2,1)' }} />
+              </div>
+            )}
           </HeroCard>
 
           {listLoading ? <ListSkeleton /> : listFailed ? <QueryError onRetry={listRetry} /> : categories.length === 0 ? (

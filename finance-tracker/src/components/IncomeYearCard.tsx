@@ -5,8 +5,9 @@ import { useFormatters } from '../hooks/useFormatters'
 import { useTranslation } from '../i18n'
 
 /**
- * Príjmy: the year month by month (right panel on desktop, under the list on
- * the phone). A column switches the whole page to its month; the viewed month
+ * Príjmy: the year month by month, under the list (phone and desktop). Short
+ * month names under the columns, bars at most 34 px wide so the full-width
+ * card on desktop is not a row of slabs. A column switches Príjmy to its month; the viewed month
  * is in full colour with an outline, hover shows "December · 1 523,19 €".
  * Months before tracking started and future months cannot be chosen.
  */
@@ -64,19 +65,19 @@ export function IncomeYearCard({ months, month, year, yearTotal, trackingStart, 
             >
               {v > 0
                 ? <span style={{
-                    display: 'block', width: '72%', height: `${Math.max(4, (v / maxMonth) * 100)}%`, borderRadius: 3,
+                    display: 'block', width: '72%', maxWidth: 34, height: `${Math.max(4, (v / maxMonth) * 100)}%`, borderRadius: 3,
                     background: on || hot ? 'var(--aurora-emerald)' : 'color-mix(in srgb, var(--aurora-emerald) 35%, transparent)',
                     outline: on ? '2px solid var(--aurora-hi)' : 'none', outlineOffset: 1,
                     transition: 'background .12s ease',
                   }} />
-                : <span style={{ display: 'block', width: '72%', borderBottom: `2px ${disabled ? 'dashed' : 'solid'} var(--aurora-gline)`, outline: on ? '2px solid var(--aurora-hi)' : 'none', outlineOffset: 1 }} />}
+                : <span style={{ display: 'block', width: '72%', maxWidth: 34, borderBottom: `2px ${disabled ? 'dashed' : 'solid'} var(--aurora-gline)`, outline: on ? '2px solid var(--aurora-hi)' : 'none', outlineOffset: 1 }} />}
             </button>
           )
         })}
       </div>
       <div aria-hidden style={{ display: 'grid', gridTemplateColumns: 'repeat(12, minmax(0, 1fr))', gap: 4, marginTop: 6 }}>
         {t.monthsShort.map((m, i) => (
-          <span key={m} style={{ fontFamily: "'Manrope', sans-serif", fontSize: 10, textAlign: 'center', color: i + 1 === month ? 'var(--aurora-hi)' : 'var(--aurora-faint)', fontWeight: i + 1 === month ? 700 : 500 }}>{m.charAt(0)}</span>
+          <span key={m} style={{ fontFamily: "'Manrope', sans-serif", fontSize: 11, textAlign: 'center', whiteSpace: 'nowrap', color: i + 1 === month ? 'var(--aurora-hi)' : 'var(--aurora-faint)', fontWeight: i + 1 === month ? 700 : 500 }}>{m}</span>
         ))}
       </div>
     </GlassCard>
