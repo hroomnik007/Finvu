@@ -596,7 +596,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
                       const description = parseDescription(a.description, 1).label || '—'
                       // The time it was entered only for rows entered today
                       const enteredToday = new Date(a.created_at).toDateString() === new Date().toDateString()
-                      const meta = [name, a.category_name?.trim() || (isIncome ? '' : t.annual.noCategory), enteredToday ? timeAgo(a.created_at, ht, locale) : ''].filter(Boolean).join(' · ')
+                      const meta = [name, a.category_name?.trim() || (isIncome ? ht.income : t.annual.noCategory), enteredToday ? timeAgo(a.created_at, ht, locale) : ''].filter(Boolean).join(' · ')
                       return (
                         <DenseRow key={a.id}>
                           <MemberAvatar userId={a.created_by ?? 'unknown'} userName={name} size={34} avatarUrl={member?.avatar_url ?? null} />
