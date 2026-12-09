@@ -1189,6 +1189,11 @@ export const hu: Translations = {
   },
   annual: {
     chartTitle: 'Bevételek és kiadások havonta',
+    // R2: summary of the month picked in the chart
+    pickIncome: 'bevétel',
+    pickExpense: 'kiadás',
+    pickBalance: 'különbség',
+    pickHint: 'A hónap kijelölését második kattintással vagy Esc-cel törlöd',
     barAria: '{month}: bevétel {income}, kiadás {expense}',
     barAriaEmpty: '{month}: nincs adat',
     chartAria: 'Bevételek és kiadások grafikonja, {year}',
@@ -1200,7 +1205,8 @@ export const hu: Translations = {
     category: 'Kategória',
     amount: 'Összeg',
     noCategory: 'Kategória nélkül',
-    recapTitle: '{year} számokban',
+    // R1 2026-12-09: one year card (totals + the year's facts)
+    yearTitle: '{year}',
     recapTopMonth: 'Legdrágább hónap',
     recapGrew: 'Legnagyobb növekedés',
     recapGrewVs: '+{amount} {year}-hoz képest',

@@ -1187,6 +1187,11 @@ export const sk = {
   },
   annual: {
     chartTitle: 'Príjmy a výdavky po mesiacoch',
+    // R2: summary of the month picked in the chart
+    pickIncome: 'príjmy',
+    pickExpense: 'výdavky',
+    pickBalance: 'rozdiel',
+    pickHint: 'Výber mesiaca zrušíš druhým klikom alebo Esc',
     barAria: '{month}: príjmy {income}, výdavky {expense}',
     barAriaEmpty: '{month}: bez údajov',
     chartAria: 'Graf príjmov a výdavkov za rok {year}',
@@ -1198,7 +1203,8 @@ export const sk = {
     category: 'Kategória',
     amount: 'Suma',
     noCategory: 'Bez kategórie',
-    recapTitle: 'Rok {year} v číslach',
+    // R1 2026-12-09: one year card (totals + the year's facts)
+    yearTitle: 'Rok {year}',
     recapTopMonth: 'Najdrahší mesiac',
     recapGrew: 'Najviac narástla',
     recapGrewVs: '+{amount} oproti {year}',

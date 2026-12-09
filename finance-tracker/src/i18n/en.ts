@@ -1189,6 +1189,11 @@ export const en: Translations = {
   },
   annual: {
     chartTitle: 'Income and expenses by month',
+    // R2: summary of the month picked in the chart
+    pickIncome: 'income',
+    pickExpense: 'expenses',
+    pickBalance: 'difference',
+    pickHint: 'Click again or press Esc to clear the month',
     barAria: '{month}: income {income}, expenses {expense}',
     barAriaEmpty: '{month}: no data',
     chartAria: 'Income and expenses chart for {year}',
@@ -1200,7 +1205,8 @@ export const en: Translations = {
     category: 'Category',
     amount: 'Amount',
     noCategory: 'No category',
-    recapTitle: '{year} in numbers',
+    // R1 2026-12-09: one year card (totals + the year's facts)
+    yearTitle: '{year}',
     recapTopMonth: 'Most expensive month',
     recapGrew: 'Grew the most',
     recapGrewVs: '+{amount} vs {year}',

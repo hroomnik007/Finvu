@@ -486,8 +486,9 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
       </GlassCard>
   )
 
-  const budgetCard = (
+  const budgetCardOf = (wide: boolean) => (
       <BudgetAttentionCard
+        wide={wide}
         title={t.dashboard.budget}
         items={limitedBudgetStatuses}
         categories={categories}
@@ -504,6 +505,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
         )}
       />
   )
+  const budgetCard = budgetCardOf(false)
 
   const monthLast = `${year}-${String(month).padStart(2, '0')}-${String(daysInMonth).padStart(2, '0')}`
 
@@ -584,8 +586,9 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
   const monthCloseStrip = <MonthCloseStrip onOpen={() => onNavigate('month-close')} />
 
   // Desktop panel: payments first (the panel sits beside the balance), then
-  // the month-end estimate and the budget.
-  const rightPanelCards = <>{upcomingCard}{forecastCard}{budgetCard}{savingsCard}</>
+  // the month-end estimate. The budget is the full width of the left column
+  // under the charts, so both columns end about level (D1, 2026-12-09).
+  const rightPanelCards = <>{upcomingCard}{forecastCard}{savingsCard}</>
   // Phone: the payments come right under the balance (see below), then month end and budget.
   const mobileCards = <>{forecastCard}{budgetCard}{savingsCard}</>
 
@@ -691,6 +694,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
             {heatmapCard}
             {pieChartCard}
           </div>
+          {budgetCardOf(true)}
         </div>
 
         {/* RIGHT panel: the cards themselves, no frame around them */}

@@ -25,12 +25,14 @@ const FALLBACK_COLOR = '#6b7280'
  * at the end under "Podľa plánu": "čaká 450 €" until the payments are in, then
  * "✓ zaplatené" (O13). Only past their limit do they join the rows above.
  */
-export function BudgetAttentionCard({ title, items, categories, empty }: {
+export function BudgetAttentionCard({ title, items, categories, empty, wide }: {
   title: string
   items: BudgetAttentionItem[]
   categories: Category[]
   /** Shown when no category has a limit. */
   empty?: ReactNode
+  /** Desktop, under the charts (D1): the limit rows left, "Podľa plánu" right. */
+  wide?: boolean
 }) {
   const { t, locale } = useTranslation()
   const { formatAmount, formatPercent } = useFormatters()
@@ -66,7 +68,9 @@ export function BudgetAttentionCard({ title, items, categories, empty }: {
         )}
       </div>
 
-      {items.length === 0 ? empty : <>{rows.map(b => {
+      {items.length === 0 ? empty : (() => {
+      const split = !!wide && rows.length > 0 && planned.length > 0
+      const rowsEl = rows.map(b => {
         const level = levelOf(b)
         const color = BUDGET_LEVEL_COLOR[level]
         const pct = (b.spent / b.limit) * 100
@@ -97,11 +101,11 @@ export function BudgetAttentionCard({ title, items, categories, empty }: {
             </div>
           </div>
         )
-      })}
+      })
 
-      {planned.length > 0 && (
+      const plannedEl = planned.length > 0 && (
         <>
-          <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 11.5, color: 'var(--aurora-faint)', margin: rows.length > 0 ? '10px 0 2px' : '0 0 2px', paddingTop: rows.length > 0 ? 10 : 0, borderTop: rows.length > 0 ? '1px solid var(--aurora-gline)' : 'none' }}>{t.dashboard.budgetPlanned}</p>
+          <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 11.5, color: 'var(--aurora-faint)', margin: rows.length > 0 && !split ? '10px 0 2px' : '7px 0 2px', paddingTop: rows.length > 0 && !split ? 10 : 0, borderTop: rows.length > 0 && !split ? '1px solid var(--aurora-gline)' : 'none' }}>{t.dashboard.budgetPlanned}</p>
           {planned.map(b => (
             <div key={b.categoryId} title={cents(b.spent) < cents(b.limit) ? undefined : t.expenses.categories.paidAsPlanned} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0' }}>
               {iconTile(b)}
@@ -114,7 +118,15 @@ export function BudgetAttentionCard({ title, items, categories, empty }: {
             </div>
           ))}
         </>
-      )}</>}
+      )
+
+      return split ? (
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1fr)', columnGap: 32, alignItems: 'start' }}>
+          <div style={{ minWidth: 0 }}>{rowsEl}</div>
+          <div style={{ minWidth: 0 }}>{plannedEl}</div>
+        </div>
+      ) : <>{rowsEl}{plannedEl}</>
+      })()}
     </GlassCard>
   )
 }

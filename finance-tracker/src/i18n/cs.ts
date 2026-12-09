@@ -1189,6 +1189,11 @@ export const cs: Translations = {
   },
   annual: {
     chartTitle: 'Příjmy a výdaje po měsících',
+    // R2: summary of the month picked in the chart
+    pickIncome: 'příjmy',
+    pickExpense: 'výdaje',
+    pickBalance: 'rozdíl',
+    pickHint: 'Výběr měsíce zrušíš druhým kliknutím nebo Esc',
     barAria: '{month}: příjmy {income}, výdaje {expense}',
     barAriaEmpty: '{month}: bez údajů',
     chartAria: 'Graf příjmů a výdajů za rok {year}',
@@ -1200,7 +1205,8 @@ export const cs: Translations = {
     category: 'Kategorie',
     amount: 'Částka',
     noCategory: 'Bez kategorie',
-    recapTitle: 'Rok {year} v číslech',
+    // R1 2026-12-09: one year card (totals + the year's facts)
+    yearTitle: 'Rok {year}',
     recapTopMonth: 'Nejdražší měsíc',
     recapGrew: 'Nejvíc vzrostla',
     recapGrewVs: '+{amount} oproti {year}',

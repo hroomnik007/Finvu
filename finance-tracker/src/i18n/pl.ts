@@ -1189,6 +1189,11 @@ export const pl: Translations = {
   },
   annual: {
     chartTitle: 'Przychody i wydatki według miesięcy',
+    // R2: summary of the month picked in the chart
+    pickIncome: 'przychody',
+    pickExpense: 'wydatki',
+    pickBalance: 'różnica',
+    pickHint: 'Wybór miesiąca anulujesz drugim kliknięciem lub Esc',
     barAria: '{month}: przychody {income}, wydatki {expense}',
     barAriaEmpty: '{month}: brak danych',
     chartAria: 'Wykres przychodów i wydatków za rok {year}',
@@ -1200,7 +1205,8 @@ export const pl: Translations = {
     category: 'Kategoria',
     amount: 'Kwota',
     noCategory: 'Bez kategorii',
-    recapTitle: 'Rok {year} w liczbach',
+    // R1 2026-12-09: one year card (totals + the year's facts)
+    yearTitle: 'Rok {year}',
     recapTopMonth: 'Najdroższy miesiąc',
     recapGrew: 'Najbardziej wzrosła',
     recapGrewVs: '+{amount} względem {year}',

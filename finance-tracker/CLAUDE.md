@@ -284,7 +284,7 @@ Zámok prihlasovania (`lib/loginLockout.ts`, `lib/lockoutStore.ts`, politika v `
 - Pozadie stránky a farby všeobecne: tokeny `--aurora-bg` / `--aurora-bg-image` a ostatné `--aurora-*` z `src/index.css` (dark aj light), nie hardcoded hex
 
 ### Dashboard — sekcie
-Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj pravdy je `src/pages/Dashboard.tsx`. Stručne: hero karta (`HeroCard`; tretie číslo je „Zmena v decembri“ = príjmy − výdavky mesiaca, D2 2026-12-09; posledný riadok odhadu sa volá „Koniec decembra (odhad)“, tvary mesiacov `t.dashboard.monthsIn` / `monthsEndOf`), karta denného rozpočtu, heatmapa výdavkov (`ExpenseHeatmap`) a donut graf (`CategoryDonutCard`), pravý panel (karty bez spoločného rámu, 320 px): nadchádzajúce platby → odhad konca mesiaca (`ForecastCard`: riadky výpočtu príjmy − fixné = ostáva na bežné míňanie − variabilné doteraz − variabilné do konca odhadom → výsledok, + zostatok účtu na konci) → rozpočet → sporenie ak `savings_enabled`. Mobil v rovnakom poradí pod hero. Farba „o X dní“ jedným pravidlom `utils/countdown.ts` (červená po termíne a dnes, oranžová zajtra, inak neutrálna). Mobil: jeden stĺpec; desktop (lg+): dva stĺpce.
+Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj pravdy je `src/pages/Dashboard.tsx`. Stručne: hero karta (`HeroCard`; tretie číslo je „Zmena v decembri“ = príjmy − výdavky mesiaca, D2 2026-12-09; posledný riadok odhadu sa volá „Koniec decembra (odhad)“, tvary mesiacov `t.dashboard.monthsIn` / `monthsEndOf`), karta denného rozpočtu, heatmapa výdavkov (`ExpenseHeatmap`) a donut graf (`CategoryDonutCard`), rozpočet na desktope pod heatmapou a grafom na celú šírku ľavého stĺpca (`BudgetAttentionCard wide`: limity vľavo, „Podľa plánu“ vpravo; D1 2026-12-09), pravý panel (karty bez spoločného rámu, 320 px): nadchádzajúce platby → odhad konca mesiaca (`ForecastCard`: riadky výpočtu príjmy − fixné = ostáva na bežné míňanie − variabilné doteraz − variabilné do konca odhadom → výsledok, + zostatok účtu na konci) → sporenie ak `savings_enabled`. Mobil: platby, odhad, rozpočet, sporenie pod hero. Farba „o X dní“ jedným pravidlom `utils/countdown.ts` (červená po termíne a dnes, oranžová zajtra, inak neutrálna). Mobil: jeden stĺpec; desktop (lg+): dva stĺpce.
 
 ### Responsive pravidlo
 - Desktop (lg+): sidebar + 2-stĺpcový grid
@@ -307,6 +307,10 @@ Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj prav
 - Mobil Variabilné: čipy kategórií majú celý riadok, „Označiť“ je v hlavičke prvého dňa; dlhé podržanie riadku (`useLongPress`) spustí označovanie s tým riadkom
 - Príjmy: karta „Rok“ (`IncomeYearCard`) pod zoznamom na mobile aj desktope (pravý panel zrušený, P1 2026-12-09); stĺpec prepne mesiac len v Príjmoch, budúce mesiace a mesiace pred začiatkom sledovania sa vybrať nedajú. Karta „Zdroje príjmov“ bola odstránená
 - Kategórie: súhrn navrchu počíta spoločné kategórie za celú rodinu (rovnako ako karty), vlastné len tebe
+
+### Ročný prehľad
+- Jedna karta „Rok 2026“ (R1, 2026-12-09): 4 čísla (Príjmy, Výdavky, Rozdiel, Úspora) a v decembri a januári pod čiarou zaujímavosti roka (`YearRecapTiles`, úspora sa neopakuje); vpravo hore rozsah mesiacov, ak nie je celý rok
+- Graf: stĺpce mesiacov sú tlačidlá (R2), klik vyberie mesiac (ostatné stlmené, súhrn nad grafom, zvýraznený riadok tabuľky), druhý klik alebo Esc výber zruší. Mesiac aplikácie sa nemení
 
 ### Ročný prehľad — export
 - „Exportovať ▾“ ponúka PDF report (A4: hlavička Rodina/meno · rok, 4 čísla, graf mesiacov, tabuľka mesiacov, kategórie s %) a CSV ako predtým. PDF robí `lib/annualPdf.ts` v prehliadači (jsPDF + Roboto načítané až pri exporte), rešpektuje Moje / Rodinné. Vložené písmo nemá znak „−“ (U+2212), v PDF sa píše „-“
