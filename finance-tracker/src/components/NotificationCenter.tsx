@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { CheckCircle2, AlertTriangle, Calendar, TrendingUp, Target, Trophy, type LucideIcon } from 'lucide-react'
+import { CheckCircle2, AlertTriangle, Calendar, ClipboardCheck, TrendingUp, Target, Trophy, type LucideIcon } from 'lucide-react'
 import type { Page } from '../App'
 import { getNotificationFeed, dismissNotification as dismissNotifApi, type NotificationFeedItem } from '../api/notifications'
 import { useFormatters } from '../hooks/useFormatters'
@@ -107,7 +107,7 @@ export function NotificationCenter({ onNavigate }: NotificationCenterProps) {
     return () => document.removeEventListener('mousedown', handleClick)
   }, [open])
 
-  const KIND_ICON: Record<NotificationView['kind'], LucideIcon> = { budget: AlertTriangle, fixedDue: Calendar, income: TrendingUp, savings: Target }
+  const KIND_ICON: Record<NotificationView['kind'], LucideIcon> = { budget: AlertTriangle, fixedDue: Calendar, income: TrendingUp, savings: Target, monthClose: ClipboardCheck }
   function feedItemToNotification(item: NotificationFeedItem): Notification {
     const v = notificationView(item, t, formatAmount, locale)
     return { id: item.id, icon: KIND_ICON[v.kind], title: v.title, desc: v.desc, time: v.time, read: v.read, color: v.color, amount: v.amount, target: v.target }

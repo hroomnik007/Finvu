@@ -22,6 +22,7 @@ const VariableExpensesPage = lazy(() => import('./pages/VariableExpenses').then(
 const FixedExpensesPage = lazy(() => import('./pages/FixedExpenses').then(m => ({ default: m.FixedExpensesPage })))
 const CategoriesPage = lazy(() => import('./pages/Categories').then(m => ({ default: m.CategoriesPage })))
 const AnnualPage = lazy(() => import('./pages/Annual').then(m => ({ default: m.AnnualPage })))
+const MonthClosePage = lazy(() => import('./pages/MonthClose').then(m => ({ default: m.MonthClosePage })))
 const SearchPage = lazy(() => import('./pages/Search').then(m => ({ default: m.SearchPage })))
 const SettingsPage = lazy(() => import('./pages/Settings').then(m => ({ default: m.SettingsPage })))
 const ProfileModal = lazy(() => import('./pages/Profile').then(m => ({ default: m.ProfileModal })))
@@ -93,6 +94,7 @@ export type Page =
   | 'savings'
   | 'search'
   | 'annual'
+  | 'month-close'
 
 // Pages without a visible <h1> of their own get a visually hidden one (App renders it)
 const SR_ONLY_TITLE: Partial<Record<Page, (t: Translations) => string>> = {
@@ -105,7 +107,7 @@ const SR_ONLY_TITLE: Partial<Record<Page, (t: Translations) => string>> = {
   household: t => t.nav.household,
 }
 
-const VALID_PAGES: Page[] = ['dashboard', 'income', 'variable-expenses', 'fixed-expenses', 'categories', 'settings', 'household', 'savings', 'search', 'annual']
+const VALID_PAGES: Page[] = ['dashboard', 'income', 'variable-expenses', 'fixed-expenses', 'categories', 'settings', 'household', 'savings', 'search', 'annual', 'month-close']
 
 const PAGE_OWN_ADD_FORM: Page[] = ['income', 'variable-expenses', 'fixed-expenses', 'categories']
 
@@ -581,6 +583,7 @@ function App() {
           {/* Search always offers the household's members as a filter (no Moje / Rodinné switch here) */}
           {page === 'search' && <SearchPage scope={householdEnabled ? 'family' : 'personal'} />}
           {page === 'annual' && <AnnualPage scope={dashView} />}
+          {page === 'month-close' && <MonthClosePage onNavigate={setPage} onMonthChange={handleMonthChange} />}
           {(page === 'settings' || page === 'household') && (
             <div style={{ flex: 1, overflowY: 'auto' }}>
               <div style={{ padding: `20px calc(20px + var(--page-inset, 0px))`, minHeight: '100%' }}>

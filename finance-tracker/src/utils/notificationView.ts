@@ -13,7 +13,7 @@ export interface NotificationView {
   time: string
   read: boolean
   color: string
-  kind: 'budget' | 'fixedDue' | 'income' | 'savings'
+  kind: 'budget' | 'fixedDue' | 'income' | 'savings' | 'monthClose'
   target?: Page
 }
 
@@ -70,6 +70,18 @@ export function notificationView(item: NotificationFeedItem, t: Translations, fo
         read: true,
         color: '#2DD4BF',
         target: 'savings',
+      }
+    }
+    case 'monthClose': {
+      const [y, m] = item.month.split('-').map(Number)
+      return {
+        kind: 'monthClose',
+        title: n.monthCloseTitle.replace('{month}', `${t.months[m - 1]} ${y}`),
+        desc: n.monthCloseDesc,
+        time: n.today,
+        read: false,
+        color: 'var(--aurora-violet)',
+        target: 'month-close',
       }
     }
   }

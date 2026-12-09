@@ -3,7 +3,8 @@ import { Response } from "express";
 import { eq, and, gte, lte, desc, asc } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../db";
-import { notificationsDismissed, transactions, categories, savingsGoals } from "../db/schema";
+import { notificationsDismissed, transactions, categories, savingsGoals, users } from "../db/schema";
+import { startMonthOf } from "../lib/trackingStart";
 import { AuthRequest } from "../middleware/authenticate";
 import { fixedDayOfMonth, isActiveInMonth, occursInMonth } from "../lib/recurring";
 
@@ -14,7 +15,12 @@ type FeedItem =
   | { id: string; kind: "budget"; categoryName: string; spent: number; limit: number }
   | { id: string; kind: "fixedDue"; label: string; dayOfMonth: number; daysUntil: number; amount: number }
   | { id: string; kind: "income"; description: string | null; amount: number; daysAgo: number }
-  | { id: string; kind: "savings"; name: string; icon: string | null; savedAmount: number; targetAmount: number };
+  | { id: string; kind: "savings"; name: string; icon: string | null; savedAmount: number; targetAmount: number }
+  | { id: string; kind: "monthClose"; month: string };
+
+// The month-close item shows in the first days of a month (until read), for the
+// month that just ended — only when that month was tracked.
+const MONTH_CLOSE_DAYS = 7;
 
 /**
  * Single endpoint replacing the five client-side fetches the notification
@@ -39,7 +45,7 @@ export async function getFeed(req: AuthRequest, res: Response): Promise<void> {
   const monthStart = `${y}-${String(m).padStart(2, "0")}-01`;
   const monthEnd = `${y}-${String(m).padStart(2, "0")}-${String(daysInMonth).padStart(2, "0")}`;
 
-  const [dismissedRows, cats, variableTxs, fixedTxs, latestIncome, goals] = await Promise.all([
+  const [dismissedRows, cats, variableTxs, fixedTxs, latestIncome, goals, userRows] = await Promise.all([
     db.select({ key: notificationsDismissed.notificationKey })
       .from(notificationsDismissed)
       .where(eq(notificationsDismissed.userId, userId)),
@@ -68,9 +74,21 @@ export async function getFeed(req: AuthRequest, res: Response): Promise<void> {
       .from(savingsGoals)
       .where(and(eq(savingsGoals.userId, userId), eq(savingsGoals.paused, false)))
       .orderBy(asc(savingsGoals.createdAt)),
+    db.select({ trackingStartDate: users.trackingStartDate, createdAt: users.createdAt })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1),
   ]);
 
   const items: FeedItem[] = [];
+
+  // Month close: last month's result, over-limit categories and uncategorized
+  // rows on one screen (frontend), offered in the first week of the month
+  if (d <= MONTH_CLOSE_DAYS) {
+    const prevYM = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+    const start = startMonthOf(userRows[0]?.trackingStartDate, userRows[0]?.createdAt);
+    if (start && prevYM >= start) items.push({ id: `monthClose-${prevYM}`, kind: "monthClose", month: prevYM });
+  }
 
   // Budget warnings (≥ 85 % of limit spent this month, same threshold as the
   // app's amber bars in utils/budgetLevel.ts)
