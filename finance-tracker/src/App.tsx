@@ -2,9 +2,9 @@ import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { AppNav } from './components/AppNav'
 import { BottomNav } from './components/BottomNav'
-import { useScrollCollapse } from './hooks/useScrollCollapse'
 import { Topbar } from './components/Topbar'
 import { GlobalFAB, type FabLaunch } from './components/GlobalFAB'
+import { requestPageAdd } from './utils/addFormEvents'
 import { ExpenseTabs } from './components/ExpenseTabs'
 import { EXPENSE_MENU_PAGES } from './utils/bottomNav'
 import { CsvImportModal } from './components/CsvImportModal'
@@ -106,6 +106,8 @@ const SR_ONLY_TITLE: Partial<Record<Page, (t: Translations) => string>> = {
 
 const VALID_PAGES: Page[] = ['dashboard', 'income', 'variable-expenses', 'fixed-expenses', 'categories', 'settings', 'household', 'savings', 'search', 'annual']
 
+const PAGE_OWN_ADD_FORM: Page[] = ['income', 'variable-expenses', 'fixed-expenses', 'categories']
+
 function getPageFromHash(): Page {
   const hash = window.location.hash.slice(1).split('?')[0] as Page
   return VALID_PAGES.includes(hash) ? hash : 'dashboard'
@@ -123,12 +125,6 @@ function App() {
   const { fixedExpenses: allFixedExpensesForNotif } = useFixedExpenses(now.getMonth() + 1, now.getFullYear())
   useFixedExpenseNotifications(allFixedExpensesForNotif, isAuthenticated)
   const [page, setPage] = useState<Page>(getPageFromHash)
-  // Mobile add buttons step aside while scrolling down and come back on a
-  // scroll up or once scrolling stops (see .fab-auto-hide)
-  const fabHidden = useScrollCollapse({ respectReducedMotion: false, resetKey: page })
-  useEffect(() => {
-    document.documentElement.classList.toggle('fab-hidden', fabHidden)
-  }, [fabHidden])
   type AuthPage = 'login' | 'register' | 'forgot-password' | 'reset-password' | 'verify-email' | 'privacy-policy'
 
   function getAuthPageFromHash(): AuthPage {
@@ -335,26 +331,30 @@ function App() {
     })
   }
 
-  const collapseSidebar = () => {
-    setSidebarCollapsed(true)
-    try { localStorage.setItem('sidebar_collapsed', 'true') } catch { /* ignore */ }
-  }
-
-  const expandSidebar = () => {
-    setSidebarCollapsed(false)
-    try { localStorage.setItem('sidebar_collapsed', 'false') } catch { /* ignore */ }
-  }
-
+  // Keyboard shortcuts (listed in the command palette): N new expense, P new
+  // income, [ sidebar. ← → switch the month (Topbar), / opens Hľadať (Topbar).
+  const shortcutRef = useRef({ page, toggleSidebar })
+  useEffect(() => { shortcutRef.current = { page, toggleSidebar } })
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement).tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
-      if (e.key === 'ArrowLeft') collapseSidebar()
-      if (e.key === 'ArrowRight') expandSidebar()
+      const el = e.target as HTMLElement | null
+      if (el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))) return
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return
+      // "[" is AltGr+F on a Slovak layout, so match the physical key too
+      if (e.key === '[' || (e.code === 'BracketLeft' && !e.ctrlKey && !e.metaKey && !e.altKey)) {
+        e.preventDefault(); shortcutRef.current.toggleSidebar(); return
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
+      const key = e.key.toLowerCase()
+      if (key !== 'n' && key !== 'p') return
+      e.preventDefault()
+      const { page: current } = shortcutRef.current
+      // On its own page the page's form opens (it carries the CSV import)
+      if ((key === 'n' && current === 'variable-expenses') || (key === 'p' && current === 'income')) requestPageAdd()
+      else setFabLaunch({ id: Date.now(), type: key === 'p' ? 'income' : 'variable' })
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
-   
   }, [])
 
   useEffect(() => {
@@ -605,7 +605,13 @@ function App() {
       <CsvImportModal open={!!sharedFile} initialFile={sharedFile} onClose={() => setSharedFile(null)} />
 
       {/* Mobile bottom nav */}
-      {!isDesktop && <BottomNav current={page} onChange={setPage} />}
+      {!isDesktop && <BottomNav current={page} onChange={setPage} onAdd={() => {
+        // Pages with their own add form open it (it carries the CSV import);
+        // elsewhere the shared form opens, a one-off expense by default
+        if (page === 'savings') setSavingsFabTrigger(v => v + 1)
+        else if (PAGE_OWN_ADD_FORM.includes(page)) requestPageAdd()
+        else setFabTrigger(v => v + 1)
+      }} />}
 
       {showBudgetTemplate && (
         <BudgetTemplateModal

@@ -177,6 +177,25 @@ export function CommandPalette({ open, onClose, onNavigate, onAdd, onToggleTheme
     })
   }
 
+  // Shortcut list under the commands (only without a query: it is a reference, not a result)
+  if (!q) {
+    rows.push(<div key="s-shortcuts">{sectionTitle(t.palette.shortcuts)}</div>)
+    const shortcuts: [string[], string][] = [
+      [['←', '→'], t.palette.scMonth],
+      [['N'], t.expenses.variable.add],
+      [['P'], t.income.add],
+      [['/'], t.nav.search],
+      [['['], t.palette.scSidebar],
+      [['Ctrl', 'K'], t.palette.scPalette],
+    ]
+    shortcuts.forEach(([keys, label]) => rows.push(
+      <div key={'sc-' + keys.join('')} style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '6px 16px' }}>
+        <span style={{ flex: 1, fontSize: 13, color: 'var(--text2)' }}>{label}</span>
+        <span style={{ display: 'inline-flex', gap: 4 }}>{keys.map(k => <KbdKey key={k} label={k} />)}</span>
+      </div>
+    ))
+  }
+
   return (
     <div
       onClick={onClose}

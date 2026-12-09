@@ -1,7 +1,8 @@
 import { useState, useMemo, useEffect, useCallback } from 'react'
+import { usePageAdd } from '../hooks/usePageAdd'
 import { EmptyStateAction } from '../components/EmptyStateAction'
 import {
-  Pencil, Trash2, Plus, Calendar, List as ListIcon, CheckCircle2, Tag, Repeat,
+  Pencil, Trash2, Calendar, List as ListIcon, CheckCircle2, Tag, Repeat,
 } from 'lucide-react'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
 import { useSaveFeedback } from '../hooks/useSaveFeedback'
@@ -223,6 +224,8 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
     setSuggestedStart(null)
     setSheetOpen(true)
   }
+  // The bottom nav's "+" opens this page's own form (it replaced the floating button)
+  usePageAdd(() => { if (!sheetOpen) openAdd() })
 
   function openFromSuggestion(s: SubscriptionSuggestion) {
     setEditing(null)
@@ -372,18 +375,6 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
 
       <CsvImportModal open={csvOpen} onClose={() => setCsvOpen(false)} filterType="expense" />
 
-      {/* FAB — mobile only */}
-      {!sheetOpen && (
-        <button
-          onClick={openAdd}
-          className="lg:hidden fab-auto-hide flex items-center justify-center"
-          aria-label={t.expenses.fixed.newTitle}
-          title={t.expenses.fixed.newTitle}
-          style={{ position: 'fixed', right: 'var(--fab-right)', bottom: 'var(--fab-bottom)', width: 56, height: 56, borderRadius: '50%', background: 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))', border: 'none', cursor: 'pointer', color: 'white', boxShadow: '0 10px 30px rgba(139,92,246,.5)', zIndex: 40 }}
-        >
-          <Plus size={26} />
-        </button>
-      )}
 
       {/* Content row */}
       <div style={{ flex: 1, display: 'flex', alignItems: 'flex-start', minHeight: 0, overflowY: 'auto', paddingLeft: 'var(--page-inset, 0px)', paddingRight: 'var(--page-inset, 0px)' }}>

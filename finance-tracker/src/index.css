@@ -808,9 +808,9 @@ html.compact .card { padding: var(--card-padding); }
   --nav-clearance: calc(var(--nav-gap) + var(--nav-h) + var(--safe-bottom));
   --fab-bottom: calc(var(--nav-clearance) + 12px);
   --fab-right: calc(16px + var(--safe-right));
-  /* bottom padding of a scrolling page: its last row ends above the FAB */
-  --page-pad-bottom: calc(var(--fab-bottom) + var(--fab-size) + 16px);
-  /* pages without a FAB only need to clear the tab bar */
+  /* bottom padding of a scrolling page: the add button now sits in the tab
+     bar, so every page only needs to clear the bar */
+  --page-pad-bottom: calc(var(--nav-clearance) + 24px);
   --page-pad-bottom-nofab: calc(var(--nav-clearance) + 24px);
 }
 @media (min-width: 1024px) {
@@ -909,14 +909,14 @@ html.compact .card { padding: var(--card-padding); }
 @media (hover: hover) { .hero-link:hover { color: var(--aurora-hi); background: var(--aurora-hover); } }
 
 /* Save / info / error toasts: content-width pills, centred. On phones they sit
-   above the add button so they never cover it; on desktop near the
+   just above the tab bar (the add button is part of it); on desktop near the
    bottom edge, centred in the content area next to the sidebar. */
 .toast-stack {
   position: fixed;
   z-index: 1100;
   left: 0;
   right: 0;
-  bottom: calc(var(--fab-bottom) + var(--fab-size) + 12px);
+  bottom: var(--fab-bottom);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -996,23 +996,6 @@ html.compact .card { padding: var(--card-padding); }
 /* Short phones (iPhone SE class): a flatter pad so the form still fits */
 @media (max-height: 700px) {
   .amount-keypad button { height: 36px; font-size: 18px; }
-}
-
-/* The add button steps aside while scrolling down and comes back on scroll up
-   or once scrolling stops (html.fab-hidden, set in App.tsx).
-   visibility drops it from the tab order once the slide-out has finished. */
-.fab-auto-hide {
-  transition: transform 0.2s ease, opacity 0.2s ease, visibility 0s linear 0s;
-}
-html.fab-hidden .fab-auto-hide {
-  transform: translateY(calc(100% + var(--fab-bottom)));
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: transform 0.2s ease, opacity 0.2s ease, visibility 0s linear 0.2s;
-}
-@media (prefers-reduced-motion: reduce) {
-  .fab-auto-hide, html.fab-hidden .fab-auto-hide { transition: none; }
 }
 
 /* === SETTINGS === */
@@ -1179,6 +1162,8 @@ html.fab-hidden .fab-auto-hide {
   .annual-table th, .annual-table td { padding-left: 3px !important; padding-right: 3px !important; font-size: 12px !important; letter-spacing: 0 !important; }
 }
 .annual-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+/* Twelve columns on a phone leave no room for each month's result under its bars */
+@media (max-width: 599px) { .annual-bar-balance { display: none; } }
 @media (min-width: 1024px) {
   .annual-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
   .annual-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
@@ -1241,8 +1226,13 @@ html.has-session .boot-user { display: flex; }
 /* Hľadať: filters and results stacked on phones; side by side from lg on */
 .search-layout { display: flex; flex-direction: column; gap: 14px; }
 .search-filters, .search-results { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+/* Phone: amount and date filters fold behind one row; desktop always shows them */
+.search-more { display: none; flex-direction: column; gap: 12px; }
+.search-more.open { display: flex; }
 @media (min-width: 1024px) {
   .search-layout { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 24px; align-items: start; }
   .search-filters { position: sticky; top: 0; }
   .search-results { padding-top: 38px; }
+  .search-more-toggle { display: none !important; }
+  .search-more { display: flex; }
 }

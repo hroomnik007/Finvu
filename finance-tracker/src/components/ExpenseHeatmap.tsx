@@ -9,7 +9,8 @@ import { GlassCard } from './GlassCard'
 import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
 import { todayISO } from '../utils/format'
 import { useSettingsContext } from '../context/SettingsContext'
-import { heatBg, heatInk, heatLevel, HEAT_LARGE_FROM } from '../utils/heatLevel'
+import { heatBg, heatInk, heatLevelIn, heatThresholds } from '../utils/heatLevel'
+import { useAuth } from '../context/AuthContext'
 
 interface ExpenseHeatmapProps {
   expenses: VariableExpense[]
@@ -19,9 +20,6 @@ interface ExpenseHeatmapProps {
   onNavigate?: (page: 'variable-expenses') => void
 }
 
-// Same small/stredné/veľké steps as the Fixné výdavky "Kalendár mesiaca"
-// widget (utils/heatLevel), applied to the day's variable-expense total.
-const severityColor = (amount: number): string => heatBg(heatLevel(amount))
 
 type TooltipState = {
   date: string
@@ -32,9 +30,10 @@ type TooltipState = {
 } | null
 
 export function ExpenseHeatmap({ expenses, month, year, categories = [], onNavigate }: ExpenseHeatmapProps) {
-  const { formatAmount, formatLongDate } = useFormatters()
+  const { formatAmount, formatAmountWhole, formatLongDate } = useFormatters()
   const { t, locale } = useTranslation()
   const { settings } = useSettingsContext()
+  const { user } = useAuth()
   const [tooltip, setTooltip] = useState<TooltipState>(null)
   const [lastClickedDay, setLastClickedDay] = useState<string | null>(null)
 
@@ -64,7 +63,15 @@ export function ExpenseHeatmap({ expenses, month, year, categories = [], onNavig
     dailyExpenses[exp.date].push(exp)
   }
 
+  // Steps from this month's own day totals (utils/heatLevel), so the colours
+  // tell an ordinary day from an expensive one whatever the household spends
+  const th = heatThresholds(Object.values(dailyTotals))
+  const severityColor = (amount: number): string => heatBg(heatLevelIn(amount, th))
+
   const todayStr = todayISO()
+  // A past day with no variable expense counts as a "no-spend day" only since
+  // tracking started (before that the app simply has no data)
+  const trackingStart = (user?.tracking_start_date ?? user?.createdAt ?? '').slice(0, 10)
   const isCurrentMonth = todayStr.startsWith(`${year}-${String(month).padStart(2, '0')}`)
   const todayDay = isCurrentMonth ? new Date().getDate() : 0
 
@@ -103,6 +110,8 @@ export function ExpenseHeatmap({ expenses, month, year, categories = [], onNavig
           const hasSpend = amount > 0
           const isToday = todayDay === day
           const isSelected = lastClickedDay === dateStr
+          const isFuture = dateStr > todayStr
+          const noSpendDay = !hasSpend && !isFuture && !isToday && (!trackingStart || dateStr >= trackingStart)
 
           return (
             <div
@@ -112,14 +121,15 @@ export function ExpenseHeatmap({ expenses, month, year, categories = [], onNavig
                 borderRadius: 8,
                 background: hasSpend ? severityColor(amount) : 'var(--aurora-glass)',
                 cursor: hasSpend ? 'pointer' : 'default',
-                border: isSelected ? '1.5px solid #F59E0B' : isToday ? '1.5px solid var(--aurora-violet)' : '1px solid var(--aurora-gline)',
+                border: isSelected ? '1.5px solid #F59E0B' : isToday ? '1.5px solid var(--aurora-violet)' : isFuture ? '1px dashed var(--aurora-gline)' : noSpendDay ? '1px solid color-mix(in srgb, var(--aurora-emerald) 45%, transparent)' : '1px solid var(--aurora-gline)',
+                opacity: isFuture ? 0.5 : 1,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 fontSize: 12,
                 fontWeight: 600,
                 fontFamily: "'Outfit', sans-serif",
-                color: hasSpend ? heatInk(heatLevel(amount)) : isToday ? 'var(--aurora-violet-text)' : 'var(--aurora-faint)',
+                color: hasSpend ? heatInk(heatLevelIn(amount, th)) : isToday ? 'var(--aurora-violet-text)' : noSpendDay ? 'var(--aurora-emerald)' : 'var(--aurora-faint)',
                 position: 'relative',
                 transition: 'transform 0.12s',
               }}
@@ -184,9 +194,10 @@ export function ExpenseHeatmap({ expenses, month, year, categories = [], onNavig
 
       {/* Legend */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', marginTop: 'auto', paddingTop: 14, flexWrap: 'wrap' }}>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 9, height: 9, borderRadius: 3, background: heatBg(1), display: 'inline-block' }} />{t.dashboard.heatmapSmall}</span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 9, height: 9, borderRadius: 3, background: heatBg(2), display: 'inline-block' }} />{t.dashboard.heatmapMedium}</span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 9, height: 9, borderRadius: 3, background: heatBg(3), display: 'inline-block' }} />{t.dashboard.heatmapLarge.replace('{amount}', formatAmount(HEAT_LARGE_FROM))}</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 9, height: 9, borderRadius: 3, background: heatBg(1), display: 'inline-block' }} />{t.dashboard.heatmapUpTo.replace('{amount}', formatAmountWhole(th.medium))}</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 9, height: 9, borderRadius: 3, background: heatBg(2), display: 'inline-block' }} />{t.dashboard.heatmapRange.replace('{from}', formatAmountWhole(th.medium)).replace('{to}', formatAmountWhole(th.large))}</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 9, height: 9, borderRadius: 3, background: heatBg(3), display: 'inline-block' }} />{t.dashboard.heatmapFrom.replace('{amount}', formatAmountWhole(th.large))}</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 9, height: 9, borderRadius: 3, background: 'transparent', border: '1.5px solid color-mix(in srgb, var(--aurora-emerald) 60%, transparent)', display: 'inline-block' }} />{t.dashboard.heatmapNoSpend}</span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 5, marginLeft: 'auto' }}><span style={{ width: 9, height: 9, borderRadius: 3, background: 'transparent', border: '1.5px solid var(--aurora-violet)', display: 'inline-block' }} />{t.dashboard.heatmapToday}</span>
       </div>
 

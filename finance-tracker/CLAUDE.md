@@ -277,11 +277,11 @@ Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj prav
 
 ### Responsive pravidlo
 - Desktop (lg+): sidebar + 2-stĺpcový grid
-- Mobile: bottom pill nav, single column, FAB pre pridávanie. Záložka „Výdavky“ ide rovno na variabilné výdavky; medzi Variabilné / Fixné / Kategórie sa prepína pásom `ExpenseTabs` nad stránkou (len mobil). Toasty (`.toast-stack`) sú na mobile nad FAB, nikdy cez neho
+- Mobile: bottom pill nav so stredovým „+“ (pridávanie; plávajúci FAB bol odstránený 2026-12), single column. Záložka „Výdavky“ ide rovno na variabilné výdavky; medzi Variabilné / Fixné / Kategórie sa prepína pásom `ExpenseTabs` nad stránkou (len mobil). „+“ na stránkach s vlastným formulárom (Príjmy, Variabilné, Fixné, Kategórie) otvorí ten formulár cez `requestPageAdd()` / `usePageAdd`, inde zdieľaný formulár v `GlobalFAB` s prepínačom typu. Toasty (`.toast-stack`) sú na mobile nad spodnou navigáciou
 
 ### Topbar
 - Desktop: 2 sekcie — ľavá (greeting 22px bold + dátum) | pravá (toggle + monthNav + themeBtn + avatar)
-- Mobile: 2 riadky — Row1: logo + greeting + avatar | Row2: monthNav + toggle (len na relevantných stránkach)
+- Mobile: Row1: logo | monthNav (v strede) | notifikácie | avatar; Row2 len s prepínačom Ja/Rodina (Prehľad, Ročný)
 - Theme toggle: ☀️/🌙 button v Topbar (desktop aj mobile) — mení `data-theme` na `<html>` + localStorage
 
 ### Login/Register stránky
@@ -305,11 +305,12 @@ Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj prav
 - Default dashboard view: `family` keď `householdEnabled === true` a nie je uložená preferencia
 
 ## Known patterns & conventions
+- **Klávesové skratky** (zoznam aj v palete Ctrl K): ← → mesiac (Topbar, len kde je prepínač mesiaca), N nový výdavok, P nový príjem, [ bočný panel (App.tsx), / Hľadať (Topbar). Mimo textových polí a otvorených dialógov
 - **BottomSheet swipe-to-close**: drag handle + header area are touch targets. Swipe down >80px closes with 250ms slide-out animation. `translateY` state + `isDragging` ref control the gesture. `touchAction: 'none'` on panel prevents scroll conflict.
 - **BottomSheet `onImportCsv` prop**: optional prop — when provided, shows a 36×36px `FileUp` icon button in the header (right of title, left of close). Only pass when NOT in edit mode. On click: close sheet first, open CSV modal after 150ms timeout.
 - **Import CSV button — desktop**: outlined style — `height: 40px`, `padding: 0 20px`, `borderRadius: 12px`, `border: 1.5px solid var(--violet)`, `background: transparent`, hover `rgba(124,58,237,0.08)`. Same height as primary Pridať button.
-- **Import CSV button — mobile**: removed from header row entirely. Accessible via BottomSheet header icon when user taps FAB.
-- **Header row — mobile**: Income, VariableExpenses, FixedExpenses pages use `className="hidden lg:flex"` on the header row — completely hidden on mobile. FAB handles add action, BottomSheet header handles Import CSV.
+- **Import CSV button — mobile**: removed from header row entirely. Accessible via BottomSheet header icon when user taps the bottom-nav „+“.
+- **Header row — mobile**: Income, VariableExpenses, FixedExpenses pages use `className="hidden lg:flex"` on the header row — completely hidden on mobile. The bottom-nav „+“ handles add, BottomSheet header handles Import CSV.
 - **dashView default**: initializes from `localStorage || 'family'`. Force-reset to `'personal'` only fires after `!isLoading && user && !householdEnabled` — never before user data is loaded. Complementary effect sets `'family'` when household becomes enabled and no saved preference exists.
 - **Pie chart interaction**: outer `pieChartCard` div has `onClick={() => { setClickedIndex(null); setLegendHoverIndex(null) }}`. Pie wrapper stops propagation. Three states: `activeIndex` (pie hover), `legendHoverIndex` (legend hover), `clickedIndex` (locked click). Effective display index = `clickedIndex ?? legendHoverIndex ?? activeIndex`. Legend items highlight on hover AND click. Segment expands for all three states via `activeShape={renderPieShape}`.
 - **Settings useEffect**: NEVER call `html.setAttribute('data-theme', ...)` in Settings mount useEffect. Theme is managed by App.tsx IIFE on load and Topbar/Login `toggleTheme`. Settings only applies accent color and compact mode on mount.

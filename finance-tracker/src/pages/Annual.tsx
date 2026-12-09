@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, Download } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, Tag } from 'lucide-react'
 import { GlassCard } from '../components/GlassCard'
 import { QueryError, Skeleton } from '../components/QueryState'
 import { getMonthlySeries } from '../api/transactions'
 import { annualCsv, annualRows, monthsUpTo, savingsRatePct, yearCategories, yearTotals } from '../utils/annual'
 import { useFormatters } from '../hooks/useFormatters'
 import { useTranslation } from '../i18n'
+import { useCategories } from '../hooks/useCategories'
+import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
 
 const th: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 700, color: 'var(--aurora-faint)', padding: '6px 6px', textAlign: 'right' }
 const td: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', padding: '7px 6px', textAlign: 'right', whiteSpace: 'nowrap' }
@@ -31,6 +33,12 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
   const currentYear = nowDate.getFullYear()
   const currentMonthKey = `${currentYear}-${String(nowDate.getMonth() + 1).padStart(2, '0')}`
   const [year, setYear] = useState(currentYear)
+  const { categories: userCategories } = useCategories()
+  // Icon and colour of a yearly category row, matched by name like the series itself
+  const categoryLook = (name: string, color: string | null) => {
+    const cat = userCategories.find(c => c.type !== 'income' && c.name.trim().toLowerCase() === name.trim().toLowerCase())
+    return { Icon: CATEGORY_ICON_MAP[cat?.icon ?? ''] ?? Tag, color: color ?? cat?.color ?? 'var(--accent-color, var(--aurora-violet))' }
+  }
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['monthlySeries', `${year}-01`, `${year}-12`, scope, 'categories'],
@@ -42,11 +50,14 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
   const maxCat = Math.max(1, ...categories.map(c => c.total))
   const balance = totals.income - totals.expense
   const rate = savingsRatePct(totals.income, totals.expense)
-  // Months before the first one with data (before tracking began) are left out
-  // of the chart and the table instead of drawing empty Jan–Mar
+  // The chart always spans January–December so it reads as a year: months
+  // before tracking began are a dashed line, months still to come are empty.
+  // The table starts at the first month with data (empty rows were noise).
   const allRows = annualRows(year, months)
   const firstWithData = allRows.findIndex(r => !r.empty)
   const rows = firstWithData > 0 ? allRows.slice(firstWithData) : allRows
+  const isFutureMonth = (key: string) => key > currentMonthKey
+  const beforeTracking = (index: number) => firstWithData === -1 || index < firstWithData
   const compactSigned = (v: number) => `${v >= 0 ? '+' : '\u2212'}${new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 0 }).format(Math.abs(v))}`
   const shortMonth = (i: number) => {
     const m = new Intl.DateTimeFormat(locale, { month: 'short' }).format(new Date(year, i, 15)).replace(/\.$/, '')
@@ -72,6 +83,17 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
       <div style={{ maxWidth: 1200, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
           <h1 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 20, fontWeight: 700, color: 'var(--aurora-hi)', margin: 0 }}>{t.annual.title}</h1>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          {/* Export sits next to the year it exports (it was alone under the page) */}
+          <button
+            type="button"
+            onClick={exportCsv}
+            disabled={months.length === 0}
+            title={t.annual.export}
+            style={{ opacity: months.length === 0 ? 0.45 : 1, display: 'inline-flex', alignItems: 'center', gap: 6, height: 34, padding: '0 12px', borderRadius: 20, border: '1px solid var(--aurora-gline)', background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', fontWeight: 600, fontSize: 12, cursor: months.length === 0 ? 'default' : 'pointer', fontFamily: "'Manrope', sans-serif", whiteSpace: 'nowrap' }}
+          >
+            <Download size={14} /> {t.annual.export}
+          </button>
           <div style={{ display: 'flex', alignItems: 'center', gap: 2, background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 20, padding: 3, flexShrink: 0 }}>
             <button type="button" className="hit-44" aria-label={t.common.prevYear} title={t.common.prevYear} onClick={() => setYear(y => y - 1)}
               style={yearBtn('var(--aurora-lo)', true)}
@@ -84,6 +106,7 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
               onMouseEnter={e => { if (year < currentYear) e.currentTarget.style.background = 'var(--aurora-hover)' }}
               onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}
             ><ChevronRight size={14} /></button>
+          </div>
           </div>
         </div>
 
@@ -123,20 +146,28 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
             <GlassCard radius={18} style={{ padding: '14px 14px 12px', display: 'flex', flexDirection: 'column', gap: 12 }}>
               <p id="annual-chart-title" style={sectionTitle}>{t.annual.chartTitle}</p>
               <div role="group" aria-labelledby="annual-chart-title" aria-description={t.annual.chartAria.replace('{year}', String(year))} style={{ display: 'flex', alignItems: 'stretch', gap: 2, flex: 1, minHeight: 190 }}>
-                {rows.map(r => {
+                {allRows.map(r => {
                   const name = t.months[r.index]
+                  const future = isFutureMonth(r.month)
+                  const untracked = r.empty && !future && beforeTracking(r.index)
                   const label = r.empty
                     ? t.annual.barAriaEmpty.replace('{month}', name)
                     : t.annual.barAria.replace('{month}', name).replace('{income}', formatAmount(r.income)).replace('{expense}', formatAmount(r.expense))
                   return (
                     <div key={r.month} role="img" aria-label={label} title={label} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
                       <div aria-hidden="true" style={{ flex: 1, width: '100%', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 2, borderBottom: '1px solid var(--aurora-gline)' }}>
-                        <div style={{ width: '38%', maxWidth: 14, height: `max(2px, ${r.incomePct}%)`, borderRadius: '3px 3px 0 0', background: 'var(--aurora-emerald)', opacity: r.income > 0 ? 1 : 0.35 }} />
-                        <div style={{ width: '38%', maxWidth: 14, height: `max(2px, ${r.expensePct}%)`, borderRadius: '3px 3px 0 0', background: 'var(--aurora-expense-bar)', opacity: r.expense > 0 ? 1 : 0.35 }} />
+                        {untracked ? (
+                          <div style={{ width: '70%', maxWidth: 28, borderBottom: '2px dashed var(--aurora-gline)', marginBottom: 3 }} />
+                        ) : !future && (
+                          <>
+                            <div style={{ width: '38%', maxWidth: 14, height: `max(2px, ${r.incomePct}%)`, borderRadius: '3px 3px 0 0', background: 'var(--aurora-emerald)', opacity: r.income > 0 ? 1 : 0.35 }} />
+                            <div style={{ width: '38%', maxWidth: 14, height: `max(2px, ${r.expensePct}%)`, borderRadius: '3px 3px 0 0', background: 'var(--aurora-expense-bar)', opacity: r.expense > 0 ? 1 : 0.35 }} />
+                          </>
+                        )}
                       </div>
                       <span aria-hidden="true" style={{ fontFamily: "'Manrope', sans-serif", fontSize: 11, color: r.empty ? 'var(--aurora-faint)' : 'var(--aurora-lo)', opacity: r.empty ? 0.6 : 1, whiteSpace: 'nowrap', overflow: 'hidden', maxWidth: '100%' }}>{shortMonth(r.index)}</span>
                       {/* The month's result under its bars (it was only in the table) */}
-                      <span aria-hidden="true" style={{ fontFamily: "'Outfit', sans-serif", fontSize: 10.5, fontWeight: 700, color: r.empty ? 'transparent' : r.balance >= 0 ? 'var(--aurora-emerald)' : 'var(--aurora-rose)', whiteSpace: 'nowrap', overflow: 'hidden', maxWidth: '100%' }}>{r.empty ? '·' : compactSigned(r.balance)}</span>
+                      <span aria-hidden="true" className="annual-bar-balance" style={{ fontFamily: "'Outfit', sans-serif", fontSize: 10.5, fontWeight: 700, color: r.empty ? 'transparent' : r.balance >= 0 ? 'var(--aurora-emerald)' : 'var(--aurora-rose)', whiteSpace: 'nowrap', overflow: 'hidden', maxWidth: '100%' }}>{r.empty ? '·' : compactSigned(r.balance)}</span>
                     </div>
                   )
                 })}
@@ -184,34 +215,34 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
           {categories.length > 0 && (
             <GlassCard radius={18} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }}>{t.annual.categories}</p>
-              {categories.map(c => (
-                <div key={c.name}>
+              {categories.map(c => {
+                const look = c.name ? categoryLook(c.name, c.color) : { Icon: Tag, color: 'var(--aurora-amber)' }
+                return (
+                <div key={c.name} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div style={{ width: 28, height: 28, borderRadius: 9, background: `color-mix(in srgb, ${look.color} 16%, transparent)`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <look.Icon size={14} color={look.color} strokeWidth={1.8} />
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontFamily: "'Manrope', sans-serif", fontSize: 13, color: c.name ? 'var(--aurora-hi)' : 'var(--aurora-amber)' }}>
                     <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name || t.annual.noCategory}</span>
                     <span style={{ whiteSpace: 'nowrap', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
                       {formatAmount(c.total)} <span style={{ fontWeight: 500, color: 'var(--aurora-faint)', display: 'inline-block', minWidth: 40, textAlign: 'right' }}>{formatPercent(totals.expense > 0 ? (c.total / totals.expense) * 100 : 0)}</span>
                     </span>
                   </div>
-                  {/* One colour for every bar: the length is the information; 16 colours were noise */}
+                  {/* Each category in its own colour with its icon, like the donut on Prehľad */}
                   <div style={{ height: 6, borderRadius: 4, background: 'var(--aurora-glass)', marginTop: 4 }}>
-                    <div style={{ height: 6, borderRadius: 4, width: `${(c.total / maxCat) * 100}%`, background: c.name ? 'var(--accent-color, var(--aurora-violet))' : 'var(--aurora-amber)' }} />
+                    <div style={{ height: 6, borderRadius: 4, width: `${(c.total / maxCat) * 100}%`, background: look.color }} />
+                  </div>
                   </div>
                 </div>
-              ))}
+                )
+              })}
             </GlassCard>
           )}
 
           </>
         )}
 
-        <button
-          type="button"
-          onClick={exportCsv}
-          disabled={months.length === 0}
-          style={{ opacity: months.length === 0 ? 0.45 : 1, alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 16px', borderRadius: 12, border: '1.5px solid var(--aurora-violet)', background: 'transparent', color: 'var(--aurora-violet-text)', fontWeight: 700, fontSize: 13, cursor: 'pointer', fontFamily: "'Outfit', sans-serif" }}
-        >
-          <Download size={15} /> {t.annual.export}
-        </button>
       </div>
     </div>
   )

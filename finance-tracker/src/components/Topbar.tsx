@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import type { CSSProperties } from 'react'
 import type { Page } from '../App'
 import { ChevronLeft, ChevronRight, Sun, Moon, Search } from 'lucide-react'
@@ -70,6 +70,26 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
     if (month === 12) onMonthChange(1, year + 1)
     else onMonthChange(month + 1, year)
   }
+
+  // ← → step through months wherever the month switcher is shown (outside text
+  // fields and dialogs); a ref keeps the listener on the latest month
+  const stepRef = useRef({ prevMonth, nextMonth, showMonth })
+  useEffect(() => { stepRef.current = { prevMonth, nextMonth, showMonth } })
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
+      const el = e.target as HTMLElement | null
+      if (el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))) return
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return
+      if (!stepRef.current.showMonth) return
+      e.preventDefault()
+      if (e.key === 'ArrowLeft') stepRef.current.prevMonth()
+      else stepRef.current.nextMonth()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   const divider = (
     <div style={{ width: 1, height: 24, background: 'var(--aurora-gline)', flexShrink: 0 }} />

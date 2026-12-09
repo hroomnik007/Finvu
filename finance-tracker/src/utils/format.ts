@@ -23,6 +23,15 @@ export function formatMoney(amount: number, locale: string = DEFAULT_LOCALE, cur
   return moneyFormatter(locale, currency).format(normalizeAmount(amount))
 }
 
+/** Whole units, no cents ("23 €"): legends and rounded thresholds. */
+export function formatMoneyWhole(amount: number, locale: string = DEFAULT_LOCALE, currency: string = DEFAULT_CURRENCY): string {
+  try {
+    return new Intl.NumberFormat(locale, { style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(Math.round(amount))
+  } catch {
+    return new Intl.NumberFormat(DEFAULT_LOCALE, { style: 'currency', currency: DEFAULT_CURRENCY, minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(Math.round(amount))
+  }
+}
+
 /**
  * Splits a formatted amount into the large "main" part (sign, currency prefix,
  * integer digits) and the small "rest" (decimal separator, cents, currency suffix),

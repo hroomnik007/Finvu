@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Repeat, Tag, ArrowUp } from 'lucide-react'
+import { Repeat, Tag, ArrowUp, ChevronDown } from 'lucide-react'
 import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
 import { GlassCard } from '../components/GlassCard'
 import { getTransactions } from '../api/transactions'
@@ -61,8 +61,10 @@ function parseAmount(raw: string): number | undefined {
 export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
   const { t, locale } = useTranslation()
   const { user } = useAuth()
-  const { formatAmount } = useFormatters()
+  const { formatAmount, formatDate } = useFormatters()
   const [text, setText] = useState('')
+  // Phone: amount and date filters fold into one row (they took half the screen)
+  const [moreOpen, setMoreOpen] = useState(false)
   const [debounced, setDebounced] = useState('')
   const [type, setType] = useState<TypeFilter>('all')
   const [minAmount, setMinAmount] = useState('')
@@ -87,6 +89,14 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
   const min = parseAmount(minAmount)
   const max = parseAmount(maxAmount)
   const hasFilter = !!(debounced || type !== 'all' || min !== undefined || max !== undefined || from || to || member !== 'all')
+
+  // What the folded row says while amount / date filters are set: "od 20 €, 01.11.2026–30.11.2026"
+  const range = (a: string | undefined, b: string | undefined) =>
+    a && b ? `${a}–${b}` : a ? t.search.rangeFrom.replace('{x}', a) : b ? t.search.rangeTo.replace('{x}', b) : ''
+  const moreSummary = [
+    range(min !== undefined ? formatAmount(min) : undefined, max !== undefined ? formatAmount(max) : undefined),
+    range(from ? formatDate(from) : undefined, to ? formatDate(to) : undefined),
+  ].filter(Boolean).join(', ')
 
   // A changed search starts again from the first page
   const filterKey = JSON.stringify([debounced, type, min, max, from, to, scope, member])
@@ -139,6 +149,19 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
               <button key={v} type="button" onClick={() => setType(v)} style={chipStyle(type === v)}>{label}</button>
             ))}
           </div>
+          <button
+            type="button"
+            className="search-more-toggle"
+            aria-expanded={moreOpen}
+            aria-controls="search-more"
+            onClick={() => setMoreOpen(o => !o)}
+            style={{ ...fieldStyle, display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', textAlign: 'left' }}
+          >
+            <span style={{ fontWeight: 600, color: 'var(--aurora-hi)', flexShrink: 0 }}>{t.search.moreFilters}</span>
+            <span style={{ flex: 1, minWidth: 0, color: 'var(--aurora-lo)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'right' }}>{moreSummary}</span>
+            <ChevronDown size={16} color="var(--aurora-faint)" style={{ flexShrink: 0, transform: moreOpen ? 'rotate(180deg)' : undefined, transition: 'transform 0.15s' }} aria-hidden />
+          </button>
+          <div id="search-more" className={`search-more${moreOpen ? ' open' : ''}`}>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <label style={labelStyle}>{t.search.min}
               <AmountInput value={minAmount} onValueChange={setMinAmount} style={fieldStyle} />
@@ -154,6 +177,7 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
             <label style={labelStyle}>{t.search.to}
               <DateField value={to} onChange={setTo} />
             </label>
+          </div>
           </div>
           {memberOptions.length > 0 && (
             <div role="group" aria-label={t.search.member} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

@@ -12,3 +12,17 @@ export function subscribeAddForm(fn: (type: AddFormType) => void): () => void {
   window.addEventListener(EVENT, handler)
   return () => window.removeEventListener(EVENT, handler)
 }
+
+// The "+" in the phone's bottom nav. Pages with their own add form (Príjmy,
+// Variabilné, Fixné, Kategórie) open it, so its CSV-import button stays reachable;
+// App sends the event only while such a page is shown.
+const PAGE_ADD_EVENT = 'finvu:page-add'
+
+export function requestPageAdd(): void {
+  window.dispatchEvent(new Event(PAGE_ADD_EVENT))
+}
+
+export function subscribePageAdd(fn: () => void): () => void {
+  window.addEventListener(PAGE_ADD_EVENT, fn)
+  return () => window.removeEventListener(PAGE_ADD_EVENT, fn)
+}

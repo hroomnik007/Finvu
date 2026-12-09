@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useCallback } from 'react'
+import { usePageAdd } from '../hooks/usePageAdd'
 import { useModalA11y } from '../hooks/useModalA11y'
-import { Plus, Trash2, Tag, GripVertical, Users } from 'lucide-react'
+import { Trash2, Tag, GripVertical, Users } from 'lucide-react'
 import { EmptyStateAction } from '../components/EmptyStateAction'
 import {
   DndContext,
@@ -281,6 +282,72 @@ function SortableMobileCard({ cat, status, familyStatus, split, formatAmount, t,
   )
 }
 
+/** Phone list view: one ~56 px row per category, so a long list fits on a screen or two. */
+function SortableMobileRow({ cat, status, familyStatus, split, formatAmount, t, onEdit, onDelete, isSwipeOpen, onSwipeOpen, severity, selected }: CardProps) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: cat.id! })
+  const family = cat.shared && familyStatus && split && split.length > 0 ? familyStatus : undefined
+  const st = family ?? status
+  const spent = st?.spent ?? 0
+  const hasLimit = cat.budgetLimit != null && !!st && st.limit > 0
+  const level = hasLimit ? budgetLevel(st!.spent, st!.limit, limitIsFixedOnly(cat)) : 'ok'
+  const scale = hasLimit ? Math.max(st!.spent, st!.limit) : 1
+  const value = cat.type === 'income'
+    ? t.expenses.categories.typeIncome
+    : hasLimit
+      ? `${formatAmount(spent)} / ${formatAmount(st!.limit)}`
+      : spent > 0 ? formatAmount(spent) : t.expenses.categories.noLimit
+  return (
+    <div
+      ref={setNodeRef}
+      data-cat-id={cat.id}
+      {...attributes}
+      style={{
+        transform: CSS.Transform.toString(transform), transition,
+        opacity: isDragging ? 0.85 : 1,
+        outline: selected ? '2px solid var(--aurora-violet)' : 'none', outlineOffset: -2,
+        position: 'relative', zIndex: isDragging ? 2 : undefined,
+      }}
+    >
+      <SwipeableRow radius={0} onDelete={() => onDelete(cat.id!)} isOpen={isDragging ? false : isSwipeOpen} onOpen={onSwipeOpen}>
+        <div
+          onClick={() => onEdit(cat)}
+          style={{
+            display: 'flex', alignItems: 'center', gap: 10, padding: '9px 10px 9px 12px',
+            background: severity ? `color-mix(in srgb, var(--aurora-${severity === 'red' ? 'rose' : 'amber'}) 10%, transparent)` : 'transparent',
+            userSelect: 'none', WebkitUserSelect: 'none' as React.CSSProperties['WebkitUserSelect'],
+          }}
+        >
+          <div style={{ width: 32, height: 32, borderRadius: 10, background: cat.color + '25', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            {(() => { const Icon = CATEGORY_ICON_MAP[cat.icon ?? ''] ?? Tag; return <Icon size={15} color={cat.color} strokeWidth={1.8} /> })()}
+          </div>
+          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5 }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+              <span style={{ flex: 1, minWidth: 0, fontFamily: "'Manrope', sans-serif", fontSize: 13.5, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {cat.name}{cat.shared && <Users size={11} color="var(--aurora-faint)" aria-label={t.expenses.categories.sharedBadge} style={{ marginLeft: 5, verticalAlign: '-1px' }} />}
+              </span>
+              <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 12.5, fontWeight: 600, color: level === 'over' ? BUDGET_LEVEL_COLOR.over : 'var(--aurora-lo)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{value}</span>
+            </div>
+            {cat.type !== 'income' && (
+              <div style={{ height: 4, borderRadius: 3, background: 'var(--aurora-gline)', overflow: 'hidden' }}>
+                {hasLimit && <div style={{ height: '100%', width: `${Math.min(100, (spent / scale) * 100)}%`, background: BUDGET_LEVEL_COLOR[level], borderRadius: 3 }} />}
+              </div>
+            )}
+          </div>
+          <div
+            {...listeners}
+            onClick={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}
+            aria-label={t.common.reorder}
+            style={{ width: 28, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, cursor: 'grab', touchAction: 'none' }}
+          >
+            <GripVertical size={14} color="var(--aurora-faint)" />
+          </div>
+        </div>
+      </SwipeableRow>
+    </div>
+  )
+}
+
 export function CategoriesPage({ showToast, scope = 'personal' }: { showToast: (msg: string) => void; scope?: 'personal' | 'family' }) {
   const { categories, isLoading: listLoading, isError: listError, refetch: listRetry, addCategory, updateCategory, deleteCategory, reload } = useCategories()
   const listFailed = listError && categories.length === 0
@@ -390,6 +457,14 @@ export function CategoriesPage({ showToast, scope = 'personal' }: { showToast: (
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [openSwipeId, setOpenSwipeId] = useState<string | null>(null)
   const [view, setView] = useState<'grid' | 'list'>('grid')
+  // Phone: compact rows by default, cards on request (remembered on this device)
+  const [mobileView, setMobileView] = useState<'grid' | 'list'>(() => {
+    try { return localStorage.getItem('finvu_categories_mobile_view') === 'grid' ? 'grid' : 'list' } catch { return 'list' }
+  })
+  const pickMobileView = (v: 'grid' | 'list') => {
+    setMobileView(v)
+    try { localStorage.setItem('finvu_categories_mobile_view', v) } catch { /* private mode */ }
+  }
   const [autoLimitWarning, setAutoLimitWarning] = useState(false)
   const { panelRef: autoLimitModalRef, titleId: autoLimitModalTitleId, dialogProps: autoLimitModalProps } = useModalA11y({ open: autoLimitWarning, onClose: () => setAutoLimitWarning(false), role: 'alertdialog' })
 
@@ -527,6 +602,8 @@ export function CategoriesPage({ showToast, scope = 'personal' }: { showToast: (
     setEditing(null); setName(''); setColor(PRESET_COLORS[6]); setIcon('🛒'); setBudgetLimit(''); setCatType('expense'); setAutoLimit(false); setLimitReserve(''); setSharedFlag(false)
     setSheetOpen(true)
   }
+  // The bottom nav's "+" opens this page's own form (it replaced the floating button)
+  usePageAdd(() => { if (!sheetOpen && deleteId === null && !selectMode) openAdd() })
 
   function openEdit(cat: Category) {
     setEditing(cat); setName(cat.name); setColor(cat.color); setIcon(cat.icon)
@@ -631,6 +708,28 @@ export function CategoriesPage({ showToast, scope = 'personal' }: { showToast: (
   const heroBarColor = heroLevel === 'ok' ? 'var(--aurora-violet)' : BUDGET_LEVEL_COLOR[heroLevel]
   const animatedHeroSpent = useCountUp(heroTotalSpent, 800)
 
+  // Mriežka / Zoznam switch (desktop: grid or rows; phone: cards or compact rows)
+  const viewToggle = (current: 'grid' | 'list', set: (v: 'grid' | 'list') => void) => (
+                <div style={{display:'inline-flex',background:'var(--aurora-glass)',border:'1px solid var(--aurora-gline)',borderRadius:14,padding:3,gap:2}}>
+                  {(['grid','list'] as const).map(v => (
+                    <button key={v} onClick={() => set(v)} aria-pressed={current === v} style={{
+                      display:'inline-flex',alignItems:'center',gap:6,padding:'7px 14px',
+                      borderRadius:10,fontSize:12.5,fontWeight:600,border:'none',cursor:'pointer',
+                      fontFamily: "'Manrope', sans-serif",
+                      transition:'all 0.15s',background:current===v?'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))':'transparent',
+                      color:current===v?'#fff':'var(--aurora-lo)',
+                    }}>
+                      {v === 'grid' ? (
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                      ) : (
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                      )}
+                      {v === 'grid' ? t.expenses.categories.viewGrid : t.expenses.categories.viewList}
+                    </button>
+                  ))}
+                </div>
+  )
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflowY: 'auto' }}>
 
@@ -694,33 +793,15 @@ export function CategoriesPage({ showToast, scope = 'personal' }: { showToast: (
             </GlassCard>
           ) : (
             <>
-              {/* Select toggle — mobile */}
-              {!selectMode && (
-                <div className="flex justify-end lg:hidden" style={{ marginTop: 8 }}>
-                  <button onClick={() => setSelectMode(true)} style={selectBtnStyle(false)}>{t.expenses.categories.selectMode}</button>
-                </div>
-              )}
+              {/* View toggle + select — phone */}
+              <div className="flex lg:hidden" style={{ alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 8 }}>
+                {viewToggle(mobileView, pickMobileView)}
+                {!selectMode && <button onClick={() => setSelectMode(true)} style={selectBtnStyle(false)}>{t.expenses.categories.selectMode}</button>}
+              </div>
 
-              {/* View toggle — desktop only */}
+              {/* View toggle + select — desktop */}
               <div className="hidden lg:flex" style={{alignItems:'center',gap:10, marginTop: 8}}>
-                <div style={{display:'inline-flex',background:'var(--aurora-glass)',border:'1px solid var(--aurora-gline)',borderRadius:14,padding:3,gap:2}}>
-                  {(['grid','list'] as const).map(v => (
-                    <button key={v} onClick={() => setView(v)} style={{
-                      display:'inline-flex',alignItems:'center',gap:6,padding:'7px 14px',
-                      borderRadius:10,fontSize:12.5,fontWeight:600,border:'none',cursor:'pointer',
-                      fontFamily: "'Manrope', sans-serif",
-                      transition:'all 0.15s',background:view===v?'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))':'transparent',
-                      color:view===v?'#fff':'var(--aurora-lo)',
-                    }}>
-                      {v === 'grid' ? (
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-                      ) : (
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-                      )}
-                      {v === 'grid' ? t.expenses.categories.viewGrid : t.expenses.categories.viewList}
-                    </button>
-                  ))}
-                </div>
+                {viewToggle(view, setView)}
                 {!selectMode && (
                   <>
                       <button onClick={() => setSelectMode(true)} style={selectBtnStyle(false)}>{t.expenses.categories.selectMode}</button>
@@ -773,14 +854,15 @@ export function CategoriesPage({ showToast, scope = 'personal' }: { showToast: (
                     items={groupedCategories.map(c => c.id!)}
                     strategy={verticalListSortingStrategy}
                   >
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingBottom: 'var(--page-pad-bottom)' }}>
+                    <div className={mobileView === 'list' ? 'dense-card' : undefined} style={mobileView === 'list' ? { marginBottom: 'var(--page-pad-bottom)' } : { display: 'flex', flexDirection: 'column', gap: 8, paddingBottom: 'var(--page-pad-bottom)' }}>
                       {groupedCategories.map(cat => {
                         const status = cardStatuses.find(b => b.categoryId === cat.id)
                         const familyStatus = familyStatuses.find(b => b.categoryId === cat.id)
                         const severity = cat.id === urgentCategoryId ? urgentSeverity : null
-                        const card = <SortableMobileCard key={cat.id} cat={cat} status={status} familyStatus={familyStatus} split={cat.shared ? familySplit(cat) : undefined} formatAmount={formatAmount} t={t} onEdit={cardClick} onDelete={(id) => setDeleteId(id)} selected={selectedIds.has(cat.id!)} isSwipeOpen={openSwipeId === cat.id} onSwipeOpen={() => setOpenSwipeId(cat.id!)} severity={severity} />
+                        const Item = mobileView === 'list' ? SortableMobileRow : SortableMobileCard
+                        const card = <Item key={cat.id} cat={cat} status={status} familyStatus={familyStatus} split={cat.shared ? familySplit(cat) : undefined} formatAmount={formatAmount} t={t} onEdit={cardClick} onDelete={(id) => setDeleteId(id)} selected={selectedIds.has(cat.id!)} isSwipeOpen={openSwipeId === cat.id} onSwipeOpen={() => setOpenSwipeId(cat.id!)} severity={severity} />
                         return cat.id === firstIncomeId
-                          ? [<p key="income-group" style={groupHeading}>{t.expenses.categories.incomeGroup}</p>, card]
+                          ? [<p key="income-group" style={mobileView === 'list' ? { ...groupHeading, margin: 0, padding: '12px 12px 6px' } : groupHeading}>{t.expenses.categories.incomeGroup}</p>, card]
                           : card
                       })}
                     </div>
@@ -795,18 +877,6 @@ export function CategoriesPage({ showToast, scope = 'personal' }: { showToast: (
 
       </div>
 
-      {/* FAB — mobile only */}
-      {!sheetOpen && deleteId === null && !selectMode && (
-        <button
-          onClick={openAdd}
-          className="lg:hidden fab-auto-hide flex items-center justify-center"
-          aria-label={t.expenses.categories.newTitle}
-          title={t.expenses.categories.newTitle}
-          style={{ position: 'fixed', right: 'var(--fab-right)', bottom: 'var(--fab-bottom)', width: 56, height: 56, borderRadius: '50%', background: 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))', border: 'none', cursor: 'pointer', color: 'white', boxShadow: '0 10px 30px rgba(139,92,246,.5)', zIndex: 40 }}
-        >
-          <Plus size={26} />
-        </button>
-      )}
 
       {/* Bulk action bar */}
       {selectMode && (

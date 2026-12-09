@@ -1,6 +1,6 @@
 import { useSettingsContext } from '../context/SettingsContext'
 import { useTranslation } from '../i18n'
-import { formatMoney, formatMoneyParts, formatNumber, formatPercent, formatDateLocale, withDisplayMinus } from '../utils/format'
+import { formatMoney, formatMoneyWhole, formatMoneyParts, formatNumber, formatPercent, formatDateLocale, withDisplayMinus } from '../utils/format'
 
 // One place for UI formatting: amounts use the active language's number
 // conventions (Intl) and the user's currency; dates use the active language.
@@ -11,6 +11,8 @@ export function useFormatters() {
 
   // Display only: negatives use the typographic minus (U+2212).
   const formatAmount = (amount: number): string => withDisplayMinus(formatMoney(amount, locale, currency))
+
+  const formatAmountWhole = (amount: number): string => withDisplayMinus(formatMoneyWhole(amount, locale, currency))
 
   const formatAmountParts = (amount: number) => {
     const p = formatMoneyParts(amount, locale, currency)
@@ -43,5 +45,5 @@ export function useFormatters() {
   const formatLongDate = (value: string | Date, options?: Intl.DateTimeFormatOptions): string =>
     formatDateLocale(value, locale, options)
 
-  return { formatAmount, formatAmountParts, formatNumber: formatNum, formatPercent: formatPct, formatDate, formatLongDate, locale, currency }
+  return { formatAmount, formatAmountWhole, formatAmountParts, formatNumber: formatNum, formatPercent: formatPct, formatDate, formatLongDate, locale, currency }
 }

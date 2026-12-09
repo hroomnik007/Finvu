@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Home, TrendingUp, Settings, Search, PiggyBank, MoreHorizontal, CalendarRange } from 'lucide-react'
+import { Home, TrendingUp, Settings, Search, PiggyBank, MoreHorizontal, CalendarRange, Plus } from 'lucide-react'
 import type { Page } from '../App'
 import { useTranslation } from '../i18n'
 import { useAuth } from '../context/AuthContext'
@@ -9,6 +9,8 @@ import { activeBottomTab, bottomTabs, moreMenuPages, type BottomTabId } from '..
 interface BottomNavProps {
   current: Page
   onChange: (page: Page) => void
+  /** The "+" in the middle of the bar: adds a record (replaced the floating button). */
+  onAdd: () => void
 }
 
 const HouseIcon = ({ size }: { size: number }) => (
@@ -24,7 +26,7 @@ const CardIcon = () => (
   </svg>
 )
 
-export function BottomNav({ current, onChange }: BottomNavProps) {
+export function BottomNav({ current, onChange, onAdd }: BottomNavProps) {
   const { t } = useTranslation()
   const { user } = useAuth()
   const householdEnabled = user?.household_enabled ?? false
@@ -151,11 +153,31 @@ export function BottomNav({ current, onChange }: BottomNavProps) {
             transition: 'width 0.35s cubic-bezier(0.4,0,0.2,1), max-width 0.35s cubic-bezier(0.4,0,0.2,1), padding 0.35s cubic-bezier(0.4,0,0.2,1), gap 0.3s ease',
           }}
         >
-          {tabs.map(id => {
+          {tabs.map((id, i) => {
             const d = tabDef[id]
+            // "+" sits in the middle of the bar, always in the same place
+            const plus = i === Math.floor(tabs.length / 2) && (
+              <button
+                key="add"
+                type="button"
+                onClick={() => { setOpenMenu(null); onAdd() }}
+                aria-label={t.fab.title}
+                title={t.fab.title}
+                style={{
+                  flex: '0 0 auto', width: collapsed ? 40 : 48, height: collapsed ? 40 : 48, margin: collapsed ? '0 4px' : '0 2px',
+                  borderRadius: '50%', border: 'none', cursor: 'pointer', color: '#fff',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  background: 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))',
+                  boxShadow: '0 6px 18px color-mix(in srgb, var(--aurora-violet) 45%, transparent)',
+                  transition: 'width 0.3s cubic-bezier(0.4,0,0.2,1), height 0.3s cubic-bezier(0.4,0,0.2,1)',
+                }}
+              >
+                <Plus size={collapsed ? 20 : 24} strokeWidth={2.4} aria-hidden />
+              </button>
+            )
             // An open menu takes the highlight; otherwise the current page's tab.
             const isActive = openMenu ? openMenu === id : active === id
-            return (
+            return [plus, (
               <NavTab
                 key={id}
                 active={isActive}
@@ -167,7 +189,7 @@ export function BottomNav({ current, onChange }: BottomNavProps) {
                 menuId={d.menu ? `bottom-nav-menu-${d.menu}` : undefined}
                 expanded={d.menu ? openMenu === d.menu : undefined}
               />
-            )
+            )]
           })}
         </nav>
       </div>

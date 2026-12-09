@@ -1,5 +1,8 @@
 import { useState } from 'react'
-import { Repeat, Edit2, Trash2, Calendar, Plus, PiggyBank, ArrowUp } from 'lucide-react'
+import { usePageAdd } from '../hooks/usePageAdd'
+import { IncomeSidePanel } from '../components/IncomeSidePanel'
+import { useCategories } from '../hooks/useCategories'
+import { Repeat, Edit2, Trash2, Calendar, PiggyBank, ArrowUp } from 'lucide-react'
 import { EmptyStateAction } from '../components/EmptyStateAction'
 
 import { useSaveFeedback } from '../hooks/useSaveFeedback'
@@ -108,6 +111,7 @@ function FormBody({ form, setForm, t, adding }: FormBodyProps) {
 export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps) {
   const { incomes, isLoading: listLoading, isError: listError, refetch: listRetry, addIncome, updateIncome, deleteIncome, changeIncomePrice, endIncome } = useIncomes(month, year, scope)
   const { isMine, ownerOf } = useRowOwner(scope)
+  const { categories } = useCategories()
   const listFailed = listError && incomes.length === 0
   const { formatAmount, formatAmountParts } = useFormatters()
   const { t, locale } = useTranslation()
@@ -136,6 +140,8 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
   const yearlyIncome = yearTotals(monthsUpTo(yearSeries?.months ?? [], todayISO().substring(0, 7))).income
 
   const openAdd = () => { setEditing(null); setIsCorrection(false); setEndOpen(false); setForm(makeEmpty(month, year)); setSheetOpen(true) }
+  // The bottom nav's "+" opens this page's own form (it replaced the floating button)
+  usePageAdd(() => { if (!sheetOpen) openAdd() })
   const openEdit = (income: Income) => {
     if (!isMine(income.created_by)) return
     if (!rowActions(income, offline, isMine(income.created_by)).canEdit) { if (offline) notify(t.offline.editOffline); return }
@@ -338,20 +344,13 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
           )}
         </div>
 
+        {/* Right panel — desktop only, like Variabilné / Fixné: where the month's income came from and the year by month */}
+        <div className="hidden lg:block" style={{ width: 280, flexShrink: 0, margin: '20px 20px 20px 0', overflowY: 'auto' }}>
+          <IncomeSidePanel months={yearSeries?.months ?? []} month={month} year={year} categories={categories} />
+        </div>
+
       </div>
 
-      {/* FAB — mobile only */}
-      {!sheetOpen && (
-        <button
-          onClick={openAdd}
-          className="lg:hidden fab-auto-hide flex items-center justify-center"
-          aria-label={t.income.addTitle}
-          title={t.income.addTitle}
-          style={{ position: 'fixed', right: 'var(--fab-right)', bottom: 'var(--fab-bottom)', width: 56, height: 56, borderRadius: '50%', background: 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))', border: 'none', cursor: 'pointer', color: 'white', boxShadow: '0 10px 30px rgba(139,92,246,.5)', zIndex: 40 }}
-        >
-          <Plus size={26} />
-        </button>
-      )}
 
       <CsvImportModal open={csvOpen} onClose={() => setCsvOpen(false)} filterType="income" />
 

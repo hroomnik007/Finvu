@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { subscribeAddForm } from '../utils/addFormEvents'
-import type { LucideIcon } from 'lucide-react'
 import { Plus, X, ArrowUp, ArrowDown, Tag, Repeat, PiggyBank } from 'lucide-react'
 import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
 import { SAVINGS_ICON_MAP } from '../utils/savingsIcons'
@@ -20,7 +19,6 @@ import { ValidFromHint } from './ValidFromHint'
 import { todayISO } from '../utils/format'
 import { useCategoriesByUsage } from '../hooks/useCategoryUsage'
 import { useCategorySuggestion } from '../hooks/useCategorySuggestion'
-import { useModalA11y } from '../hooks/useModalA11y'
 import { SuggestedCategoryHint } from './SuggestedCategoryHint'
 import AmountInput from './AmountInput'
 import { AmountEntry } from './AmountEntry'
@@ -29,9 +27,6 @@ import { parseAmountInput } from '../utils/amountInput'
 import { BudgetPreview } from './BudgetPreview'
 
 type ModalType = 'income' | 'variable' | 'fixed' | 'category' | 'savings' | null
-
-const FAB_VISIBLE_PAGES = ['income', 'variable-expenses', 'fixed-expenses', 'categories']
-const ALL_ACTIVE_PAGES = [...FAB_VISIBLE_PAGES, 'dashboard']
 
 const PAGE_MODAL_MAP: Record<string, ModalType> = {
   'income': 'income',
@@ -94,25 +89,19 @@ interface GlobalFABProps {
 
 export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, launch }: GlobalFABProps) {
   const [activeModal, setActiveModal] = useState<ModalType>(null)
-  const [showTypeSelector, setShowTypeSelector] = useState(false)
-  const { panelRef: typeSelectorRef, titleId: typeSelectorTitleId, dialogProps: typeSelectorProps } = useModalA11y({ open: showTypeSelector, onClose: () => setShowTypeSelector(false) })
-  const [isMobile] = useState(() => window.innerWidth < 1024)
-
-  // openTrigger is an incrementing counter prop — react to it during render
+  // openTrigger is an incrementing counter prop (desktop "Pridať", the phone
+  // bottom nav's "+"): open that page's form, or straight away the most common
+  // one, a one-off expense. The type switch at the top of the form covers the
+  // rest (this used to be a 4-tile launcher first).
   const [prevTrigger, setPrevTrigger] = useState(openTrigger)
+  const [pendingOpen, setPendingOpen] = useState<ModalType>(null)
   if (openTrigger !== prevTrigger) {
     setPrevTrigger(openTrigger)
-    if (openTrigger) {
-      if (currentPage === 'dashboard') {
-        setShowTypeSelector(true)
-      } else {
-        setActiveModal(PAGE_MODAL_MAP[currentPage] ?? 'variable')
-      }
-    }
+    if (openTrigger) setPendingOpen(PAGE_MODAL_MAP[currentPage] ?? 'variable')
   }
 
   // Checklist / empty-state buttons ask for a specific form.
-  useEffect(() => subscribeAddForm(type => { setShowTypeSelector(false); setActiveModal(type) }), [])
+  useEffect(() => subscribeAddForm(type => { setActiveModal(type) }), [])
 
   // ── Data hooks ────────────────────────────────────────────────────────────
   const { addIncome, deleteIncome } = useIncomes(month, year)
@@ -175,22 +164,41 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
   const [savDeadline, setSavDeadline] = useState('')
 
   // ── Open / close helpers ──────────────────────────────────────────────────
-  function openModal(type: ModalType, prefill?: { amount?: string; note?: string }) {
-    setTimeout(() => {
+  function resetForm(type: ModalType, prefill?: { amount?: string; note?: string }) {
       if (type === 'income') {
         setIncAmt(prefill?.amount ?? ''); setIncLabel(prefill?.note ?? ''); setIncDate(defaultEntryDate(month, year)); setIncRecurring(false)
       } else if (type === 'variable') {
         setVarAmt(prefill?.amount ?? ''); setVarCatId(''); setVarNote(prefill?.note ?? ''); setVarDate(defaultEntryDate(month, year))
         setVarNewCatMode(false); setVarNewCatName('')
       } else if (type === 'fixed') {
-        setFixLabel(''); setFixAmt(''); setFixDay('1'); setFixCatId(''); setFixPeriod(1); setFixAnchor(new Date().getMonth() + 1)
+        setFixLabel(''); setFixAmt(prefill?.amount ?? ''); setFixDay('1'); setFixCatId(''); setFixPeriod(1); setFixAnchor(new Date().getMonth() + 1)
       } else if (type === 'category') {
         setCatName(''); setCatColor(PRESET_COLORS[6]); setCatIcon('🛒'); setCatBudgetLimit('')
       } else if (type === 'savings') {
-        setSavName(''); setSavTarget(''); setSavIcon('🎯'); setSavDeadline('')
+        setSavName(''); setSavTarget(prefill?.amount ?? ''); setSavIcon('🎯'); setSavDeadline('')
       }
-      setActiveModal(type)
-    }, 50)
+  }
+
+  function openModal(type: ModalType, prefill?: { amount?: string; note?: string }) {
+    setTimeout(() => { resetForm(type, prefill); setActiveModal(type) }, 50)
+  }
+
+  // A trigger from the top bar / bottom nav opens a fresh form
+  useEffect(() => {
+    if (!pendingOpen) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot request from the trigger counter
+    setPendingOpen(null)
+    openModal(pendingOpen)
+  // openModal is recreated every render; only a new request should open the form.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingOpen])
+
+  // Switching the type keeps the amount already typed
+  function switchType(to: ModalType) {
+    if (to === activeModal) return
+    const amount = activeModal === 'income' ? incAmt : activeModal === 'variable' ? varAmt : activeModal === 'fixed' ? fixAmt : activeModal === 'savings' ? savTarget : ''
+    resetForm(to, { amount })
+    setActiveModal(to)
   }
 
   function closeModal() { setActiveModal(null) }
@@ -304,98 +312,39 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
   const liveSpent = liveBudget ? liveBudget.spent + liveVarAmt : 0
   const liveLimit = liveBudget?.limit
 
-  // ── Only render on allowed pages ──────────────────────────────────────────
-  if (!ALL_ACTIVE_PAGES.includes(currentPage)) return null
-
-  const handleFABClick = () => {
-    if (currentPage === 'dashboard') {
-      setShowTypeSelector(true)
-      return
-    }
-    const modalType = PAGE_MODAL_MAP[currentPage]
-    if (modalType) openModal(modalType)
-  }
-
-  const LAUNCH_TILES: { type: ModalType; label: string; icon: LucideIcon; color: string; bg: string }[] = [
-    { type: 'income', label: t.fab.incomeLabel, icon: ArrowUp, color: '#34D399', bg: 'rgba(52,211,153,.16)' },
-    { type: 'variable', label: t.fab.expenseLabel, icon: ArrowDown, color: '#FB7185', bg: 'rgba(251,113,133,.16)' },
-    { type: 'fixed', label: t.fab.fixedLabel, icon: Repeat, color: '#FBBF24', bg: 'rgba(251,191,36,.16)' },
-    { type: 'category', label: t.fab.categoryLabel, icon: Tag, color: 'var(--aurora-violet)', bg: 'color-mix(in srgb, var(--aurora-violet) 16%, transparent)' },
-    ...(savingsEnabled ? [{ type: 'savings' as ModalType, label: t.fab.savingsLabel, icon: PiggyBank, color: 'var(--aurora-violet)', bg: 'color-mix(in srgb, var(--aurora-violet) 16%, transparent)' }] : []),
+  const typeOptions: { type: ModalType; label: string }[] = [
+    { type: 'variable', label: t.fab.expenseLabel },
+    { type: 'income', label: t.fab.incomeLabel },
+    { type: 'fixed', label: t.fab.fixedShort },
+    ...(savingsEnabled ? [{ type: 'savings' as ModalType, label: t.fab.savingsLabel }] : []),
   ]
+  const typeSwitch = (
+    <div role="radiogroup" aria-label={t.fab.typeSwitch} style={{ display: 'flex', gap: 2, padding: 3, borderRadius: 12, background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)' }}>
+      {typeOptions.map(o => {
+        const on = activeModal === o.type
+        return (
+          <button
+            key={o.type}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => switchType(o.type)}
+            style={{
+              flex: 1, minWidth: 0, padding: '7px 6px', borderRadius: 9, border: 'none', cursor: 'pointer',
+              fontFamily: "'Manrope', sans-serif", fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+              background: on ? 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))' : 'transparent',
+              color: on ? '#fff' : 'var(--aurora-lo)',
+            }}
+          >
+            {o.label}
+          </button>
+        )
+      })}
+    </div>
+  )
 
   return (
     <>
-      {/* ── Floating Action Button — mobile only, dashboard only ────────── */}
-      {isMobile && currentPage === 'dashboard' && (
-        <button
-          onClick={handleFABClick}
-          aria-label={t.fab.title}
-          className="fab-pos fab-auto-hide w-14 h-14 rounded-full flex items-center justify-center text-white shadow-xl cursor-pointer"
-          style={{
-            zIndex: 40,
-            background: 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))',
-            boxShadow: '0 10px 30px rgba(139,92,246,.5)',
-          }}
-        >
-          <Plus size={26} />
-        </button>
-      )}
-
-      {/* ── TYPE SELECTOR launcher (dashboard) — compact centered modal, 2x2 grid ── */}
-      {showTypeSelector && (
-        <div
-          className="fade-in"
-          style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(4,3,8,0.6)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}
-          onClick={e => { if (e.target === e.currentTarget) setShowTypeSelector(false) }}
-        >
-          <div
-            ref={typeSelectorRef} {...typeSelectorProps}
-            className="modal-in"
-            style={{ outline: 'none', width: '100%', maxWidth: 380, background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', borderRadius: 26, padding: 20, boxShadow: '0 30px 70px rgba(0,0,0,0.6)' }}
-            onClick={e => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', marginBottom: 16 }}>
-              <h2 id={typeSelectorTitleId} tabIndex={-1} style={{ outline: 'none', margin: 0, flex: 1, fontFamily: "'Outfit', sans-serif", fontSize: 15, fontWeight: 700, color: 'var(--aurora-hi)' }}>{t.fab.title}</h2>
-              <button
-                type="button" onClick={() => setShowTypeSelector(false)} aria-label={t.common.close}
-                style={{ width: 28, height: 28, borderRadius: '50%', background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--aurora-lo)', cursor: 'pointer', flexShrink: 0 }}
-              >
-                <X size={14} />
-              </button>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              {LAUNCH_TILES.map((tile, i) => {
-                const Icon = tile.icon
-                const isLastOdd = i === LAUNCH_TILES.length - 1 && LAUNCH_TILES.length % 2 === 1
-                return (
-                  <button
-                    key={tile.type}
-                    type="button"
-                    onClick={() => { setShowTypeSelector(false); openModal(tile.type) }}
-                    style={{
-                      position: 'relative', overflow: 'hidden',
-                      display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 10,
-                      background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)',
-                      borderRadius: 18, padding: '18px 14px', cursor: 'pointer', textAlign: 'left',
-                      gridColumn: isLastOdd ? '1 / -1' : undefined,
-                      width: isLastOdd ? 'calc(50% - 6px)' : undefined,
-                      justifySelf: isLastOdd ? 'center' : undefined,
-                    }}
-                  >
-                    <div style={{ position: 'absolute', top: -22, right: -22, width: 70, height: 70, borderRadius: '50%', background: tile.color, filter: 'blur(24px)', opacity: 0.45, pointerEvents: 'none' }} />
-                    <div style={{ position: 'relative', width: 38, height: 38, borderRadius: 12, background: tile.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <Icon size={18} color={tile.color} strokeWidth={2.2} />
-                    </div>
-                    <span style={{ position: 'relative', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-hi)' }}>{tile.label}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* ── ADD INCOME modal ─────────────────────────────────────────────── */}
       <CompactModal
         open={activeModal === 'income'} onClose={closeModal}
@@ -407,6 +356,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
         submitHint={!incAmt ? t.common.needAmount : t.common.needName}
         autoFocusAmount
       >
+        {typeSwitch}
         <AmountField value={incAmt} onChange={setIncAmt} accent="#34D399" />
         <input
           type="text" placeholder={t.income.descriptionPlaceholder}
@@ -443,6 +393,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
         submitHint={!varAmt ? t.common.needAmount : varNewCatMode ? t.common.needName : t.common.needCategory}
         autoFocusAmount
       >
+        {typeSwitch}
         <AmountField value={varAmt} onChange={setVarAmt} accent="#FB7185" />
 
         {liveLimit != null && liveLimit > 0 && (
@@ -496,6 +447,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
         submitHint={!fixAmt ? t.common.needAmount : t.common.needName}
         autoFocusAmount
       >
+        {typeSwitch}
         <AmountField value={fixAmt} onChange={setFixAmt} accent="#FBBF24" />
         <input
           type="text" placeholder={t.expenses.fixed.namePlaceholder}
@@ -642,6 +594,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
         submitDisabled={!savName.trim() || !savTarget}
         autoFocusAmount
       >
+        {typeSwitch}
         <input
           type="text" placeholder={t.savings.namePlaceholder}
           value={savName}

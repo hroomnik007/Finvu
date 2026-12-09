@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback } from 'react'
+import { usePageAdd } from '../hooks/usePageAdd'
 import { EmptyStateAction } from '../components/EmptyStateAction'
 import { Edit2, Trash2, Plus, Receipt, X, ArrowDown, Tag } from 'lucide-react'
 
@@ -185,6 +186,8 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
     setNewCatName('')
     setSheetOpen(true)
   }
+  // The bottom nav's "+" opens this page's own form (it replaced the floating button)
+  usePageAdd(() => { if (!sheetOpen && !selectMode) openAdd() })
 
   const openEdit = (e: VariableExpense) => {
     if (!rowActions(e, offline, isMine(e.created_by)).canEdit) { if (offline) notify(t.offline.editOffline); return }
@@ -463,18 +466,6 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
 
       </div>
 
-      {/* FAB — mobile only */}
-      {!sheetOpen && !selectMode && (
-        <button
-          onClick={openAdd}
-          className="lg:hidden fab-auto-hide flex items-center justify-center"
-          aria-label={t.expenses.variable.addTitle}
-          title={t.expenses.variable.addTitle}
-          style={{ position: 'fixed', right: 'var(--fab-right)', bottom: 'var(--fab-bottom)', width: 56, height: 56, borderRadius: '50%', background: 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))', border: 'none', cursor: 'pointer', color: 'white', boxShadow: '0 10px 30px rgba(139,92,246,.5)', zIndex: 40 }}
-        >
-          <Plus size={26} />
-        </button>
-      )}
 
       <CompactModal
         open={sheetOpen}

@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect } from 'react'
 import { ConfirmDialog } from '../components/ConfirmDialog'
-import { Plus, PiggyBank, Target } from 'lucide-react'
+import { PiggyBank, Target } from 'lucide-react'
 import { useSaveFeedback } from '../hooks/useSaveFeedback'
 import { CompactModal } from '../components/CompactModal'
 import { SavingsDetailModal } from '../components/SavingsDetailModal'
@@ -448,22 +448,6 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
       </div>
       </div>
 
-      {/* FAB — mobile only */}
-      {view !== 'edit' && (
-        <button
-          onClick={openAdd}
-          aria-label={t.savings.addTitle}
-          className="lg:hidden fab-pos fab-auto-hide w-14 h-14 rounded-full flex items-center justify-center text-white cursor-pointer"
-          style={{
-            zIndex: 40,
-            background: 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))',
-            border: 'none',
-            boxShadow: '0 10px 30px rgba(139,92,246,.5)',
-          }}
-        >
-          <Plus size={26} />
-        </button>
-      )}
 
       <ConfirmDialog
         open={goalToDelete !== null}
