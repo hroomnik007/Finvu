@@ -1,17 +1,12 @@
-import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
 import { Tag } from 'lucide-react'
 import { GlassCard } from '../components/GlassCard'
 import { QueryError, Skeleton } from '../components/QueryState'
-import { getMonthlySeries } from '../api/transactions'
-import { useCategories } from '../hooks/useCategories'
-import { useVariableExpenses } from '../hooks/useVariableExpenses'
-import { useFixedExpenses } from '../hooks/useFixedExpenses'
-import { useBudgetStatus } from '../hooks/useBudgetStatus'
+import { closedMonth, markMonthCloseSeen, useMonthClose } from '../hooks/useMonthClose'
 import { useFormatters } from '../hooks/useFormatters'
 import { useSaveFeedback } from '../hooks/useSaveFeedback'
 import { useTranslation } from '../i18n'
-import { budgetLevel, limitIsFixedOnly, BUDGET_LEVEL_COLOR } from '../utils/budgetLevel'
+import { BUDGET_LEVEL_COLOR } from '../utils/budgetLevel'
 import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
 import type { Page } from '../App'
 
@@ -19,17 +14,11 @@ const cardTitle: React.CSSProperties = { fontFamily: "'Outfit', sans-serif", fon
 const tileLabel: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 700, color: 'var(--aurora-faint)', marginBottom: 4 }
 const tileValue: React.CSSProperties = { fontFamily: "'Outfit', sans-serif", fontSize: 'clamp(14px, 4.2vw, 19px)', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }
 
-/** The month to close: the one before today (the notification shows in the first week). */
-function closedMonth(): { month: number; year: number } {
-  const now = new Date()
-  const d = new Date(now.getFullYear(), now.getMonth() - 1, 1)
-  return { year: d.getFullYear(), month: d.getMonth() + 1 }
-}
-
 /**
- * Mesačná uzávierka: opened from the notification in the first week of a month.
- * The month's result, categories that ended over their limit, and the month's
- * expenses without a category, each with a picker to file it.
+ * Mesačná uzávierka: opened from the notification or the Prehľad strip in the
+ * first week of a month. Full width (U10): on the left the month's result and
+ * the categories that ended over their limit, on the right the expenses
+ * without a category (each with a picker) and the month before for comparison.
  */
 export function MonthClosePage({ onNavigate, onMonthChange }: {
   onNavigate: (page: Page) => void
@@ -38,25 +27,10 @@ export function MonthClosePage({ onNavigate, onMonthChange }: {
   const { t } = useTranslation()
   const { formatAmount, formatDate } = useFormatters()
   const feedback = useSaveFeedback()
-  const [{ month, year }] = useState(closedMonth)
-  const ym = `${year}-${String(month).padStart(2, '0')}`
-
-  const { data: series, isLoading, isError, refetch } = useQuery({
-    queryKey: ['monthlySeries', ym, ym, 'personal'],
-    queryFn: () => getMonthlySeries(ym, ym, 'personal'),
-  })
-  const { categories } = useCategories()
-  const { variableExpenses, updateVariableExpense } = useVariableExpenses(month, year)
-  const { fixedExpenses } = useFixedExpenses(month, year)
-  const statuses = useBudgetStatus({ categories, variableExpenses, fixedExpenses, month, year })
-
-  const income = series?.months[0]?.income ?? 0
-  const expense = series?.months[0]?.expense ?? 0
-  const result = income - expense
-  const over = statuses
-    .filter(s => s.limit > 0 && budgetLevel(s.spent, s.limit, limitIsFixedOnly(categories.find(c => c.id === s.categoryId))) === 'over')
-    .sort((a, b) => (b.spent - b.limit) - (a.spent - a.limit))
-  const uncategorized = variableExpenses.filter(e => !e.categoryId).sort((a, b) => a.date.localeCompare(b.date))
+  const [{ month, year }] = useState(() => closedMonth())
+  const { isLoading, isError, refetch, income, expense, result, prev, over, uncategorized, categories, updateVariableExpense } = useMonthClose(month, year)
+  // Opened: the Prehľad strip for this month is done
+  useEffect(() => { markMonthCloseSeen(month, year) }, [month, year])
   const expenseCategories = categories.filter(c => c.type !== 'income')
   const monthTitle = `${t.months[month - 1]} ${year}`
 
@@ -69,7 +43,7 @@ export function MonthClosePage({ onNavigate, onMonthChange }: {
 
   return (
     <div style={{ flex: 1, overflowY: 'auto', padding: `20px calc(20px + var(--page-inset, 0px)) var(--page-pad-bottom-nofab)` }}>
-      <div style={{ maxWidth: 720, display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
           <h1 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 20, fontWeight: 700, color: 'var(--aurora-hi)', margin: 0 }}>
             {t.notifications.monthCloseTitle.replace('{month}', monthTitle)}
@@ -80,6 +54,8 @@ export function MonthClosePage({ onNavigate, onMonthChange }: {
           </button>
         </div>
 
+        <div className="month-close-grid">
+        <div className="month-close-col">
         {isError ? <QueryError onRetry={refetch} /> : (
           <GlassCard radius={18} style={{ padding: '14px 16px', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 }}>
             {([
@@ -124,6 +100,8 @@ export function MonthClosePage({ onNavigate, onMonthChange }: {
           )}
         </GlassCard>
 
+        </div>
+        <div className="month-close-col">
         <GlassCard radius={18}>
           <h2 style={cardTitle}>{t.notifications.mcUncategorized}</h2>
           {uncategorized.length === 0 ? (
@@ -150,6 +128,31 @@ export function MonthClosePage({ onNavigate, onMonthChange }: {
             </div>
           )}
         </GlassCard>
+
+        {/* Only here, not in the Prehľad hero: the closed month against the one before */}
+        {prev && (
+          <GlassCard radius={18}>
+            <h2 style={cardTitle}>{t.notifications.mcCompare}</h2>
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto auto', columnGap: 16, rowGap: 8, alignItems: 'baseline', fontFamily: "'Manrope', sans-serif", fontSize: 13 }}>
+              <span />
+              <span style={{ fontSize: 11.5, color: 'var(--aurora-faint)', textAlign: 'right' }}>{t.notifications.mcPrevMonth}</span>
+              <span style={{ fontSize: 11.5, color: 'var(--aurora-faint)', textAlign: 'right' }}>{t.months[month - 1]}</span>
+              {([
+                [t.dashboard.income, prev.income, income],
+                [t.dashboard.expenses, prev.expense, expense],
+                [t.dashboard.monthResult, prev.result, result],
+              ] as const).map(([label, a, b]) => (
+                <div key={label} style={{ display: 'contents' }}>
+                  <span style={{ color: 'var(--aurora-lo)' }}>{label}</span>
+                  <span style={{ color: 'var(--aurora-faint)', textAlign: 'right', whiteSpace: 'nowrap' }}>{a < 0 ? '−' : ''}{formatAmount(Math.abs(a))}</span>
+                  <span style={{ color: 'var(--aurora-hi)', fontWeight: 700, textAlign: 'right', whiteSpace: 'nowrap' }}>{b < 0 ? '−' : ''}{formatAmount(Math.abs(b))}</span>
+                </div>
+              ))}
+            </div>
+          </GlassCard>
+        )}
+        </div>
+        </div>
       </div>
     </div>
   )

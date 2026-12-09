@@ -35,6 +35,9 @@ export interface MonthlyStats {
 }
 
 export interface ActivityItem {
+  id: string
+  /** Payment date, YYYY-MM-DD: the feed is ordered and grouped by it. */
+  date: string
   type: 'expense' | 'income'
   amount: number
   description: string | null
@@ -86,7 +89,8 @@ export async function getMonthlyStats(householdId: number, month: number, year: 
   return data as MonthlyStats
 }
 
-export async function getActivity(householdId: number, month: number, year: number, limit = 20): Promise<ActivityItem[]> {
-  const { data } = await apiClient.get(`/api/households/${householdId}/activity`, { params: { limit, month, year } })
+/** The month's activity, newest payment date first; read in pages of up to 50. */
+export async function getActivity(householdId: number, month: number, year: number, limit = 50, offset = 0): Promise<ActivityItem[]> {
+  const { data } = await apiClient.get(`/api/households/${householdId}/activity`, { params: { limit, offset, month, year } })
   return data as ActivityItem[]
 }

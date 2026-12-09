@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { CalendarRange, CheckCircle2, Tag, Target } from 'lucide-react'
 import { ExpenseHeatmap } from '../components/ExpenseHeatmap'
 import { CategoryDonutCard } from '../components/CategoryDonutCard'
+import { MonthCloseStrip } from '../components/MonthCloseStrip'
 import { ForecastCard, type ForecastRow } from '../components/ForecastCard'
 import { GlassCard } from '../components/GlassCard'
 import { HeroCard } from '../components/HeroCard'
@@ -579,6 +580,9 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
         </GlassCard>
   )
 
+  // U11: days 1–7, under the hero, leads to the month close (hidden once opened or closed)
+  const monthCloseStrip = <MonthCloseStrip onOpen={() => onNavigate('month-close')} />
+
   // Desktop panel: payments first (the panel sits beside the balance), then
   // the month-end estimate and the budget.
   const rightPanelCards = <>{upcomingCard}{forecastCard}{budgetCard}{savingsCard}</>
@@ -656,6 +660,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
       <div className="flex flex-col gap-4 lg:hidden" style={{ paddingBottom: 'var(--page-pad-bottom)' }}>
         <div>{greetingRow}</div>
         {heroSection}
+        {monthCloseStrip}
         {/* Daily-use order: balance → upcoming payments → month end → budget → charts */}
         {upcomingCard}
         {subscriptionHints}
@@ -680,6 +685,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
         {/* LEFT */}
         <div style={{ gridColumn: 1, gridRow: 2, display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0, overflowX: 'hidden' }}>
           {heroSection}
+          {monthCloseStrip}
           {subscriptionHints}
           <div className="grid grid-cols-2 items-stretch" style={{ gap: 16 }}>
             {heatmapCard}

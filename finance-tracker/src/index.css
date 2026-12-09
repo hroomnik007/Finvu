@@ -1245,8 +1245,14 @@ html.has-session .boot-user { display: flex; }
 .budget-row:focus-visible { outline: 2px solid var(--aurora-violet); outline-offset: -2px; }
 
 /* Household activity: day cards flow into two columns on desktop, each card stays whole */
-.activity-day { margin-bottom: 16px; break-inside: avoid; }
-@media (min-width: 1024px) { .activity-columns { columns: 2; column-gap: 16px; } }
+/* Uzávierka (U10): two columns on desktop, one on the phone */
+.month-close-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+.month-close-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+@media (min-width: 1024px) { .month-close-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; } }
+
+/* Domácnosť activity: one timeline; on desktop the per-member month beside it */
+.household-activity { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+@media (min-width: 1024px) { .household-activity { grid-template-columns: minmax(0, 1fr) 280px; } }
 
 /* Hľadať: filters and results stacked on phones; side by side from lg on */
 .search-layout { display: flex; flex-direction: column; gap: 14px; }

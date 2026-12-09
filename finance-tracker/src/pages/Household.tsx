@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Copy, Check, ChevronDown, Crown, Users } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { MemberAvatar } from '../components/MemberAvatar'
@@ -13,7 +13,8 @@ import { useFormatters } from '../hooks/useFormatters'
 import { useCategories } from '../hooks/useCategories'
 import { useCountUp } from '../hooks/useCountUp'
 import { useTranslation } from '../i18n'
-import { signFor } from '../utils/format'
+import { signFor, todayISO } from '../utils/format'
+import { ListSkeleton } from '../components/QueryState'
 import { showErrorToast } from '../lib/toastStore'
 import { apiErrorMessage } from '../utils/apiError'
 import { pluralText, type PluralForms } from '../utils/plural'
@@ -39,15 +40,8 @@ function timeAgo(iso: string, ht: { timeJustNow: string; timeMinutes: string; ti
   return pluralText(days, ht.timeDays, locale)
 }
 
-const ACTIVITY_INITIAL_LIMIT = 8
-
-function dayLabel(iso: string, ht: { today: string; timeYesterday: string; timeDays: PluralForms }, locale: string): string {
-  const startOfDay = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime() }
-  const diffDays = Math.round((startOfDay(Date.now()) - startOfDay(new Date(iso).getTime())) / 86400000)
-  if (diffDays <= 0) return ht.today
-  if (diffDays === 1) return ht.timeYesterday
-  return pluralText(diffDays, ht.timeDays, locale)
-}
+/** Rows per request of the activity feed; the next page loads on scroll. */
+const ACTIVITY_PAGE = 50
 
 interface HouseholdPageProps {
   month: number
@@ -57,7 +51,7 @@ interface HouseholdPageProps {
 
 export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
   const { user, refreshUser } = useAuth()
-  const { formatAmount, formatAmountParts, formatPercent } = useFormatters()
+  const { formatAmount, formatAmountParts, formatPercent, formatLongDate } = useFormatters()
   const { categories, reload: reloadCategories } = useCategories()
   const { t, locale } = useTranslation()
   const { household: ht } = t
@@ -66,6 +60,10 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
   const [stats, setStats] = useState<MonthlyStats | null>(null)
   const [summaryCards, setSummaryCards] = useState<{ balance: number; income: number; expenses: number; savingsRate: number } | null>(null)
   const [activityFeed, setActivityFeed] = useState<ActivityItem[]>([])
+  const [activityMore, setActivityMore] = useState(false)
+  const [activityBusy, setActivityBusy] = useState(false)
+  // V4: the member the feed is narrowed to ('all' = everyone); the totals stay whole
+  const [activityMember, setActivityMember] = useState<string>('all')
   const [loading, setLoading] = useState(true)
   const [copied, setCopied] = useState(false)
   const [shareConfirmId, setShareConfirmId] = useState<string | null>(null)
@@ -89,7 +87,6 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
   const [manage, setManage] = useState(false)
   const [leaveLoading, setLeaveLoading] = useState(false)
   const [inviteOpen, setInviteOpen] = useState(false)
-  const [activityExpanded, setActivityExpanded] = useState(false)
   const [removePendingId, setRemovePendingId] = useState<string | null>(null)
   const [regeneratePending, setRegeneratePending] = useState(false)
 
@@ -142,7 +139,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
       const [hd, ms, activity, sc] = await Promise.all([
         getMyHousehold(),
         getMonthlyStats(householdId, month, year),
-        getActivity(householdId, month, year, 20),
+        getActivity(householdId, month, year, ACTIVITY_PAGE, 0),
         // Same cumulative balance source as the Dashboard "Rodinné" Hero — the
         // balance carries across months instead of resetting each month.
         getSummaryCards(year, month, 'family').catch(() => null),
@@ -150,6 +147,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
       setHouseholdData(hd)
       setStats(ms)
       setActivityFeed(activity)
+      setActivityMore(activity.length === ACTIVITY_PAGE)
       setSummaryCards(sc)
     } catch { /* not authenticated or no household */ }
     setLoading(false)
@@ -165,25 +163,42 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
     })
   }
 
-  // Desktop has the room for the whole feed in two columns; only phones fold it
-  const [wide, setWide] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches)
+  // O10: the whole month by payment date, 50 rows at a time; the next page
+  // loads when the end of the list scrolls into view (no "Zobraziť viac")
+  const loadMoreActivity = useCallback(async () => {
+    if (!householdId || activityBusy || !activityMore) return
+    setActivityBusy(true)
+    try {
+      const next = await getActivity(householdId, month, year, ACTIVITY_PAGE, activityFeed.length)
+      setActivityFeed(prev => [...prev, ...next.filter(n => !prev.some(p => p.id === n.id))])
+      setActivityMore(next.length === ACTIVITY_PAGE)
+    } catch { setActivityMore(false) }
+    setActivityBusy(false)
+  }, [householdId, activityBusy, activityMore, month, year, activityFeed.length])
+  const activityEnd = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const mq = window.matchMedia('(min-width: 1024px)')
-    const on = () => setWide(mq.matches)
-    mq.addEventListener('change', on)
-    return () => mq.removeEventListener('change', on)
-  }, [])
-  const visibleActivity = activityExpanded || wide ? activityFeed : activityFeed.slice(0, ACTIVITY_INITIAL_LIMIT)
+    const el = activityEnd.current
+    if (!el || !activityMore) return
+    const io = new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) void loadMoreActivity() }, { rootMargin: '400px 0px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [activityMore, loadMoreActivity])
+
+  const todayKey = todayISO()
+  const shownActivity = activityMember === 'all' ? activityFeed : activityFeed.filter(a => a.created_by === activityMember)
   const activityGroups = useMemo(() => {
-    const groups: { label: string; items: ActivityItem[] }[] = []
-    for (const a of visibleActivity) {
-      const label = dayLabel(a.created_at, ht, locale)
+    const groups: { date: string; items: ActivityItem[] }[] = []
+    for (const a of shownActivity) {
       const last = groups[groups.length - 1]
-      if (last && last.label === label) last.items.push(a)
-      else groups.push({ label, items: [a] })
+      if (last && last.date === a.date) last.items.push(a)
+      else groups.push({ date: a.date, items: [a] })
     }
     return groups
-  }, [visibleActivity, ht, locale])
+  }, [shownActivity])
+  const dayTitle = (date: string) => {
+    const d = formatLongDate(date, { day: 'numeric', month: 'long' })
+    return date === todayKey ? `${ht.today} · ${d}` : d
+  }
 
   // Hero totals come from the same summary-cards call as the Dashboard family
   // view, so both pages always show identical numbers; the per-member stats
@@ -537,64 +552,89 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
         />
       )}
 
-      {/* ── Activity feed ── */}
+      {/* ── Activity: one timeline by payment date (U9) + member filter (V4);
+          desktop keeps the month's totals per member beside it ── */}
       {activityFeed.length > 0 && (
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-            <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }}>{ht.activityLabel}</p>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 700, padding: '3px 9px', borderRadius: 99, background: 'rgba(52,211,153,0.13)', color: 'var(--aurora-emerald)' }}>
-              <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--aurora-emerald)', animation: 'pulse-glow 1.5s ease-in-out infinite', display: 'inline-block' }} />
-              Live
-            </span>
-          </div>
-          {/* One card per day, flowing into two columns on desktop (no row gaps under shorter cards) */}
-          <div className="activity-columns" style={{ marginBottom: 14 }}>
-          {activityGroups.map((group, gi) => (
-            <div key={gi} className="activity-day">
-              <DenseCard>
-                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, padding: '10px 14px' }}>
-                  <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, color: 'var(--aurora-hi)' }}>{group.label}</span>
-                  <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)' }}>
-                    {group.items.some(x => x.type !== 'income') ? `−${formatAmount(group.items.filter(x => x.type !== 'income').reduce((n, x) => n + x.amount, 0))}` : ''}
-                  </span>
-                </div>
-                {group.items.map((a, i) => {
-                  const member = householdData?.members.find(m => m.id === a.created_by)
-                  const name = a.created_by_name ?? member?.name ?? '?'
-                  const isIncome = a.type === 'income'
-                  const description = parseDescription(a.description, 1).label || '—'
-                  // The day header already says which day; only today's rows need the time.
-                  const sameDay = new Date(a.created_at).toDateString() === new Date().toDateString()
-                  const meta = [name, a.category_name?.trim() || (isIncome ? '' : t.annual.noCategory), sameDay ? timeAgo(a.created_at, ht, locale) : ''].filter(Boolean).join(' · ')
+        <div className="household-activity">
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+              <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }}>{ht.activityLabel}</p>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 700, padding: '3px 9px', borderRadius: 99, background: 'rgba(52,211,153,0.13)', color: 'var(--aurora-emerald)' }}>
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--aurora-emerald)', animation: 'pulse-glow 1.5s ease-in-out infinite', display: 'inline-block' }} />
+                Live
+              </span>
+            </div>
+            {householdData && householdData.members.length > 1 && (
+              <div role="group" aria-label={ht.activityFilter} style={{ display: 'flex', gap: 8, overflowX: 'auto', marginBottom: 12 }}>
+                {[{ id: 'all', name: t.search.everyone }, ...householdData.members.map(m => ({ id: m.id, name: m.name }))].map(m => {
+                  const on = activityMember === m.id
                   return (
-                    <DenseRow key={`${gi}-${i}`}>
-                      <MemberAvatar
-                        userId={a.created_by ?? 'unknown'}
-                        userName={name}
-                        size={34}
-                        avatarUrl={member?.avatar_url ?? null}
-                      />
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{description}</div>
-                        <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{meta}</div>
-                      </div>
-                      <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 15, fontWeight: 700, color: isIncome ? 'var(--aurora-emerald)' : 'var(--aurora-expense)', flexShrink: 0 }}>
-                        {isIncome ? '+' : '−'}{formatAmount(a.amount)}
-                      </span>
-                    </DenseRow>
+                    <button key={m.id} type="button" aria-pressed={on} onClick={() => setActivityMember(m.id)}
+                      style={{ flexShrink: 0, padding: '7px 14px', borderRadius: 99, cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap',
+                        border: '1px solid ' + (on ? 'transparent' : 'var(--aurora-gline)'),
+                        background: on ? 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))' : 'var(--aurora-glass)',
+                        color: on ? '#fff' : 'var(--aurora-lo)' }}>
+                      {m.name}
+                    </button>
                   )
                 })}
-              </DenseCard>
-            </div>
-          ))}
+              </div>
+            )}
+            {activityGroups.map(group => {
+              const net = group.items.reduce((n, x) => n + (x.type === 'income' ? x.amount : -x.amount), 0)
+              return (
+                <div key={group.date} style={{ marginBottom: 14 }}>
+                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, padding: '6px 14px 8px' }}>
+                    <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, color: 'var(--aurora-hi)' }}>{dayTitle(group.date)}</span>
+                    <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', whiteSpace: 'nowrap' }}>{net >= 0 ? '+' : '−'}{formatAmount(Math.abs(net))}</span>
+                  </div>
+                  <DenseCard>
+                    {group.items.map(a => {
+                      const member = householdData?.members.find(m => m.id === a.created_by)
+                      const name = a.created_by_name ?? member?.name ?? '?'
+                      const isIncome = a.type === 'income'
+                      const description = parseDescription(a.description, 1).label || '—'
+                      // The time it was entered only for rows entered today
+                      const enteredToday = new Date(a.created_at).toDateString() === new Date().toDateString()
+                      const meta = [name, a.category_name?.trim() || (isIncome ? '' : t.annual.noCategory), enteredToday ? timeAgo(a.created_at, ht, locale) : ''].filter(Boolean).join(' · ')
+                      return (
+                        <DenseRow key={a.id}>
+                          <MemberAvatar userId={a.created_by ?? 'unknown'} userName={name} size={34} avatarUrl={member?.avatar_url ?? null} />
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{description}</div>
+                            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{meta}</div>
+                          </div>
+                          <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 15, fontWeight: 700, color: isIncome ? 'var(--aurora-emerald)' : 'var(--aurora-expense)', flexShrink: 0 }}>
+                            {isIncome ? '+' : '−'}{formatAmount(a.amount)}
+                          </span>
+                        </DenseRow>
+                      )
+                    })}
+                  </DenseCard>
+                </div>
+              )
+            })}
+            <div ref={activityEnd} aria-hidden style={{ height: 1 }} />
+            {activityBusy && <ListSkeleton />}
           </div>
-          {activityFeed.length > ACTIVITY_INITIAL_LIMIT && !wide && (
-            <button
-              onClick={() => setActivityExpanded(prev => !prev)}
-              style={{ marginTop: 4, fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, color: 'var(--aurora-violet-text)', background: 'transparent', border: 'none', padding: 0, cursor: 'pointer', display: 'block' }}
-            >
-              {activityExpanded ? ht.showLess : ht.showMore}
-            </button>
+
+          {/* Desktop: the month per member, stays in view while the feed scrolls */}
+          {stats && stats.per_member.length > 0 && (
+            <div className="hidden lg:block" style={{ position: 'sticky', top: 16, alignSelf: 'start' }}>
+              <GlassCard radius={16}>
+                <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: '0 0 6px' }}>{t.months[month - 1]}</p>
+                {stats.per_member.map(m => (
+                  <div key={m.user_id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderTop: '1px solid var(--aurora-gline)' }}>
+                    <MemberAvatar userId={m.user_id} userName={m.name} size={26} avatarUrl={householdData?.members.find(x => x.id === m.user_id)?.avatar_url ?? null} />
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</div>
+                      <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 11.5, color: 'var(--aurora-faint)' }}>{ht.memberExpenses}</div>
+                    </div>
+                    <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, color: 'var(--aurora-hi)', whiteSpace: 'nowrap' }}>{formatAmount(m.expenses)}</span>
+                  </div>
+                ))}
+              </GlassCard>
+            </div>
           )}
         </div>
       )}
