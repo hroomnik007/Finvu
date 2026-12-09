@@ -304,7 +304,7 @@ Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj prav
 - Riadky Príjmov / Variabilných / Fixných na desktope: suma pri pravom okraji (`.row-end` > `.row-amount`), úprava a zmazanie ju pri hover nahradia (`index.css`, `@media (hover: hover)`); avatar člena je pred sumou. `DayHeader` má rovnaký bočný padding ako riadky
 - Formulár výdavku aj príjmu: suma → názov (`NameField`, „Za čo?“ / „Názov“, celá šírka) → návrh kategórie → kategórie → dátum. Rýchly zápis (N5) bol 2026-12-09 odstránený
 - Mobil Variabilné: čipy kategórií majú celý riadok, „Označiť“ je v hlavičke prvého dňa; dlhé podržanie riadku (`useLongPress`) spustí označovanie s tým riadkom
-- Príjmy: panel „Rok“ (`IncomeYearCard`, desktop vpravo, mobil pod zoznamom); stĺpec prepne mesiac celej appky, budúce mesiace a mesiace pred začiatkom sledovania sa vybrať nedajú. Karta „Zdroje príjmov“ bola odstránená
+- Príjmy: panel „Rok“ (`IncomeYearCard`, desktop vpravo, mobil pod zoznamom); stĺpec prepne mesiac len v Príjmoch, budúce mesiace a mesiace pred začiatkom sledovania sa vybrať nedajú. Karta „Zdroje príjmov“ bola odstránená
 - Kategórie: súhrn navrchu počíta spoločné kategórie za celú rodinu (rovnako ako karty), vlastné len tebe
 
 ### Ročný prehľad — export
@@ -330,6 +330,7 @@ Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj prav
 - Prehľad 1.–7. dňa: pás pod hero (`components/MonthCloseStrip.tsx`) „Uzavri november · +29,10 € · 1 kategória nad limitom“; otvorenie alebo ✕ ho skryje do ďalšieho mesiaca (`localStorage` `finvu_month_close_seen`)
 
 ## Known patterns & conventions
+- **Zvolený mesiac platí len na stránke, kde bol vybraný** (`monthPick` v `App.tsx`): po prechode na inú stránku aj späť je vždy aktuálny mesiac (majiteľ 2026-12-09). Výnimka: Uzávierka → „Otvoriť mesiac“ otvorí uzavretý mesiac na Prehľade (`onMonthChange(m, y, 'dashboard')`)
 - **Klávesové skratky** (zoznam aj v palete Ctrl K): ← zbalí a → rozbalí bočný panel (App.tsx), N nový výdavok, P nový príjem, / Hľadať (Topbar). Mimo textových polí a otvorených dialógov. Mesiac sa šípkami neprepína (majiteľ chce šípky na panel)
 - **BottomSheet swipe-to-close**: drag handle + header area are touch targets. Swipe down >80px closes with 250ms slide-out animation. `translateY` state + `isDragging` ref control the gesture. `touchAction: 'none'` on panel prevents scroll conflict.
 - **BottomSheet `onImportCsv` prop**: optional prop — when provided, shows a 36×36px `FileUp` icon button in the header (right of title, left of close). Only pass when NOT in edit mode. On click: close sheet first, open CSV modal after 150ms timeout.

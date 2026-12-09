@@ -143,8 +143,6 @@ function App() {
   }
 
   const [authPage, setAuthPage] = useState<AuthPage>(getAuthPageFromHash)
-  const [month, setMonth] = useState(now.getMonth() + 1)
-  const [year, setYear] = useState(now.getFullYear())
   const [dashView, setDashView] = useState<'personal' | 'family'>(() =>
     (localStorage.getItem('finvu_dashboard_view') as 'personal' | 'family') || 'family'
   )
@@ -378,9 +376,21 @@ function App() {
     return () => document.removeEventListener('keydown', handler)
   }, [])
 
-  const handleMonthChange = (m: number, y: number) => {
-    setMonth(m)
-    setYear(y)
+  // A month picked in the top bar or the Príjmy year card holds only on the page
+  // it was picked on: any move to another page (and back) shows the current
+  // month again (owner, 2026-12-09). `onPage` lets the month close open a past
+  // month on Prehľad.
+  const [monthPick, setMonthPick] = useState<{ page: Page; month: number; year: number } | null>(null)
+  const [pickPage, setPickPage] = useState<Page>(page)
+  if (pickPage !== page) {
+    setPickPage(page)
+    if (monthPick && monthPick.page !== page) setMonthPick(null)
+  }
+  const pick = monthPick && monthPick.page === page ? monthPick : null
+  const month = pick?.month ?? now.getMonth() + 1
+  const year = pick?.year ?? now.getFullYear()
+  const handleMonthChange = (m: number, y: number, onPage: Page = page) => {
+    setMonthPick(m === now.getMonth() + 1 && y === now.getFullYear() ? null : { page: onPage, month: m, year: y })
   }
 
   const householdEnabled = user?.household_enabled ?? false

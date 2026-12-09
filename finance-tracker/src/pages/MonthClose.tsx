@@ -22,7 +22,7 @@ const tileValue: React.CSSProperties = { fontFamily: "'Outfit', sans-serif", fon
  */
 export function MonthClosePage({ onNavigate, onMonthChange }: {
   onNavigate: (page: Page) => void
-  onMonthChange: (month: number, year: number) => void
+  onMonthChange: (month: number, year: number, onPage?: Page) => void
 }) {
   const { t } = useTranslation()
   const { formatAmount, formatDate } = useFormatters()
@@ -39,7 +39,7 @@ export function MonthClosePage({ onNavigate, onMonthChange }: {
     try { await updateVariableExpense(id, { categoryId }); feedback.saved() } catch (err) { feedback.failed(err) }
   }
 
-  const openMonth = () => { onMonthChange(month, year); onNavigate('dashboard') }
+  const openMonth = () => { onMonthChange(month, year, 'dashboard'); onNavigate('dashboard') }
 
   return (
     <div style={{ flex: 1, overflowY: 'auto', padding: `20px calc(20px + var(--page-inset, 0px)) var(--page-pad-bottom-nofab)` }}>
