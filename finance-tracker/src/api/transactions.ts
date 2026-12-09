@@ -20,6 +20,8 @@ export interface TransactionParams {
   to?: string
   /** Family scope only: one household member's rows (user id). */
   member?: string
+  /** Only rows with this tag (N7). */
+  tag?: string
 }
 
 export interface TransactionPayload {
@@ -29,6 +31,7 @@ export interface TransactionPayload {
   description?: string
   date: string
   isFixed?: boolean
+  tagId?: string | null
 }
 
 export async function getTransactions(
@@ -47,6 +50,7 @@ export async function getTransactions(
   if (params.from) query.from = params.from
   if (params.to) query.to = params.to
   if (params.member) query.member = params.member
+  if (params.tag) query.tag = params.tag
 
   const { data } = await apiClient.get('/api/transactions', { params: query })
   return data
@@ -107,6 +111,12 @@ export async function updateTransaction(
   payload: Partial<TransactionPayload>
 ): Promise<{ data: ApiTransaction }> {
   const { data } = await apiClient.put(`/api/transactions/${id}`, payload)
+  return data
+}
+
+/** Split a one-off expense into parts with their own amount and category (N6); the parts must add up to its amount. */
+export async function splitTransaction(id: string, parts: { amount: number; categoryId: string | null }[]): Promise<{ data: ApiTransaction[] }> {
+  const { data } = await apiClient.post(`/api/transactions/${id}/split`, { parts })
   return data
 }
 

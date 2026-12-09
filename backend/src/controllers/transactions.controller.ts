@@ -5,7 +5,7 @@ import { z } from "zod";
 import { zodDetails } from "../lib/validation";
 import { apiError } from "../lib/apiErrors";
 import { db } from "../db";
-import { transactions, categories, users, householdMembers, savingsDeposits } from "../db/schema";
+import { transactions, categories, users, householdMembers, savingsDeposits, tags } from "../db/schema";
 import { AuthRequest } from "../middleware/authenticate";
 import { recalculateCategoryLimit } from "./categories.controller";
 import { evaluateAchievements } from "../services/achievements.service";
@@ -35,6 +35,8 @@ const createSchema = z.object({
   description: z.string().max(500).optional(),
   date: isoDate,
   isFixed: z.boolean().optional().default(false),
+  // Trip / project tag (N7), one per row
+  tagId: z.guid().nullable().optional(),
 });
 
 // isFixed must NOT carry the create default here: zod 4 applies a default inside
@@ -58,6 +60,8 @@ const listQuerySchema = z.object({
   to: isoDate.optional(),
   // Family scope only: narrow the list to one sharing member's rows
   member: z.guid().optional(),
+  // Only rows with this tag (N7)
+  tag: z.guid().optional(),
 });
 
 const scopeSchema = z.enum(["personal", "family"]).optional().default("personal");
@@ -140,7 +144,7 @@ export async function listTransactions(req: AuthRequest, res: Response): Promise
     return;
   }
 
-  const { month, type, isFixed, limit, offset, scope, q, minAmount, maxAmount, from, to, member } = query.data;
+  const { month, type, isFixed, limit, offset, scope, q, minAmount, maxAmount, from, to, member, tag } = query.data;
 
   // Family scope lists every sharing member's rows (read-only context for the
   // dashboard); it silently falls back to the caller's own rows when they are
@@ -156,6 +160,7 @@ export async function listTransactions(req: AuthRequest, res: Response): Promise
   // The member filter only narrows the owner set above (which already enforces
   // household access), so an id outside the household simply matches nothing.
   if (member) filters.push(eq(transactions.userId, member));
+  if (tag) filters.push(eq(transactions.tagId, tag));
 
   const [rows, [{ total }]] = await Promise.all([
     db
@@ -175,9 +180,13 @@ export async function listTransactions(req: AuthRequest, res: Response): Promise
         categoryColor: categories.color,
         categoryIcon: categories.icon,
         created_by: transactions.createdBy,
+        tagId: transactions.tagId,
+        tagName: tags.name,
+        splitGroup: transactions.splitGroup,
       })
       .from(transactions)
       .leftJoin(categories, eq(transactions.categoryId, categories.id))
+      .leftJoin(tags, eq(transactions.tagId, tags.id))
       .where(and(...filters))
       .orderBy(sql`${transactions.date} DESC, ${transactions.createdAt} DESC`)
       .limit(limit)
@@ -196,6 +205,17 @@ export async function listTransactions(req: AuthRequest, res: Response): Promise
 // A category id from the request must belong to the caller — otherwise another
 // user's category (ids are visible in household stats) could be attached, and
 // its name/colour/icon would leak back through the join.
+// A tag from the request must be the caller's own (same reason as categories).
+async function ownsTag(tagId: string | null | undefined, userId: string): Promise<boolean> {
+  if (!tagId) return true;
+  const [row] = await db
+    .select({ id: tags.id })
+    .from(tags)
+    .where(and(eq(tags.id, tagId), eq(tags.userId, userId)))
+    .limit(1);
+  return !!row;
+}
+
 async function ownsCategory(categoryId: string | null | undefined, userId: string): Promise<boolean> {
   if (!categoryId) return true;
   const [row] = await db
@@ -216,6 +236,10 @@ export async function createTransaction(req: AuthRequest, res: Response): Promis
     res.status(400).json({ error: "Invalid category" });
     return;
   }
+  if (!(await ownsTag(body.data.tagId, req.userId!))) {
+    res.status(400).json(apiError("INVALID_REQUEST"));
+    return;
+  }
 
   const { amount, categoryId, ...rest } = body.data;
   if (rest.isFixed && await clashesWithRunningSeries(req.userId!, rest.type, rest.description ?? null, rest.date)) {
@@ -230,6 +254,7 @@ export async function createTransaction(req: AuthRequest, res: Response): Promis
       ...rest,
       amount: String(amount),
       categoryId: categoryId ?? null,
+      tagId: rest.tagId ?? null,
       userId: req.userId!,
       createdBy: req.userId!,
       householdId: userCtx?.householdEnabled && userCtx?.householdId ? userCtx.householdId : null,
@@ -260,7 +285,7 @@ export async function createTransaction(req: AuthRequest, res: Response): Promis
 }
 
 const bulkSchema = z.object({
-  items: z.array(createSchema.omit({ isFixed: true })).min(1).max(500),
+  items: z.array(createSchema.omit({ isFixed: true, tagId: true })).min(1).max(500),
 });
 
 // CSV import: one insert and one streak/achievement pass instead of a request
@@ -429,6 +454,10 @@ export async function updateTransaction(req: AuthRequest, res: Response): Promis
     res.status(400).json({ error: "Invalid category" });
     return;
   }
+  if (!(await ownsTag(body.data.tagId, req.userId!))) {
+    res.status(400).json(apiError("INVALID_REQUEST"));
+    return;
+  }
 
   const { amount, categoryId, ...rest } = body.data;
   // Renaming a recurring item onto another running one (or turning a one-off row
@@ -486,6 +515,86 @@ export async function updateTransaction(req: AuthRequest, res: Response): Promis
   }
 
   res.json({ data: normalizeAmount(withCategory) });
+}
+
+const splitSchema = z.object({
+  parts: z.array(z.object({
+    amount: z.number().positive().max(9_999_999_999.99),
+    categoryId: z.guid().nullable(),
+  })).min(2).max(10),
+});
+
+const toCents = (n: number | string) => Math.round(Number(n) * 100);
+
+/**
+ * Split payment (N6): one one-off expense becomes several ordinary rows, each
+ * with its own amount and category, so budgets and totals need no special case.
+ * The first part stays on the original row; the parts must add up to its
+ * amount to the cent. All rows share split_group (the original row's id).
+ */
+export async function splitTransaction(req: AuthRequest, res: Response): Promise<void> {
+  const id = req.params["id"] as string;
+  const body = splitSchema.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: "Validation error", details: zodDetails(body.error) });
+    return;
+  }
+  const [existing] = await db
+    .select()
+    .from(transactions)
+    .where(eq(transactions.id, id))
+    .limit(1);
+  if (!existing) {
+    res.status(404).json({ error: "Transaction not found" });
+    return;
+  }
+  if (existing.userId !== req.userId) {
+    res.status(403).json({ error: "Forbidden" });
+    return;
+  }
+  if (existing.isFixed || existing.type !== "expense") {
+    res.status(400).json(apiError("SPLIT_NOT_ALLOWED"));
+    return;
+  }
+  const { parts } = body.data;
+  if (parts.reduce((s, p) => s + toCents(p.amount), 0) !== toCents(existing.amount)) {
+    res.status(400).json(apiError("SPLIT_SUM_MISMATCH"));
+    return;
+  }
+  for (const categoryId of new Set(parts.map((p) => p.categoryId))) {
+    if (!(await ownsCategory(categoryId, req.userId!))) {
+      res.status(400).json({ error: "Invalid category" });
+      return;
+    }
+  }
+
+  const group = existing.splitGroup ?? existing.id;
+  const ids = await db.transaction(async (tx) => {
+    await tx
+      .update(transactions)
+      .set({ amount: String(parts[0].amount), categoryId: parts[0].categoryId, splitGroup: group, updatedAt: new Date() })
+      .where(and(eq(transactions.id, id), eq(transactions.userId, req.userId!)));
+    const inserted = await tx
+      .insert(transactions)
+      .values(parts.slice(1).map((p) => ({
+        userId: existing.userId,
+        createdBy: existing.createdBy,
+        householdId: existing.householdId,
+        type: existing.type,
+        description: existing.description,
+        date: existing.date,
+        isFixed: false,
+        tagId: existing.tagId,
+        amount: String(p.amount),
+        categoryId: p.categoryId,
+        splitGroup: group,
+      })))
+      .returning({ id: transactions.id });
+    return [id, ...inserted.map((r) => r.id)];
+  });
+
+  const rows = await Promise.all(ids.map((rowId) => fetchWithCategory(rowId)));
+  res.json({ data: rows.map(normalizeAmount) });
 }
 
 export async function deleteTransaction(req: AuthRequest, res: Response): Promise<void> {
@@ -963,9 +1072,13 @@ async function fetchWithCategory(id: string) {
       categoryColor: categories.color,
       categoryIcon: categories.icon,
       created_by: transactions.createdBy,
+      tagId: transactions.tagId,
+      tagName: tags.name,
+      splitGroup: transactions.splitGroup,
     })
     .from(transactions)
     .leftJoin(categories, eq(transactions.categoryId, categories.id))
+    .leftJoin(tags, eq(transactions.tagId, tags.id))
     .where(eq(transactions.id, id));
   return row;
 }

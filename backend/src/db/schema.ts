@@ -135,6 +135,22 @@ export const categoryRules = pgTable(
   (t) => [unique("category_rules_user_keyword").on(t.userId, t.keyword), index("category_rules_user_id_idx").on(t.userId)]
 );
 
+// Tags across categories for a trip or a project, optionally with a budget (migration 040)
+export const tags = pgTable(
+  "tags",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 60 }).notNull(),
+    color: varchar("color", { length: 20 }),
+    budget: numeric("budget", { precision: 12, scale: 2 }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [index("tags_user_id_idx").on(t.userId)],
+);
+
 export const transactions = pgTable(
   "transactions",
   {
@@ -152,6 +168,10 @@ export const transactions = pgTable(
     isFixed: boolean("is_fixed").default(false).notNull(),
     // First day of the first month a recurring series no longer applies (null = running)
     endedOn: date("ended_on"),
+    // One tag per row (trip / project), migration 040
+    tagId: uuid("tag_id").references(() => tags.id, { onDelete: "set null" }),
+    // Rows of one split payment share the id of the row that was split (migration 040)
+    splitGroup: uuid("split_group"),
     householdId: integer("household_id").references(() => households.id, { onDelete: "set null" }),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -162,6 +182,7 @@ export const transactions = pgTable(
     index("transactions_user_id_idx").on(t.userId),
     index("transactions_date_idx").on(t.date),
     index("transactions_household_id_idx").on(t.householdId),
+    index("transactions_tag_id_idx").on(t.tagId),
   ]
 );
 

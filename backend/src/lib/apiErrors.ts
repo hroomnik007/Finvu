@@ -5,6 +5,9 @@
 // authErrors.ts; this file covers everything else a user can run into.
 export const API_ERRORS = {
   INVALID_REQUEST: "Invalid request.",
+  // Split payment
+  SPLIT_NOT_ALLOWED: "Only a one-off expense can be split.",
+  SPLIT_SUM_MISMATCH: "The parts must add up to the payment's amount.",
   RATE_LIMITED: "Too many requests. Try again in a moment.",
   USER_NOT_FOUND: "User not found.",
   // E-mail verification and password reset

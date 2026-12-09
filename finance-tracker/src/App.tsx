@@ -579,7 +579,7 @@ function App() {
           {page === 'fixed-expenses' && (
             <FixedExpensesPage month={month} year={year} />
           )}
-          {page === 'categories' && <CategoriesPage showToast={showToast} />}
+          {page === 'categories' && <CategoriesPage showToast={showToast} onNavigate={setPage} />}
           {/* Search always offers the household's members as a filter (no Moje / Rodinné switch here) */}
           {page === 'search' && <SearchPage scope={householdEnabled ? 'family' : 'personal'} />}
           {page === 'annual' && <AnnualPage scope={dashView} />}

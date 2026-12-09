@@ -57,6 +57,17 @@ export interface FixedExpense {
   pending?: 'pending' | 'failed'
 }
 
+/** A label across categories for a trip or a project, optionally with a budget (N7). */
+export interface Tag {
+  id: string
+  name: string
+  color: string | null
+  budget: number | null
+  /** Expenses under the tag, all time. */
+  spent: number
+  count: number
+}
+
 export interface VariableExpense {
   id?: string
   amount: number
@@ -67,6 +78,11 @@ export interface VariableExpense {
   categoryName?: string | null
   categoryColor?: string | null
   categoryIcon?: string | null
+  /** Trip / project tag (N7). */
+  tagId?: string | null
+  tagName?: string | null
+  /** Rows of one split payment share this id (N6). */
+  splitGroup?: string | null
   /** Set while the row is only in the offline queue (not yet on the server). */
   pending?: 'pending' | 'failed'
 }
@@ -183,6 +199,9 @@ export interface ApiTransaction {
   categoryIcon: string | null
   created_by?: string | null
   household_id?: number | null
+  tagId?: string | null
+  tagName?: string | null
+  splitGroup?: string | null
   /** Recurring rows: first day of the first month the series no longer applies. */
   endedOn?: string | null
 }

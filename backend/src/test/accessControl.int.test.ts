@@ -24,6 +24,7 @@ import categoryRulesRouter from "../routes/categoryRules";
 import adminRouter from "../routes/admin";
 import householdsRouter from "../routes/households";
 import savingsRouter from "../routes/savings";
+import tagsRouter from "../routes/tags";
 import notificationsRouter from "../routes/notifications";
 import achievementsRouter from "../routes/achievements";
 
@@ -38,6 +39,7 @@ app.use("/api/category-rules", categoryRulesRouter);
 app.use("/api/admin", adminRouter);
 app.use("/api/households", authenticateToken, householdsRouter);
 app.use("/api/savings", savingsRouter);
+app.use("/api/tags", tagsRouter);
 app.use("/api/notifications", notificationsRouter);
 app.use("/api/achievements", achievementsRouter);
 app.use(errorHandler);
@@ -202,6 +204,39 @@ describe("transactions of another user", () => {
     expect(upd.status).toBe(400);
     // Even a household member's category
     expect((await call(bob, "PUT", `/api/transactions/${bob.tx}`, { categoryId: alice.category })).status).toBe(400);
+  });
+});
+
+describe("tags and split payments of another user", () => {
+  it("tags are not listed and can't be changed, deleted or attached", async () => {
+    const made = await call(alice, "POST", "/api/tags", { name: "Trip alice", budget: 100 });
+    expect(made.status).toBe(201);
+    const tagId = made.json.data.id as string;
+    expect((await call(alice, "PUT", `/api/transactions/${alice.tx}`, { tagId })).status).toBe(200);
+
+    expect((await call(carol, "GET", "/api/tags")).text).not.toContain("Trip alice");
+    expect((await call(bob, "GET", "/api/tags")).text).not.toContain("Trip alice");
+    expect((await call(carol, "PATCH", `/api/tags/${tagId}`, { name: "x" })).status).toBe(404);
+    expect((await call(carol, "DELETE", `/api/tags/${tagId}`)).status).toBe(404);
+    // Someone else's tag can't be put on your own row, not even a household member's
+    expect((await call(carol, "PUT", `/api/transactions/${carol.tx}`, { tagId })).status).toBe(400);
+    expect((await call(bob, "POST", "/api/transactions", { type: "expense", amount: 1, date: `${MONTH}-05`, tagId })).status).toBe(400);
+    // Filtering by someone else's tag finds none of their rows
+    const byTag = await call(carol, "GET", `/api/transactions?tag=${tagId}`);
+    expect(byTag.json.data).toEqual([]);
+    expect((await txRow(alice.tx))?.tagId).toBe(tagId);
+    await call(alice, "PUT", `/api/transactions/${alice.tx}`, { tagId: null });
+  });
+
+  it("a payment can only be split by its owner, into parts that add up", async () => {
+    const parts = [{ amount: 6, categoryId: alice.category }, { amount: 5, categoryId: alice.category }];
+    expect((await call(carol, "POST", `/api/transactions/${alice.tx}/split`, { parts })).status).toBe(403);
+    expect((await call(bob, "POST", `/api/transactions/${alice.tx}/split`, { parts })).status).toBe(403);
+    // A part may not carry someone else's category
+    expect((await call(carol, "POST", `/api/transactions/${carol.tx}/split`, { parts: [{ amount: 6, categoryId: carol.category }, { amount: 5, categoryId: alice.category }] })).status).toBe(400);
+    expect((await call(alice, "POST", `/api/transactions/${alice.fixedTx}/split`, { parts })).json.code).toBe("SPLIT_NOT_ALLOWED");
+    expect((await call(alice, "POST", `/api/transactions/${alice.tx}/split`, { parts: [parts[0], { amount: 4.99, categoryId: alice.category }] })).json.code).toBe("SPLIT_SUM_MISMATCH");
+    expect(await txRow(alice.tx)).toMatchObject({ amount: "11.00", splitGroup: null });
   });
 });
 

@@ -1,4 +1,6 @@
 import { useState, useMemo, useEffect, useCallback } from 'react'
+import type { Page } from '../App'
+import { TagsSection } from '../components/TagsSection'
 import { usePageAdd } from '../hooks/usePageAdd'
 import { useModalA11y } from '../hooks/useModalA11y'
 import { Trash2, Tag, GripVertical, Users } from 'lucide-react'
@@ -348,7 +350,7 @@ function SortableMobileRow({ cat, status, familyStatus, split, formatAmount, t, 
   )
 }
 
-export function CategoriesPage({ showToast, scope = 'personal' }: { showToast: (msg: string) => void; scope?: 'personal' | 'family' }) {
+export function CategoriesPage({ showToast, scope = 'personal', onNavigate }: { showToast: (msg: string) => void; scope?: 'personal' | 'family'; onNavigate?: (page: Page) => void }) {
   const { categories, isLoading: listLoading, isError: listError, refetch: listRetry, addCategory, updateCategory, deleteCategory, reload } = useCategories()
   const listFailed = listError && categories.length === 0
   const { formatAmount, formatAmountParts } = useFormatters()
@@ -854,7 +856,7 @@ export function CategoriesPage({ showToast, scope = 'personal' }: { showToast: (
                     items={groupedCategories.map(c => c.id!)}
                     strategy={verticalListSortingStrategy}
                   >
-                    <div className={mobileView === 'list' ? 'dense-card' : undefined} style={mobileView === 'list' ? { marginBottom: 'var(--page-pad-bottom)' } : { display: 'flex', flexDirection: 'column', gap: 8, paddingBottom: 'var(--page-pad-bottom)' }}>
+                    <div className={mobileView === 'list' ? 'dense-card' : undefined} style={mobileView === 'list' ? undefined : { display: 'flex', flexDirection: 'column', gap: 8 }}>
                       {groupedCategories.map(cat => {
                         const status = cardStatuses.find(b => b.categoryId === cat.id)
                         const familyStatus = familyStatuses.find(b => b.categoryId === cat.id)
@@ -871,6 +873,9 @@ export function CategoriesPage({ showToast, scope = 'personal' }: { showToast: (
               </div>
             </>
           )}
+
+          {/* Trips and projects across categories (N7) */}
+          <TagsSection onNavigate={onNavigate} />
 
           <div className="lg:hidden" style={{ height: 180 }} />
         </div>

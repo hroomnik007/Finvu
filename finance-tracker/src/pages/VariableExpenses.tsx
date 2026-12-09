@@ -2,7 +2,10 @@ import { useState, useMemo, useCallback } from 'react'
 import { QuickEntryField } from '../components/QuickEntryField'
 import { usePageAdd } from '../hooks/usePageAdd'
 import { EmptyStateAction } from '../components/EmptyStateAction'
-import { Edit2, Trash2, Plus, Receipt, X, ArrowDown, Tag } from 'lucide-react'
+import { Edit2, Trash2, Plus, Receipt, X, ArrowDown, Tag, Split } from 'lucide-react'
+import { TagPicker } from '../components/TagPicker'
+import { useTags } from '../hooks/useTags'
+import { splitTransaction } from '../api/transactions'
 
 import { useSaveFeedback } from '../hooks/useSaveFeedback'
 import { CompactModal } from '../components/CompactModal'
@@ -43,7 +46,7 @@ import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
 import { CategoryCircle, CategoryPicker } from '../components/CategoryPicker'
 import React from 'react'
 import { AmountEntry } from '../components/AmountEntry'
-import { decimalSeparator, formatAmountInput, parseAmountInput } from '../utils/amountInput'
+import { decimalSeparator, formatAmountInput, nextAmountInput, parseAmountInput } from '../utils/amountInput'
 import { useRowOwner } from '../hooks/useRowOwner'
 import { MemberAvatar } from '../components/MemberAvatar'
 
@@ -60,9 +63,11 @@ interface VarForm {
   categoryId: string
   note: string
   date: string
+  /** Trip / project tag ('' = none) */
+  tagId: string
 }
 
-const emptyForm = (month: number, year: number): VarForm => ({ amount: '', categoryId: '', note: '', date: defaultEntryDate(month, year) })
+const emptyForm = (month: number, year: number): VarForm => ({ amount: '', categoryId: '', note: '', date: defaultEntryDate(month, year), tagId: '' })
 
 
 const pillStyle = (active: boolean): React.CSSProperties => ({
@@ -102,6 +107,10 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
   const [newCatMode, setNewCatMode] = useState(false)
   const [newCatName, setNewCatName] = useState('')
   const [csvOpen, setCsvOpen] = useState(false)
+  const { tags } = useTags()
+  // Split payment (editing only): the parts after the first; the first part is
+  // the remainder and keeps the form's category. null = not splitting.
+  const [splitParts, setSplitParts] = useState<{ amount: string; categoryId: string }[] | null>(null)
   const [activeCategory, setActiveCategory] = useState<string | null>(null)
   const [openSwipeId, setOpenSwipeId] = useState<string | null>(null)
   const suggestion = useCategorySuggestion({
@@ -183,6 +192,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
   const openAdd = () => {
     setEditing(null)
     setForm(emptyForm(month, year))
+    setSplitParts(null)
     setNewCatMode(false)
     setNewCatName('')
     setSheetOpen(true)
@@ -193,7 +203,8 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
   const openEdit = (e: VariableExpense) => {
     if (!rowActions(e, offline, isMine(e.created_by)).canEdit) { if (offline) notify(t.offline.editOffline); return }
     setEditing(e)
-    setForm({ amount: formatAmountInput(e.amount, decimalSeparator(locale)), categoryId: String(e.categoryId), note: e.note, date: e.date })
+    setForm({ amount: formatAmountInput(e.amount, decimalSeparator(locale)), categoryId: String(e.categoryId), note: e.note, date: e.date, tagId: e.tagId ?? '' })
+    setSplitParts(null)
     setNewCatMode(false)
     setSheetOpen(true)
   }
@@ -204,6 +215,20 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
     setOpenSwipeId(null)
     undoableDelete(id, () => deleteVariableExpense(id))
   }
+
+  const splitTotal = parseAmountInput(form.amount) ?? 0
+  const splitOthers = (splitParts ?? []).reduce((sum, p) => sum + (parseAmountInput(p.amount) ?? 0), 0)
+  const splitRest = Math.round((splitTotal - splitOthers) * 100) / 100
+  const splitValid = !!splitParts && splitParts.length > 0 && splitRest > 0
+    && splitParts.every(p => (parseAmountInput(p.amount) ?? 0) > 0 && !!p.categoryId)
+
+  // Second line of a row: category (when the note is the title), tag, split marker
+  const metaLine = (e: VariableExpense, subtitle: string) => (subtitle || e.tagName || e.splitGroup) ? (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', marginTop: 2, minWidth: 0 }}>
+      {e.splitGroup && <Split size={11} aria-label={t.tags.splitBadge} style={{ flexShrink: 0 }} />}
+      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{[subtitle, e.tagName ? `#${e.tagName}` : ''].filter(Boolean).join(' · ')}</span>
+    </div>
+  ) : null
 
   const handleSave = async () => {
     const amount = (parseAmountInput(form.amount) ?? NaN)
@@ -219,7 +244,8 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
       } else {
         catId = form.categoryId
         const bs = getBudgetForCat(catId)
-        if (bs) {
+        // (a split only redistributes money already counted: no limit warning)
+        if (bs && !splitParts) {
           const newSpent = bs.spent + amount
           const newPct = (newSpent / bs.limit) * 100
           if (newPct >= 100 && bs.percentage < 100) showToast(t.expenses.variable.toastLimitExceeded.replace('{name}', bs.categoryName))
@@ -228,16 +254,23 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
       }
 
       if (editing?.id) {
-        await updateVariableExpense(editing.id, { amount, categoryId: catId, note: form.note, date: form.date })
+        await updateVariableExpense(editing.id, { amount, categoryId: catId, note: form.note, date: form.date, tagId: form.tagId || null })
+        if (splitParts && splitValid) {
+          await splitTransaction(editing.id, [
+            { amount: splitRest, categoryId: catId },
+            ...splitParts.map(p => ({ amount: parseAmountInput(p.amount) ?? 0, categoryId: p.categoryId })),
+          ])
+          await Promise.all(['variableExpenses', 'summaryCards', 'dashboardChart', 'monthlySeries', 'tags'].map(k => qc.invalidateQueries({ queryKey: [k] })))
+        }
         setSheetOpen(false)
         feedback.saved()
       } else {
-        const id = await addVariableExpense({ amount, categoryId: catId, note: form.note, date: form.date })
+        const id = await addVariableExpense({ amount, categoryId: catId, note: form.note, date: form.date, tagId: form.tagId || null })
         setSheetOpen(false)
         feedback.saved(() => deleteVariableExpense(id))
       }
-    } catch {
-      feedback.failed()
+    } catch (err) {
+      feedback.failed(err)
     }
   }
 
@@ -383,7 +416,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
                             </div>
                             <div style={{ flex: 1, minWidth: 0 }}>
                               <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>{name}</span>
-                              {subtitle && <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{subtitle}</div>}
+                              {metaLine(e, subtitle)}
                               <PendingBadge state={e.pending} />
                             </div>
                             <span style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 15, color: 'var(--aurora-expense)', flexShrink: 0 }}>−{formatAmount(e.amount)}</span>
@@ -426,7 +459,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
                           </div>
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>{name}</span>
-                            {subtitle && <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{subtitle}</div>}
+                            {metaLine(e, subtitle)}
                               <PendingBadge state={e.pending} />
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }} onClick={ev => { if (!selectMode) ev.stopPropagation() }}>
@@ -473,11 +506,11 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
         onClose={() => setSheetOpen(false)}
         icon={ArrowDown} iconColor="#FB7185" iconBg="rgba(251,113,133,.16)"
         title={editing ? t.expenses.variable.editTitle : t.expenses.variable.addTitle}
-        submitLabel={editing ? t.common.saveChanges : t.fab.saveExpense}
+        submitLabel={splitParts ? t.tags.splitSave : editing ? t.common.saveChanges : t.fab.saveExpense}
         onSubmit={handleSave}
         autoFocusAmount={!editing}
         onDelete={editing?.id ? () => { const id = editing.id!; setSheetOpen(false); removeWithUndo(id) } : undefined}
-        submitDisabled={newCatMode ? !newCatName.trim() || !form.amount : !form.categoryId || !form.amount}
+        submitDisabled={(newCatMode ? !newCatName.trim() || !form.amount : !form.categoryId || !form.amount) || (splitParts !== null && !splitValid)}
         submitHint={!form.amount ? t.common.needAmount : newCatMode ? t.common.needName : t.common.needCategory}
         onImportCsv={editing ? undefined : () => { setSheetOpen(false); setTimeout(() => setCsvOpen(true), 150) }}
       >
@@ -530,6 +563,51 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
           />
         </div>
         <SuggestedCategoryHint name={quickCategories.find(c => c.id === suggestion.suggestedId)?.name} />
+        <TagPicker tags={tags} value={form.tagId} onChange={tagId => setForm(f => ({ ...f, tagId }))} />
+
+        {/* Split payment (N6): only an existing one-off row, online */}
+        {editing?.id && !editing.pending && !newCatMode && (splitParts === null ? (
+          <button type="button" onClick={() => setSplitParts([{ amount: '', categoryId: '' }])}
+            style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 99, border: '1px solid var(--aurora-gline)', background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
+            <Split size={13} aria-hidden="true" /> {t.tags.splitAction}
+          </button>
+        ) : (
+          <div role="group" aria-label={t.tags.splitTitle} style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 10, borderRadius: 14, border: '1px solid var(--aurora-gline)', background: 'var(--aurora-glass)' }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, fontFamily: "'Manrope', sans-serif", fontSize: 12.5 }}>
+              <span style={{ color: 'var(--aurora-lo)' }}>{t.tags.splitRest} · {quickCategories.find(c => c.id === form.categoryId)?.name ?? '—'}</span>
+              <span style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, color: splitRest > 0 ? 'var(--aurora-hi)' : 'var(--aurora-rose)' }}>{formatAmount(splitRest)}</span>
+            </div>
+            {splitParts.map((part, i) => (
+              <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <input
+                  type="text" inputMode="decimal" value={part.amount} aria-label={t.tags.partAmount}
+                  onChange={ev => { const v = nextAmountInput(ev.target.value, part.amount, decimalSeparator(locale)); setSplitParts(ps => ps!.map((p, j) => j === i ? { ...p, amount: v } : p)) }}
+                  placeholder="0" style={{ width: 84, flexShrink: 0, background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', borderRadius: 10, padding: '7px 10px', color: 'var(--aurora-hi)', fontFamily: "'Outfit', sans-serif", fontSize: 13, outline: 'none' }}
+                />
+                <select
+                  value={part.categoryId} aria-label={t.tags.partCategory}
+                  onChange={ev => setSplitParts(ps => ps!.map((p, j) => j === i ? { ...p, categoryId: ev.target.value } : p))}
+                  style={{ flex: 1, minWidth: 0, background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', borderRadius: 10, padding: '7px 8px', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 12.5, colorScheme: 'var(--aurora-color-scheme)' }}
+                >
+                  <option value="" disabled>{t.expenses.variable.category}</option>
+                  {quickCategories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+                <button type="button" className="hit-44" aria-label={t.tags.splitRemovePart} title={t.tags.splitRemovePart}
+                  onClick={() => setSplitParts(ps => ps!.length > 1 ? ps!.filter((_, j) => j !== i) : null)}
+                  style={{ width: 30, height: 30, flexShrink: 0, borderRadius: 9, border: 'none', background: 'transparent', color: 'var(--aurora-faint)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <X size={14} />
+                </button>
+              </div>
+            ))}
+            {splitRest <= 0 && <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-rose)' }}>{t.tags.splitTooMuch}</span>}
+            {splitParts.length < 9 && (
+              <button type="button" onClick={() => setSplitParts(ps => [...ps!, { amount: '', categoryId: '' }])}
+                style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 4px', border: 'none', background: 'transparent', color: 'var(--aurora-violet-text)', fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
+                <Plus size={13} aria-hidden="true" /> {t.tags.splitAddPart}
+              </button>
+            )}
+          </div>
+        ))}
       </CompactModal>
 
       {selectMode && (

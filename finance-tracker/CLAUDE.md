@@ -89,7 +89,7 @@ npm run preview   # preview buildu
 
 ## Databázové migrácie
 
-Migrácie sú číslované SQL súbory v `backend/migrations/` (posledná v čase písania je 036; vždy over cez `ls backend/migrations`), spúšťa ich `backend/src/scripts/migrate.ts` (`npm run db:migrate`) pri každom deployi v GitHub Actions. Nová migrácia = **ďalšie číslo** za poslednou a patrí **len do `backend/migrations/`**. `backend/drizzle/` je zmrazená pôvodná schéma (len pre prázdnu databázu cez `npm run db:setup`) — **nič do nej nepridávať**. CI overuje, že schéma postavená od nuly zodpovedá `backend/src/db/schema.ts` (`npm run db:check-schema`).
+Migrácie sú číslované SQL súbory v `backend/migrations/` (posledná v čase písania je 040; vždy over cez `ls backend/migrations`), spúšťa ich `backend/src/scripts/migrate.ts` (`npm run db:migrate`) pri každom deployi v GitHub Actions. Nová migrácia = **ďalšie číslo** za poslednou a patrí **len do `backend/migrations/`**. `backend/drizzle/` je zmrazená pôvodná schéma (len pre prázdnu databázu cez `npm run db:setup`) — **nič do nej nepridávať**. CI overuje, že schéma postavená od nuly zodpovedá `backend/src/db/schema.ts` (`npm run db:check-schema`).
 
 **Spustenie migrácií v produkcii** (vnútri Docker kontajnera):
 ```bash
@@ -129,6 +129,12 @@ docker exec finance-tracker-repo-backend-1 node dist/scripts/migrate.js
 - Automatický limit kategórie sa prepočíta aj pri prvom načítaní kategórií v novom mesiaci (`refreshLimitsForNewMonth`)
 - **Štvrťročné / ročné fixné výdavky**: v JSON popise navyše `p` (3 alebo 12) a `m` (mesiac platby 1–12); mesačná položka sa ukladá bez nich (popis = identita série, nesmie sa zmeniť). Počítajú sa celé v mesiaci platby a medzi tým vôbec (`occursInMonth` v `backend/src/lib/recurring.ts` aj `hooks/useFixedExpenses.ts`); stránka Fixné ukazuje mesačný priemer (`monthlyEquivalent`). Zoznam „teraz“ (`useFixedExpenses()` bez mesiaca) obsahuje aj položky mimo mesiaca platby, mesačný zoznam nie
 - **Vklad do sporenia je prevod**: `savings_deposits` znižujú Celkový zostatok (v mesiaci vkladu, len v sledovaných mesiacoch), ale nie sú výdavok ani súčasť miery úspory; zmazaním vkladu alebo cieľa sa suma vráti
+
+## Štítky a rozdelenie platby (migrácia 040)
+
+- **Štítky (N7)**: tabuľka `tags` (názov, farba, voliteľný `budget`), na transakcii `tag_id` (jeden štítok na riadok, `ON DELETE SET NULL`). API `GET/POST/PATCH/DELETE /api/tags`; zoznam nesie `spent` a `count` (výdavky so štítkom, celé obdobie). `GET /api/transactions?tag=` filtruje. Správa v Kategórie → Štítky (`components/TagsSection.tsx`), výber vo formulári výdavku (`TagPicker`), filter v Hľadať (odovzdanie cez `sessionStorage` `finvu_search_tag`)
+- **Rozdelenie platby (N6)**: `POST /api/transactions/:id/split` `{ parts: [{ amount, categoryId }] }` (2–10 častí, len jednorazový výdavok, súčet musí sedieť na cent, inak `SPLIT_SUM_MISMATCH`). Prvá časť ostáva na pôvodnom riadku, ďalšie sú nové bežné riadky s rovnakým popisom, dátumom a štítkom; všetky majú `split_group` = id pôvodného riadku. Rozpočty a súčty preto nepotrebujú výnimku
+- Záloha (`lib/backup.ts`) štítky ani `split_group` zatiaľ nenesie (rozdelené časti sa zálohujú ako bežné riadky)
 
 ## Modul Profil
 

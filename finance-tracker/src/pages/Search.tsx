@@ -4,6 +4,8 @@ import { Repeat, Tag, ArrowUp, ChevronDown } from 'lucide-react'
 import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
 import { GlassCard } from '../components/GlassCard'
 import { getTransactions } from '../api/transactions'
+import { useTags } from '../hooks/useTags'
+import { SEARCH_TAG_KEY } from '../utils/searchTag'
 import { parseDescription } from '../hooks/useFixedExpenses'
 import { useFormatters } from '../hooks/useFormatters'
 import { useTranslation } from '../i18n'
@@ -72,6 +74,14 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [memberSel, setMemberSel] = useState<MemberFilter>('all')
+  // Trip / project tag; Kategórie → Štítky → "Zobraziť platby" hands one over
+  const { tags } = useTags()
+  const [tag, setTag] = useState(() => {
+    try { return sessionStorage.getItem(SEARCH_TAG_KEY) ?? '' } catch { return '' }
+  })
+  // Used once: the next visit to Hľadať starts unfiltered (removed here, not in
+  // the initializer, which StrictMode runs twice)
+  useEffect(() => { try { sessionStorage.removeItem(SEARCH_TAG_KEY) } catch { /* private mode */ } }, [])
   const [paging, setPaging] = useState({ key: '', limit: PAGE })
   const { members } = useHousehold()
 
@@ -88,7 +98,7 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
 
   const min = parseAmount(minAmount)
   const max = parseAmount(maxAmount)
-  const hasFilter = !!(debounced || type !== 'all' || min !== undefined || max !== undefined || from || to || member !== 'all')
+  const hasFilter = !!(debounced || type !== 'all' || min !== undefined || max !== undefined || from || to || member !== 'all' || tag)
 
   // What the folded row says while amount / date filters are set: "od 20 €, 01.11.2026–30.11.2026"
   const range = (a: string | undefined, b: string | undefined) =>
@@ -99,11 +109,11 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
   ].filter(Boolean).join(', ')
 
   // A changed search starts again from the first page
-  const filterKey = JSON.stringify([debounced, type, min, max, from, to, scope, member])
+  const filterKey = JSON.stringify([debounced, type, min, max, from, to, scope, member, tag])
   const limit = paging.key === filterKey ? paging.limit : PAGE
 
   const { data, isFetching } = useQuery({
-    queryKey: ['search', debounced, type, min ?? null, max ?? null, from, to, scope, member, limit],
+    queryKey: ['search', debounced, type, min ?? null, max ?? null, from, to, scope, member, tag, limit],
     queryFn: () => getTransactions({
       q: debounced || undefined,
       type: type === 'all' ? undefined : type,
@@ -111,6 +121,7 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
       from: from || undefined, to: to || undefined,
       limit, scope,
       member: member === 'all' ? undefined : member,
+      tag: tag || undefined,
     }),
     // Without a filter the page lists the latest transactions instead of an empty hint
     enabled: !!user,
@@ -121,7 +132,7 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
   const total = data?.total ?? 0
 
   function reset() {
-    setText(''); setDebounced(''); setType('all'); setMinAmount(''); setMaxAmount(''); setFrom(''); setTo(''); setMemberSel('all')
+    setText(''); setDebounced(''); setType('all'); setMinAmount(''); setMaxAmount(''); setFrom(''); setTo(''); setMemberSel('all'); setTag('')
   }
 
   return (
@@ -149,6 +160,13 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
               <button key={v} type="button" onClick={() => setType(v)} style={chipStyle(type === v)}>{label}</button>
             ))}
           </div>
+          {tags.length > 0 && (
+            <div role="group" aria-label={t.tags.label} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {tags.map(tg => (
+                <button key={tg.id} type="button" aria-pressed={tag === tg.id} onClick={() => setTag(cur => cur === tg.id ? '' : tg.id)} style={chipStyle(tag === tg.id)}>#{tg.name}</button>
+              ))}
+            </div>
+          )}
           <button
             type="button"
             className="search-more-toggle"

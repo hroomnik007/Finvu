@@ -21,6 +21,9 @@ function toVariableExpense(t: ApiTransaction): VariableExpense {
     categoryName: t.categoryName,
     categoryColor: t.categoryColor,
     categoryIcon: t.categoryIcon,
+    tagId: t.tagId ?? null,
+    tagName: t.tagName ?? null,
+    splitGroup: t.splitGroup ?? null,
   }
 }
 
@@ -78,6 +81,7 @@ export function useVariableExpenses(month?: number, year?: number, scope: DataSc
       description: expense.note,
       date: expense.date,
       isFixed: false,
+      ...(expense.tagId ? { tagId: expense.tagId } : {}),
     }, createTransaction)
     if (!queued) await invalidate()
     return id
@@ -89,6 +93,7 @@ export function useVariableExpenses(month?: number, year?: number, scope: DataSc
       categoryId: changes.categoryId ?? null,
       description: changes.note,
       date: changes.date,
+      ...(changes.tagId !== undefined ? { tagId: changes.tagId } : {}),
     })
     await invalidate()
   }, [invalidate])

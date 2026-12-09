@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { QuickEntryField } from './QuickEntryField'
+import { TagPicker } from './TagPicker'
+import { useTags } from '../hooks/useTags'
 import { subscribeAddForm } from '../utils/addFormEvents'
 import { Plus, X, ArrowUp, ArrowDown, Tag, Repeat, PiggyBank } from 'lucide-react'
 import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
@@ -128,6 +130,8 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
   const [varCatId, setVarCatId] = useState('')
   const [varNote, setVarNote] = useState('')
   const [varDate, setVarDate] = useState(() => defaultEntryDate(month, year))
+  const [varTagId, setVarTagId] = useState('')
+  const { tags } = useTags()
   const [varNewCatMode, setVarNewCatMode] = useState(false)
   const [varNewCatName, setVarNewCatName] = useState('')
 
@@ -170,7 +174,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
         setIncAmt(prefill?.amount ?? ''); setIncLabel(prefill?.note ?? ''); setIncDate(defaultEntryDate(month, year)); setIncRecurring(false)
       } else if (type === 'variable') {
         setVarAmt(prefill?.amount ?? ''); setVarCatId(''); setVarNote(prefill?.note ?? ''); setVarDate(defaultEntryDate(month, year))
-        setVarNewCatMode(false); setVarNewCatName('')
+        setVarNewCatMode(false); setVarNewCatName(''); setVarTagId('')
       } else if (type === 'fixed') {
         setFixLabel(''); setFixAmt(prefill?.amount ?? ''); setFixDay('1'); setFixCatId(''); setFixPeriod(1); setFixAnchor(new Date().getMonth() + 1)
       } else if (type === 'category') {
@@ -249,7 +253,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
           else if (newPct >= 90 && bs.percentage < 90) showToast(t.expenses.categories.nearLimitToast.replace('{name}', bs.categoryName))
         }
       }
-      const id = await addVariableExpense({ amount: amt, categoryId: catId, note: varNote, date: varDate })
+      const id = await addVariableExpense({ amount: amt, categoryId: catId, note: varNote, date: varDate, tagId: varTagId || null })
       closeModal()
       feedback.saved(() => deleteVariableExpense(id))
     } catch (err) {
@@ -436,6 +440,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
           />
         </div>
         <SuggestedCategoryHint name={categoryName(varSuggestion.suggestedId)} />
+        <TagPicker tags={tags} value={varTagId} onChange={setVarTagId} />
       </CompactModal>
 
       {/* ── ADD FIXED EXPENSE modal ───────────────────────────────────────── */}
