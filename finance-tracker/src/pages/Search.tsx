@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Repeat } from 'lucide-react'
+import { Repeat, Tag, ArrowUp } from 'lucide-react'
+import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
 import { GlassCard } from '../components/GlassCard'
 import { getTransactions } from '../api/transactions'
 import { parseDescription } from '../hooks/useFixedExpenses'
@@ -33,9 +34,10 @@ const labelStyle: React.CSSProperties = {
 }
 const chipStyle = (active: boolean): React.CSSProperties => ({
   padding: '7px 14px', borderRadius: 12, fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: "'Manrope', sans-serif",
-  background: active ? 'rgba(139,92,246,0.18)' : 'var(--aurora-glass)',
-  color: active ? 'var(--aurora-violet-text)' : 'var(--aurora-lo)',
-  border: active ? '1px solid rgba(139,92,246,0.45)' : '1px solid var(--aurora-gline)',
+  // Same active state as the filter pills on Variabilné / Fixné
+  background: active ? 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))' : 'var(--aurora-glass)',
+  color: active ? '#fff' : 'var(--aurora-lo)',
+  border: active ? '1px solid transparent' : '1px solid var(--aurora-gline)',
 })
 
 // "12,5" or "12.5" → 12.5; empty or invalid → undefined
@@ -199,12 +201,22 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
                         const income = r.type === 'income'
                         const owner = memberOptions.length > 0 ? membersById.get(r.userId) : undefined
                         return (
-                          <DenseRow key={r.id} style={{ padding: '10px 14px' }}>
+                          <DenseRow key={r.id}>
                             {owner && (
                               <span role="img" aria-label={owner.name} title={owner.name} style={{ display: 'inline-flex', flexShrink: 0 }}>
                                 <MemberAvatar userId={owner.id} userName={owner.name} size={24} avatarUrl={owner.avatar_url} />
                               </span>
                             )}
+                            {(() => {
+                              // Category icon like every other list; an income without a category gets the income arrow
+                              const color = r.categoryColor ?? (income ? 'var(--aurora-emerald)' : '#9D84D4')
+                              const Icon = r.categoryIcon ? (CATEGORY_ICON_MAP[r.categoryIcon] ?? Tag) : income ? ArrowUp : Tag
+                              return (
+                                <div style={{ width: 38, height: 38, borderRadius: 12, background: r.categoryColor ? r.categoryColor + '25' : 'color-mix(in srgb, ' + color + ' 15%, transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                  <Icon size={17} color={color} strokeWidth={1.8} />
+                                </div>
+                              )
+                            })()}
                             <div style={{ flex: 1, minWidth: 0 }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)' }}>
                                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label || '—'}</span>

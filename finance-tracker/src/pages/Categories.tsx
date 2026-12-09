@@ -168,7 +168,7 @@ function SortableGridCard({ cat, status, familyStatus, split, formatAmount, t, o
       {cat.budgetLimit == null && status && status.spent > 0 && (
         <>
           <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 18, fontWeight: 700, color: 'var(--aurora-expense)', marginBottom: 8 }}>
-            −{formatAmount(status.spent)}
+            {formatAmount(status.spent)}
           </div>
           <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)' }}>{t.expenses.categories.spent}</div>
         </>
@@ -218,7 +218,7 @@ function SortableListCard(props: CardProps) {
         </div>
       )}
       {cat.budgetLimit == null && status && status.spent > 0 && (
-        <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-expense)', flexShrink: 0 }}>−{formatAmount(status.spent)}</span>
+        <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-expense)', flexShrink: 0 }}>{formatAmount(status.spent)}</span>
       )}
     </div>
   )
@@ -273,7 +273,7 @@ function SortableMobileCard({ cat, status, familyStatus, split, formatAmount, t,
           </div>
           <CategoryBudget cat={cat} status={status} familyStatus={familyStatus} split={split} compact />
           {cat.budgetLimit == null && status && status.spent > 0 && (
-            <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 12, fontWeight: 700, color: 'var(--aurora-expense)' }}>−{formatAmount(status.spent)}</span>
+            <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 12, fontWeight: 700, color: 'var(--aurora-expense)' }}>{formatAmount(status.spent)}</span>
           )}
         </div>
       </SwipeableRow>

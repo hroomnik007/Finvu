@@ -279,11 +279,7 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
                             </div>
                             <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
                               <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{income.label}</span>
-                              {income.recurring && (
-                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 700, padding: '2px 7px', borderRadius: 99, background: 'rgba(139,92,246,0.15)', color: 'var(--aurora-violet-text)', whiteSpace: 'nowrap', flexShrink: 0 }}>
-                                  <Repeat size={8} /> {t.income.recurringBadge}
-                                </span>
-                              )}
+                              {income.recurring && <Repeat size={11} color="var(--aurora-faint)" aria-label={t.income.recurringBadge} style={{ flexShrink: 0 }} />}
                               {income.recurring && income.date > todayISO() && (
                                 // Counts in the balance from its payday on (like a fixed expense on its due day)
                                 <span style={{ fontSize: 12, fontWeight: 700, padding: '2px 7px', borderRadius: 99, background: 'color-mix(in srgb, var(--aurora-amber) 15%, transparent)', color: 'var(--aurora-amber)', whiteSpace: 'nowrap', flexShrink: 0 }}>
@@ -315,11 +311,7 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
                             </div>
                             <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
                               <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{income.label}</span>
-                              {income.recurring && (
-                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 700, padding: '2px 7px', borderRadius: 99, background: 'rgba(139,92,246,0.15)', color: 'var(--aurora-violet-text)', whiteSpace: 'nowrap', flexShrink: 0 }}>
-                                  <Repeat size={8} /> {t.income.recurringBadge}
-                                </span>
-                              )}
+                              {income.recurring && <Repeat size={11} color="var(--aurora-faint)" aria-label={t.income.recurringBadge} style={{ flexShrink: 0 }} />}
                               {income.recurring && income.date > todayISO() && (
                                 // Counts in the balance from its payday on (like a fixed expense on its due day)
                                 <span style={{ fontSize: 12, fontWeight: 700, padding: '2px 7px', borderRadius: 99, background: 'color-mix(in srgb, var(--aurora-amber) 15%, transparent)', color: 'var(--aurora-amber)', whiteSpace: 'nowrap', flexShrink: 0 }}>

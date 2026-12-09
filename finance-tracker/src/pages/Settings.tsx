@@ -2,7 +2,7 @@ import { pluralForm as pluralFormOf } from '../utils/plural'
 import { useState, useEffect, useRef, useMemo, useId, createContext, useContext } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import {
-  X, Palette, Bell, Shield, Database, User, Wallet, Monitor, Laptop, Smartphone, Tablet,
+  X, Palette, Droplet, Image as ImageIcon, Bell, Shield, Database, User, Wallet, Monitor, Laptop, Smartphone, Tablet,
   CalendarClock, Users, PiggyBank, KeyRound, Hash, ChevronRight, Check, Sun, Moon, SunMoon,
   AlertTriangle, Trash2, RotateCcw, UserX, Ban, ArrowLeft,
   ShieldCheck,
@@ -928,7 +928,7 @@ export function SettingsPage() {
             <>
               {/* Card 1: Téma */}
               <SectionCard>
-                <SectionHeader icon={Palette} label={t.settings.theme} />
+                <SectionHeader icon={SunMoon} label={t.settings.theme} />
                 <div className="divide-y divide-white/[0.04] lg:grid lg:grid-cols-2 lg:gap-x-6 lg:divide-y-0">
                   <SettingRow label={t.settings.theme} sublabel={t.settings.themeSubtitle}>
                     <div style={{ display: 'flex', gap: 6 }}>
@@ -963,7 +963,7 @@ export function SettingsPage() {
 
               {/* Card 2: Farba tlačidiel */}
               <SectionCard>
-                <SectionHeader icon={Palette} label={t.settings.accentColor} />
+                <SectionHeader icon={Droplet} label={t.settings.accentColor} />
                 <div style={{ padding: '12px 20px 16px' }}>
                   <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', marginBottom: 14, marginTop: 0 }}>{t.settings.accentColorDescription}</p>
                   <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
@@ -995,7 +995,7 @@ export function SettingsPage() {
 
               {/* Card 3: Pozadie */}
               <SectionCard>
-                <SectionHeader icon={Palette} label={t.settings.backgroundColor} />
+                <SectionHeader icon={ImageIcon} label={t.settings.backgroundColor} />
                 <div style={{ padding: '12px 20px 16px' }}>
                   <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', marginBottom: 14, marginTop: 0 }}>{t.settings.backgroundColorDescription}</p>
                   <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>

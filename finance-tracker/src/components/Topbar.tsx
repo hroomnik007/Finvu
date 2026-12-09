@@ -235,7 +235,7 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
           {showToggle && familyToggle}
           {showMonth && monthNav}
-          {divider}
+          {(showMonth || showToggle) && divider}
           {showAdd && onOpenAdd && (
             <button
               onClick={onOpenAdd}
@@ -265,19 +265,20 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
 
       {/* ── Mobile: row 1 always + row 2 conditionally ── */}
       <div className="md:hidden" style={{ paddingTop: 'max(20px, var(--safe-top))' }}>
-        {/* Row 1 */}
+        {/* Row 1: logo | month nav (centred) | notifications + avatar */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 52, padding: '0 14px' }}>
           {logoMark(36)}
-          <div style={{ flex: 1 }} />
+          <div style={{ flex: 1, display: 'flex', justifyContent: 'center', minWidth: 0 }}>
+            {showMonth && monthNav}
+          </div>
           <NotificationCenter onNavigate={onNavigate} />
           {avatarEl(44)}
         </div>
 
-        {/* Row 2: month nav + toggle — only on relevant pages */}
-        {(showMonth || showToggle) && (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: showMonth ? 'space-between' : 'flex-end', padding: '4px 14px 8px', gap: 8 }}>
-            {showMonth && monthNav}
-            {showToggle && familyToggle}
+        {/* Row 2: the own/family toggle, only where it applies */}
+        {showToggle && (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', padding: '4px 14px 8px', gap: 8 }}>
+            {familyToggle}
           </div>
         )}
       </div>

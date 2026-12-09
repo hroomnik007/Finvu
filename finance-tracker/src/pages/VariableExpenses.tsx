@@ -322,21 +322,15 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
             )}
           </HeroCard>
 
-          {!selectMode && filteredSorted.length > 0 && (
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-              <button type="button" onClick={() => setSelectMode(true)} style={{ padding: '7px 14px', borderRadius: 12, fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: "'Manrope', sans-serif", background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', border: '1px solid var(--aurora-gline)' }}>
-                {t.expenses.variable.selectMode}
-              </button>
-            </div>
-          )}
-
-          {/* Category filter pills */}
-          {categoriesWithExpenses.length > 0 && (
-            <div style={{ minWidth: 0 }}>
-              <div style={{ display: 'flex', gap: 8, overflowX: 'auto', flexWrap: 'nowrap' }}>
-                <button type="button" onClick={() => setActiveCategory(null)} style={pillStyle(activeCategory === null)}>
-                  {t.expenses.variable.allCategories}
-                </button>
+          {/* Category filter pills + "Označiť viac" on one row (the button used to take a row of its own) */}
+          {(categoriesWithExpenses.length > 0 || (!selectMode && filteredSorted.length > 0)) && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+              <div style={{ display: 'flex', gap: 8, overflowX: 'auto', flexWrap: 'nowrap', flex: 1, minWidth: 0 }}>
+                {categoriesWithExpenses.length > 0 && (
+                  <button type="button" onClick={() => setActiveCategory(null)} style={pillStyle(activeCategory === null)}>
+                    {t.expenses.variable.allCategories}
+                  </button>
+                )}
                 {categoriesWithExpenses.map(c => {
                   const Icon = CATEGORY_ICON_MAP[c.icon ?? ''] ?? Tag
                   return (
@@ -347,6 +341,11 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
                   )
                 })}
               </div>
+              {!selectMode && filteredSorted.length > 0 && (
+                <button type="button" onClick={() => setSelectMode(true)} style={{ padding: '8px 14px', borderRadius: 14, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: "'Manrope', sans-serif", background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', border: '1px solid var(--aurora-gline)', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                  {t.expenses.variable.selectMode}
+                </button>
+              )}
             </div>
           )}
 

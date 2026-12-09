@@ -74,13 +74,13 @@
   --aurora-gline:   rgba(34,26,46,.09);
   --aurora-hover:   rgba(34,26,46,.05);
 
-  --aurora-hero-bg:      linear-gradient(145deg,#fff,#F3ECDD);
+  --aurora-hero-bg:      linear-gradient(145deg,#fff,#EAF3FD);
   --aurora-blob-opacity:      .22;
   --aurora-blob-opacity-soft: .14;
   --aurora-card-shadow:  0 1px 3px rgba(34,26,46,.05);
   --aurora-hero-shadow:  0 4px 20px rgba(34,26,46,.06);
 
-  --aurora-panel:         #FFFDF8;
+  --aurora-panel:         #FFFFFF;
   --aurora-color-scheme:  light;
 }
 

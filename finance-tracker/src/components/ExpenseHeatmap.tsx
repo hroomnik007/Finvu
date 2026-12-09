@@ -81,10 +81,10 @@ export function ExpenseHeatmap({ expenses, month, year, categories = [], onNavig
 
   return (
     <GlassCard radius={20} style={{ height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}>
-      <h3 className="text-center lg:text-left" style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', marginBottom: 4 }}>
+      <h3 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', marginBottom: 4 }}>
         {t.dashboard.heatmapTitle}
       </h3>
-      <p className="text-center lg:text-left" style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', marginBottom: 12, textTransform: 'capitalize' }}>
+      <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', marginBottom: 12, textTransform: 'capitalize' }}>
         {monthLabel}
       </p>
 
