@@ -84,7 +84,12 @@ export const cs: Translations = {
     fcVarAll: 'Variabilní výdaje',
     fcVarRest: 'Variabilní do konce (odhad)',
     fcVarRestSub: 'dosavadním tempem',
-    fcResult: 'Výsledek měsíce',
+    // D2 2026-12-09: the hero's month change and the forecast's end of month get their own names
+    heroMonthChange: 'Změna v {month}',
+    fcResultEnd: 'Konec {month}',
+    fcResultEndEstimate: 'Konec {month} (odhad)',
+    monthsIn: ['lednu', 'únoru', 'březnu', 'dubnu', 'květnu', 'červnu', 'červenci', 'srpnu', 'září', 'říjnu', 'listopadu', 'prosinci'],
+    monthsEndOf: ['ledna', 'února', 'března', 'dubna', 'května', 'června', 'července', 'srpna', 'září', 'října', 'listopadu', 'prosince'],
     fcEndBalance: 'Zůstatek účtu {date}',
     fcDays: { one: 'za {n} den', few: 'za {n} dny', many: 'za {n} dní' },
     monthEnd: 'Konec měsíce',

@@ -84,7 +84,12 @@ export const hu: Translations = {
     fcVarAll: 'Változó kiadások',
     fcVarRest: 'Változó a hónap végéig (becslés)',
     fcVarRestSub: 'az eddigi ütemben',
-    fcResult: 'A hónap eredménye',
+    // D2 2026-12-09: the hero's month change and the forecast's end of month get their own names
+    heroMonthChange: 'Változás {month}',
+    fcResultEnd: '{month} vége',
+    fcResultEndEstimate: '{month} vége (becslés)',
+    monthsIn: ['januárban', 'februárban', 'márciusban', 'áprilisban', 'májusban', 'júniusban', 'júliusban', 'augusztusban', 'szeptemberben', 'októberben', 'novemberben', 'decemberben'],
+    monthsEndOf: ['Január', 'Február', 'Március', 'Április', 'Május', 'Június', 'Július', 'Augusztus', 'Szeptember', 'Október', 'November', 'December'],
     fcEndBalance: 'Számlaegyenleg {date}',
     fcDays: { one: '{n} nap alatt', few: '{n} nap alatt', many: '{n} nap alatt' },
     monthEnd: 'Hónap vége',

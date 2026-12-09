@@ -84,7 +84,12 @@ export const en: Translations = {
     fcVarAll: 'Variable expenses',
     fcVarRest: 'Variable to month end (estimate)',
     fcVarRestSub: 'at the pace so far',
-    fcResult: 'Result of the month',
+    // D2 2026-12-09: the hero's month change and the forecast's end of month get their own names
+    heroMonthChange: 'Change in {month}',
+    fcResultEnd: 'End of {month}',
+    fcResultEndEstimate: 'End of {month} (forecast)',
+    monthsIn: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+    monthsEndOf: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
     fcEndBalance: 'Account balance on {date}',
     fcDays: { one: 'in {n} day', few: 'in {n} days', many: 'in {n} days' },
     monthEnd: 'End of month',

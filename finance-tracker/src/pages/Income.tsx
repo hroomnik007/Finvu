@@ -347,15 +347,11 @@ export function IncomePage({ month, year, scope = 'personal', onMonthChange }: I
             </>
           )}
 
-          {/* Phone: the year under the list (on desktop it is the right panel) */}
-          <div className="lg:hidden" style={{ marginTop: 16, paddingBottom: 'var(--page-pad-bottom)' }}>
+          {/* The year under the list, phone and desktop alike: a month has only a
+              few incomes, so a right panel left a gap (owner, P1 2026-12-09) */}
+          <div style={{ marginTop: 16, paddingBottom: 'var(--page-pad-bottom)' }}>
             {yearCard}
           </div>
-        </div>
-
-        {/* Right panel — desktop only, like Variabilné / Fixné: the year by month */}
-        <div className="hidden lg:block" style={{ width: 280, flexShrink: 0, margin: '20px 20px 20px 0', overflowY: 'auto' }}>
-          {yearCard}
         </div>
 
       </div>

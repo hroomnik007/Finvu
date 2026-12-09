@@ -80,14 +80,14 @@ export function BottomSheet({ open, onClose, title, children, footer, onImportCs
         className={isMobile ? 'slide-up' : 'modal-in'}
         style={{
           background: 'var(--bg2)',
-          border: '1px solid rgba(139,92,246,0.2)',
+          border: '1px solid var(--aurora-gline)',
           borderRadius: isMobile ? '24px 24px 0 0' : 20,
           width: isMobile ? '100%' : 440,
           maxHeight: '90svh',
           overflow: 'hidden',
           display: 'flex',
           flexDirection: 'column',
-          boxShadow: '0 -8px 60px rgba(139,92,246,0.15)',
+          boxShadow: '0 -8px 60px rgba(0,0,0,0.45)',
           transform: `translateY(${translateY}px)`,
           transition: isDragging ? 'none' : 'transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
           touchAction: 'none',
@@ -137,9 +137,9 @@ export function BottomSheet({ open, onClose, title, children, footer, onImportCs
                 style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   width: 36, height: 36, borderRadius: 10,
-                  background: 'rgba(139,92,246,0.1)',
-                  border: '1px solid rgba(139,92,246,0.3)',
-                  color: 'var(--violet)', cursor: 'pointer',
+                  background: 'var(--aurora-glass)',
+                  border: '1px solid transparent',
+                  color: 'var(--aurora-hi)', cursor: 'pointer',
                 }}
                 title={t.settings.importStatement}
                 aria-label={t.settings.importStatement}

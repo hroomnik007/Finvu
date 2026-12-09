@@ -380,7 +380,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
           <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-expense)', lineHeight: 1.15, wordBreak: 'break-word' }}>{heroValue(formatAmount(animatedExpenses))}</div>
         </div>
         <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '10px 12px', flex: 1, minWidth: 0 }}>
-          <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{t.dashboard.monthResult}</div>
+          <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{t.dashboard.heroMonthChange.replace('{month}', t.dashboard.monthsIn[month - 1])}</div>
           <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: monthResult < 0 ? 'var(--aurora-rose)' : 'var(--aurora-emerald)', lineHeight: 1.15, wordBreak: 'break-word' }}>{heroValue(signedAmount(monthResult))}</div>
         </div>
       </div>
@@ -535,7 +535,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
         title={isCurrentMonth || isFutureMonth ? t.dashboard.forecastTitle : t.dashboard.monthEnd}
         note={isCurrentMonth ? pluralText(daysInMonth - dayOfMonth, t.dashboard.daysLeft, locale) : undefined}
         rows={forecastRows}
-        resultLabel={t.dashboard.fcResult}
+        resultLabel={(isCurrentMonth || isFutureMonth ? t.dashboard.fcResultEndEstimate : t.dashboard.fcResultEnd).replace('{month}', t.dashboard.monthsEndOf[month - 1])}
         resultText={predictedBalanceText}
         resultColor={predictedBalanceColor}
         end={lowestAhead ? {

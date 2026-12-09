@@ -84,7 +84,12 @@ export const pl: Translations = {
     fcVarAll: 'Wydatki zmienne',
     fcVarRest: 'Zmienne do końca (prognoza)',
     fcVarRestSub: 'dotychczasowym tempem',
-    fcResult: 'Wynik miesiąca',
+    // D2 2026-12-09: the hero's month change and the forecast's end of month get their own names
+    heroMonthChange: 'Zmiana w {month}',
+    fcResultEnd: 'Koniec {month}',
+    fcResultEndEstimate: 'Koniec {month} (prognoza)',
+    monthsIn: ['styczniu', 'lutym', 'marcu', 'kwietniu', 'maju', 'czerwcu', 'lipcu', 'sierpniu', 'wrześniu', 'październiku', 'listopadzie', 'grudniu'],
+    monthsEndOf: ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'],
     fcEndBalance: 'Saldo konta {date}',
     fcDays: { one: 'w {n} dzień', few: 'w {n} dni', many: 'w {n} dni' },
     monthEnd: 'Koniec miesiąca',

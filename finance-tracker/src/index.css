@@ -44,7 +44,7 @@
   --aurora-hero-shadow:  none;
 
   /* Solid (non-glass) elevated surface — modals, dropdowns, sidebar, tooltips */
-  --aurora-panel:         #14121C;
+  --aurora-panel:         #0B1828; /* M1 2026-12-09: navy, a shade above --aurora-bg (was violet-black #14121C) */
   --aurora-color-scheme:  dark;
 }
 
@@ -95,10 +95,11 @@
 
 /* === DARK THEME (default) === */
 :root, :root[data-theme="dark"] {
-  --bg:        #0d0b18;
-  --bg2:       #13101f;
-  --bg3:       #1a1630;
-  --bg4:       #211d3a;
+  /* M1 2026-12-09: legacy surfaces follow the navy palette (were violet-black) */
+  --bg:        #000D19;
+  --bg2:       #0B1828;
+  --bg3:       #13233A;
+  --bg4:       #1A2D47;
   --border:    rgba(255,255,255,0.07);
   --border2:   rgba(255,255,255,0.12);
   --text:      #f0eeff;
