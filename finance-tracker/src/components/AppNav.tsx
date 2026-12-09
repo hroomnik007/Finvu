@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react'
 import type { CSSProperties } from 'react'
 import {
-  LayoutDashboard, TrendingUp, CreditCard, Settings, Receipt, Tag, Search, ChevronRight, ChevronDown, PiggyBank, CalendarRange, Repeat, PanelLeftClose, PanelLeftOpen,
+  LayoutDashboard, TrendingUp, CreditCard, Settings, Receipt, Tag, Search, ChevronRight, ChevronDown, PiggyBank, CalendarRange, Repeat, ChevronLeft,
 } from 'lucide-react'
 import type { Page } from '../App'
 import { useTranslation } from '../i18n'
@@ -93,6 +93,7 @@ export function AppNav({ current, onChange, collapsed, onToggle, mobileOpen, onM
         />
       )}
 
+      <div className="nav-shell">
       <aside
         style={{
           width: isExpanded ? 'var(--sidebar-w)' : 'var(--sidebar-collapsed-w)',
@@ -111,10 +112,10 @@ export function AppNav({ current, onChange, collapsed, onToggle, mobileOpen, onM
           position: 'relative',
         }}
       >
-        {/* Logo; the collapse / expand button sits next to it (under it when collapsed) */}
+        {/* Logo only; the collapse / expand button sits on the panel's right edge */}
         <div style={{
           display: 'flex',
-          flexDirection: isExpanded ? 'row' : 'column',
+          flexDirection: 'row',
           alignItems: 'center',
           gap: 10,
           padding: '18px 14px',
@@ -129,17 +130,6 @@ export function AppNav({ current, onChange, collapsed, onToggle, mobileOpen, onM
               <div style={{ fontSize: 12, color: 'var(--aurora-faint)', fontFamily: "'Manrope', sans-serif", marginTop: 1, whiteSpace: 'nowrap' }}>{t.nav.appTagline}</div>
             </div>
           )}
-          <button
-            type="button"
-            onClick={onToggle}
-            className="nav-toggle"
-            aria-label={isExpanded ? t.nav.collapseSidebar : t.nav.expandSidebar}
-            title={`${isExpanded ? t.nav.collapseSidebar : t.nav.expandSidebar} (${isExpanded ? '←' : '→'})`}
-          >
-            {isExpanded
-              ? <PanelLeftClose size={16} strokeWidth={1.6} />
-              : <PanelLeftOpen size={16} strokeWidth={1.6} />}
-          </button>
         </div>
 
         {/* Main nav items */}
@@ -360,6 +350,19 @@ export function AppNav({ current, onChange, collapsed, onToggle, mobileOpen, onM
 
         </div>
       </aside>
+      {/* Collapse / expand: round button in the middle of the panel's right
+          edge (as before the redesign). Outside the aside, whose overflow:
+          hidden used to cut it in half. */}
+      <button
+        type="button"
+        onClick={onToggle}
+        className="nav-edge"
+        aria-label={isExpanded ? t.nav.collapseSidebar : t.nav.expandSidebar}
+        title={`${isExpanded ? t.nav.collapseSidebar : t.nav.expandSidebar} (${isExpanded ? '←' : '→'})`}
+      >
+        <ChevronLeft size={13} strokeWidth={2} style={{ transform: isExpanded ? 'none' : 'rotate(180deg)', transition: 'transform .25s ease' }} />
+      </button>
+      </div>
     </>
   )
 }

@@ -281,7 +281,7 @@ Zámok prihlasovania (`lib/loginLockout.ts`, `lib/lockoutStore.ts`, politika v `
 - Dashboard má na desktope (lg+) dva stĺpce (hlavný obsah vľavo, kontextový panel vpravo), na mobile jeden stĺpec; presné rozmery pozri `src/pages/Dashboard.tsx`
 
 ### Sidebar
-- Komponent `src/components/AppNav.tsx`; má rozbalený a zbalený stav, šírky idú cez CSS premenné `--sidebar-w` a `--sidebar-collapsed-w`. Tlačidlo zbaliť/rozbaliť je pri logu (`.nav-toggle`, viditeľné pri hover panela), nie riadok dole
+- Komponent `src/components/AppNav.tsx`; má rozbalený a zbalený stav, šírky idú cez CSS premenné `--sidebar-w` a `--sidebar-collapsed-w`. Tlačidlo zbaliť/rozbaliť je okrúhly 24 px gombík v strede pravej hrany panela (`.nav-edge`, vždy viditeľný; N1 2026-12-09 na želanie majiteľa, ako pred redizajnom). Je mimo `<aside>` v obale `.nav-shell`, lebo `overflow: hidden` panela ho kedysi orezal napoly. Nie pri logu, nie riadok dole, nie v hornej lište, nie vysúvanie po podržaní myši (všetko zamietnuté)
 
 ### Farby a pozadie
 - Pozadie stránky a farby všeobecne: tokeny `--aurora-bg` / `--aurora-bg-image` a ostatné `--aurora-*` z `src/index.css` (dark aj light), nie hardcoded hex
