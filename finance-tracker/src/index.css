@@ -1245,6 +1245,8 @@ html.has-session .boot-user { display: flex; }
 .budget-row:focus-visible { outline: 2px solid var(--aurora-violet); outline-offset: -2px; }
 
 /* Household activity: day cards flow into two columns on desktop, each card stays whole */
+@media (hover: hover) { .annual-export-item:hover { background: var(--aurora-hover) !important; } }
+
 /* Profil (U12): a full screen on the phone, today's window on desktop */
 .profile-panel { width: 100%; height: 100%; }
 @media (min-width: 1024px) {

@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { showErrorToast } from '../lib/toastStore'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, Download, Tag } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, Download, Tag } from 'lucide-react'
 import { GlassCard } from '../components/GlassCard'
 import { QueryError, Skeleton } from '../components/QueryState'
 import { getMonthlySeries } from '../api/transactions'
@@ -86,6 +87,45 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
     )
   }
 
+  const [exportOpen, setExportOpen] = useState(false)
+  const [pdfBusy, setPdfBusy] = useState(false)
+  const exportRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!exportOpen) return
+    const away = (e: MouseEvent) => { if (!exportRef.current?.contains(e.target as Node)) setExportOpen(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setExportOpen(false) }
+    document.addEventListener('mousedown', away)
+    document.addEventListener('keydown', esc)
+    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc) }
+  }, [exportOpen])
+
+  async function exportPdf() {
+    setPdfBusy(true)
+    try {
+      const { generateAnnualPdf } = await import('../lib/annualPdf')
+      const who = scope === 'family' && user?.household?.name ? `Rodina ${user.household.name}` : (user?.name ?? t.annual.title)
+      const label = (i: number) => t.months[i]
+      await generateAnnualPdf({
+        title: `${who} · ${year}`,
+        generated: `Finvu · ${new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'numeric', year: 'numeric' }).format(new Date())}`,
+        fileName: `finvu-rocny-prehlad-${year}.pdf`,
+        locale, currency,
+        chart: allRows.map(r => ({ label: label(r.index), income: r.income, expense: r.expense, empty: r.empty || beforeTracking(r.index) || isFutureMonth(r.month) })),
+        table: rows.map(r => ({ label: label(r.index), income: r.income, expense: r.expense, empty: r.empty })),
+        categories: categories.map(c => ({ name: c.name || t.annual.noCategory, total: c.total })),
+        totals: { income: totals.income, expense: totals.expense, rate },
+        labels: {
+          income: t.dashboard.income, expense: t.dashboard.expenses, balance: t.annual.balance, rate: t.annual.rate,
+          month: t.annual.month, total: t.annual.total, category: t.annual.category, amount: t.annual.amount, share: '%',
+        },
+      })
+    } catch {
+      showErrorToast(t.annual.exportPdfFailed)
+    } finally {
+      setPdfBusy(false)
+    }
+  }
+
   const yearBtn = (color: string, enabled: boolean): React.CSSProperties => ({ width: 26, height: 26, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', cursor: enabled ? 'pointer' : 'default', color, borderRadius: 7 })
 
   return (
@@ -94,16 +134,34 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
           <h1 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 20, fontWeight: 700, color: 'var(--aurora-hi)', margin: 0 }}>{t.annual.title}</h1>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          {/* Export sits next to the year it exports (it was alone under the page) */}
-          <button
-            type="button"
-            onClick={exportCsv}
-            disabled={months.length === 0}
-            title={t.annual.export}
-            style={{ opacity: months.length === 0 ? 0.45 : 1, display: 'inline-flex', alignItems: 'center', gap: 6, height: 34, padding: '0 12px', borderRadius: 20, border: '1px solid var(--aurora-gline)', background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', fontWeight: 600, fontSize: 12, cursor: months.length === 0 ? 'default' : 'pointer', fontFamily: "'Manrope', sans-serif", whiteSpace: 'nowrap' }}
-          >
-            <Download size={14} /> {t.annual.export}
-          </button>
+          {/* Export sits next to the year it exports; V1: PDF report or CSV table */}
+          <div ref={exportRef} style={{ position: 'relative' }}>
+            <button
+              type="button"
+              onClick={() => setExportOpen(v => !v)}
+              disabled={months.length === 0 || pdfBusy}
+              aria-haspopup="menu"
+              aria-expanded={exportOpen}
+              style={{ opacity: months.length === 0 ? 0.45 : 1, display: 'inline-flex', alignItems: 'center', gap: 6, height: 34, padding: '0 12px', borderRadius: 20, border: '1px solid var(--aurora-gline)', background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', fontWeight: 600, fontSize: 12, cursor: months.length === 0 ? 'default' : 'pointer', fontFamily: "'Manrope', sans-serif", whiteSpace: 'nowrap' }}
+            >
+              <Download size={14} /> {t.annual.export} <ChevronDown size={13} />
+            </button>
+            {exportOpen && (
+              <div role="menu" style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 30, minWidth: 200, padding: 6, borderRadius: 14, background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', boxShadow: 'var(--aurora-card-shadow)' }}>
+                {([
+                  [t.annual.exportPdf, t.annual.exportPdfSub, () => void exportPdf()],
+                  [t.annual.exportCsv, t.annual.exportCsvSub, exportCsv],
+                ] as const).map(([title, sub, run]) => (
+                  <button key={title} type="button" role="menuitem" className="annual-export-item"
+                    onClick={() => { setExportOpen(false); run() }}
+                    style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', borderRadius: 10, border: 'none', background: 'transparent', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}>
+                    <span style={{ display: 'block', fontSize: 13, fontWeight: 700, color: 'var(--aurora-hi)' }}>{title}</span>
+                    <span style={{ display: 'block', fontSize: 12, color: 'var(--aurora-faint)' }}>{sub}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 2, background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 20, padding: 3, flexShrink: 0 }}>
             <button type="button" className="hit-44" aria-label={t.common.prevYear} title={t.common.prevYear} onClick={() => setYear(y => y - 1)}
               style={yearBtn('var(--aurora-lo)', true)}
