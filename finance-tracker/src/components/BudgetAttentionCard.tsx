@@ -21,8 +21,9 @@ const FALLBACK_COLOR = '#6b7280'
  * shape — icon, name, "52 % · 59,20 / 113,20" and a bar — fullest first. Over
  * the limit the row is red and its bar shows the limit part dimmed, the
  * overspend in full and a mark at the limit (as in the approved mockup).
- * Categories paid exactly by their fixed payments are listed apart at the end
- * under "Podľa plánu" with a "✓ 871,73 € fixné" chip.
+ * Categories whose limit is only their fixed payments are always listed apart
+ * at the end under "Podľa plánu": "čaká 450 €" until the payments are in, then
+ * "✓ zaplatené" (O13). Only past their limit do they join the rows above.
  */
 export function BudgetAttentionCard({ title, items, categories, empty }: {
   title: string
@@ -37,8 +38,10 @@ export function BudgetAttentionCard({ title, items, categories, empty }: {
   const catOf = (b: BudgetAttentionItem) => categories.find(c => c.id === b.categoryId) ?? categories.find(c => key(c.name) === key(b.categoryName))
   const levelOf = (b: BudgetAttentionItem) => budgetLevel(b.spent, b.limit, limitIsFixedOnly(catOf(b)))
   const overCount = items.filter(b => levelOf(b) === 'over').length
-  const rows = items.filter(b => levelOf(b) !== 'planned').sort((a, b) => b.spent / b.limit - a.spent / a.limit || b.spent - a.spent)
-  const planned = items.filter(b => levelOf(b) === 'planned')
+  const cents = (n: number) => Math.round(n * 100)
+  const inPlan = (b: BudgetAttentionItem) => limitIsFixedOnly(catOf(b)) && cents(b.spent) <= cents(b.limit)
+  const rows = items.filter(b => !inPlan(b)).sort((a, b) => b.spent / b.limit - a.spent / a.limit || b.spent - a.spent)
+  const planned = items.filter(inPlan)
   const iconTile = (b: BudgetAttentionItem) => {
     const cat = catOf(b)
     const Icon = CATEGORY_ICON_MAP[cat?.icon ?? ''] ?? Tag
@@ -100,11 +103,13 @@ export function BudgetAttentionCard({ title, items, categories, empty }: {
         <>
           <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 11.5, color: 'var(--aurora-faint)', margin: rows.length > 0 ? '10px 0 2px' : '0 0 2px', paddingTop: rows.length > 0 ? 10 : 0, borderTop: rows.length > 0 ? '1px solid var(--aurora-gline)' : 'none' }}>{t.dashboard.budgetPlanned}</p>
           {planned.map(b => (
-            <div key={b.categoryId} title={t.expenses.categories.paidAsPlanned} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0' }}>
+            <div key={b.categoryId} title={cents(b.spent) < cents(b.limit) ? undefined : t.expenses.categories.paidAsPlanned} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0' }}>
               {iconTile(b)}
               <span style={{ flex: 1, minWidth: 0, fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.categoryName}</span>
               <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 11, fontWeight: 700, color: 'var(--aurora-lo)', background: 'color-mix(in srgb, var(--aurora-lo) 16%, transparent)', padding: '2px 8px', borderRadius: 99, whiteSpace: 'nowrap', flexShrink: 0 }}>
-                ✓ {formatAmount(b.spent)} {t.dashboard.fixedSuffix}
+                {cents(b.spent) < cents(b.limit)
+                  ? t.dashboard.fixedWaiting.replace('{amount}', formatAmount(b.limit - b.spent))
+                  : `✓ ${t.expenses.fixed.statusPaid}`}
               </span>
             </div>
           ))}

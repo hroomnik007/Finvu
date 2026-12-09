@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import type { CSSProperties } from 'react'
 import type { Page } from '../App'
-import { ChevronLeft, ChevronRight, Sun, Moon, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ChevronDown, Sun, Moon, Search } from 'lucide-react'
 import { useTranslation } from '../i18n'
 import { useAuth } from '../context/AuthContext'
 import { isPhotoUrl, avatarSrc, monogramGradientFor } from '../utils/avatar'
@@ -71,26 +71,6 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
     else onMonthChange(month + 1, year)
   }
 
-  // ← → step through months wherever the month switcher is shown (outside text
-  // fields and dialogs); a ref keeps the listener on the latest month
-  const stepRef = useRef({ prevMonth, nextMonth, showMonth })
-  useEffect(() => { stepRef.current = { prevMonth, nextMonth, showMonth } })
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
-      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
-      const el = e.target as HTMLElement | null
-      if (el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))) return
-      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return
-      if (!stepRef.current.showMonth) return
-      e.preventDefault()
-      if (e.key === 'ArrowLeft') stepRef.current.prevMonth()
-      else stepRef.current.nextMonth()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
-
   const divider = (
     <div style={{ width: 1, height: 24, background: 'var(--aurora-gline)', flexShrink: 0 }} />
   )
@@ -131,6 +111,97 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
     </div>
   )
 
+  // Phone: the month is the heading of the row under the top bar; tapping it
+  // opens a month grid (year ‹ › on top), arrows step one month
+  // The picker remembers where it was opened, so a new page or month closes it
+  const pickerKey = `${page}|${year}-${month}`
+  const [pickerOpenOn, setPickerOpenOn] = useState<string | null>(null)
+  const pickerOpen = pickerOpenOn === pickerKey
+  const setPickerOpen = (open: boolean) => setPickerOpenOn(open ? pickerKey : null)
+  const [pickerYear, setPickerYear] = useState(year)
+  const pickerRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!pickerOpen) return
+    const onDown = (e: PointerEvent) => { if (!pickerRef.current?.contains(e.target as Node)) setPickerOpenOn(null) }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setPickerOpenOn(null) }
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey) }
+  }, [pickerOpen])
+  const beforeStart = (y: number, m: number) => y < minDate.year || (y === minDate.year && m < minDate.month)
+  const stepBtn = (dir: -1 | 1) => (
+    <button
+      type="button"
+      className="hit-44"
+      onClick={dir < 0 ? prevMonth : nextMonth}
+      disabled={dir < 0 && !canGoPrev}
+      aria-label={dir < 0 ? t.common.prevMonth : t.common.nextMonth}
+      style={{ width: 28, height: 28, display: 'grid', placeItems: 'center', background: 'transparent', border: 'none', borderRadius: 8, cursor: dir < 0 && !canGoPrev ? 'default' : 'pointer', color: dir < 0 && !canGoPrev ? 'var(--aurora-faint)' : 'var(--aurora-lo)', flexShrink: 0 }}
+    >
+      {dir < 0 ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
+    </button>
+  )
+  const mobileMonth = (
+    <div ref={pickerRef} style={{ position: 'relative', display: 'flex', alignItems: 'center', minWidth: 0 }}>
+      {stepBtn(-1)}
+      <button
+        type="button"
+        onClick={() => { setPickerYear(year); setPickerOpen(!pickerOpen) }}
+        aria-haspopup="dialog"
+        aria-expanded={pickerOpen}
+        aria-label={`${t.common.chooseMonth}: ${t.months[month - 1]} ${year}`}
+        style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0, background: 'transparent', border: 'none', cursor: 'pointer', padding: '4px 2px', color: 'var(--aurora-hi)' }}
+      >
+        <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 17, fontWeight: 700, letterSpacing: '-0.2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {t.months[month - 1]} {year}
+        </span>
+        <ChevronDown size={15} color="var(--aurora-lo)" style={{ flexShrink: 0, transform: pickerOpen ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }} />
+      </button>
+      {stepBtn(1)}
+      {pickerOpen && (
+        <div role="dialog" aria-label={t.common.chooseMonth} style={{
+          position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 60, width: 264, padding: 12,
+          borderRadius: 16, background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', boxShadow: 'var(--aurora-card-shadow)',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+            <button type="button" className="hit-44" onClick={() => setPickerYear(y => y - 1)} disabled={pickerYear <= minDate.year} aria-label={t.common.prevYear}
+              style={{ width: 28, height: 28, display: 'grid', placeItems: 'center', background: 'transparent', border: 'none', cursor: 'pointer', color: pickerYear <= minDate.year ? 'var(--aurora-faint)' : 'var(--aurora-lo)' }}>
+              <ChevronLeft size={16} />
+            </button>
+            <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 15, fontWeight: 700, color: 'var(--aurora-hi)' }}>{pickerYear}</span>
+            <button type="button" className="hit-44" onClick={() => setPickerYear(y => y + 1)} aria-label={t.common.nextYear}
+              style={{ width: 28, height: 28, display: 'grid', placeItems: 'center', background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--aurora-lo)' }}>
+              <ChevronRight size={16} />
+            </button>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 4 }}>
+            {t.monthsShort.map((label, i) => {
+              const off = beforeStart(pickerYear, i + 1)
+              const on = pickerYear === year && i + 1 === month
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  disabled={off}
+                  aria-current={on ? 'date' : undefined}
+                  onClick={() => { setPickerOpen(false); onMonthChange(i + 1, pickerYear) }}
+                  style={{
+                    height: 36, borderRadius: 10, border: 'none', cursor: off ? 'default' : 'pointer',
+                    fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: on ? 700 : 500,
+                    background: on ? 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))' : 'transparent',
+                    color: on ? '#fff' : off ? 'var(--aurora-faint)' : 'var(--aurora-hi)',
+                  }}
+                >
+                  {label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+
   const familyToggle = (
     <div role="group" aria-label={t.common.viewScope} style={{ display: 'flex', borderRadius: 20, background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', padding: 2, gap: 2 }}>
       {(['personal', 'family'] as const).map(v => (
@@ -158,7 +229,10 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
 
   const avatarEl = (size: number) => (
     <button
+      type="button"
       onClick={onOpenProfile}
+      aria-label={t.nav.profile}
+      title={t.nav.profile}
       style={{ width: size, height: size, borderRadius: '50%', overflow: 'hidden', background: isPhotoUrl(user?.avatarUrl) ? 'transparent' : avatarMonogram ? `linear-gradient(135deg,${avatarMonogram[0]},${avatarMonogram[1]})` : 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))', border: '1px solid var(--aurora-gline)', cursor: 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
     >
       {isPhotoUrl(user?.avatarUrl) ? (
@@ -285,20 +359,19 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
 
       {/* ── Mobile: row 1 always + row 2 conditionally ── */}
       <div className="md:hidden" style={{ paddingTop: 'max(20px, var(--safe-top))' }}>
-        {/* Row 1: logo | month nav (centred) | notifications + avatar */}
+        {/* Row 1: logo | notifications + avatar */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 52, padding: '0 14px' }}>
           {logoMark(36)}
-          <div style={{ flex: 1, display: 'flex', justifyContent: 'center', minWidth: 0 }}>
-            {showMonth && monthNav}
-          </div>
+          <div style={{ flex: 1 }} />
           <NotificationCenter onNavigate={onNavigate} />
           {avatarEl(44)}
         </div>
 
-        {/* Row 2: the own/family toggle, only where it applies */}
-        {showToggle && (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', padding: '4px 14px 8px', gap: 8 }}>
-            {familyToggle}
+        {/* Row 2: the month as the row's heading on the left, own/family on the right */}
+        {(showMonth || showToggle) && (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 10px 8px 8px', gap: 8 }}>
+            {showMonth ? mobileMonth : <span />}
+            {showToggle && familyToggle}
           </div>
         )}
       </div>

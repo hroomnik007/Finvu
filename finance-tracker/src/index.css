@@ -362,6 +362,18 @@ body {
   letter-spacing: -0.5px;
   line-height: 1;
 }
+/* Sidebar collapse / expand button next to the logo: quiet until the panel is
+   hovered or the button has keyboard focus (touch devices always show it) */
+.nav-toggle {
+  width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+  display: grid; place-items: center; cursor: pointer;
+  border: none; background: transparent; color: var(--aurora-lo);
+  opacity: 0; transition: opacity .15s ease, background .15s ease, color .15s ease;
+}
+aside:hover .nav-toggle, .nav-toggle:focus-visible { opacity: 1; }
+.nav-toggle:hover { background: var(--aurora-hover); color: var(--aurora-hi); }
+@media (hover: none) { .nav-toggle { opacity: 1; } }
+
 .t-nav {
   font-family: 'DM Sans', sans-serif;
   font-size: 13px;

@@ -148,7 +148,7 @@ const MODALS = [
   'components/CommandPalette.tsx', 'components/CompactModal.tsx', 'components/ConfirmDialog.tsx',
   'components/CsvImportModal.tsx', 'components/DeleteAccountModal.tsx', 'components/ExportDataModal.tsx',
   'components/PinLock.tsx', 'components/PinSetupModal.tsx',
-  'components/SavingsDetailModal.tsx', 'components/StreakModal.tsx',
+  'components/SavingsDetailModal.tsx',
   'pages/Categories.tsx', 'pages/Dashboard.tsx', 'pages/Login.tsx', 'pages/Profile.tsx', 'pages/Settings.tsx',
 ]
 

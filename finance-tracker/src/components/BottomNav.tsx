@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Home, TrendingUp, Settings, Search, PiggyBank, MoreHorizontal, CalendarRange, Plus } from 'lucide-react'
+import { Home, TrendingUp, Settings, Search, PiggyBank, MoreHorizontal, CalendarRange, Plus, Users } from 'lucide-react'
 import type { Page } from '../App'
 import { useTranslation } from '../i18n'
 import { useAuth } from '../context/AuthContext'
 import { useScrollCollapse } from '../hooks/useScrollCollapse'
-import { activeBottomTab, bottomTabs, moreMenuPages, type BottomTabId } from '../utils/bottomNav'
+import { activeBottomTab, BOTTOM_TABS, moreMenuPages, type BottomTabId } from '../utils/bottomNav'
 
 interface BottomNavProps {
   current: Page
@@ -13,12 +13,6 @@ interface BottomNavProps {
   onAdd: () => void
 }
 
-const HouseIcon = ({ size }: { size: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-    <polyline points="9 22 9 12 15 12 15 22"/>
-  </svg>
-)
 const CardIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <rect x="2" y="5" width="20" height="14" rx="2"/>
@@ -38,10 +32,8 @@ export function BottomNav({ current, onChange, onAdd }: BottomNavProps) {
   const openMenu: 'more' | null = menuOpenedOn === current ? 'more' : null
   const setOpenMenu = (m: 'more' | null) => setMenuOpenedOn(m ? current : null)
   const collapsed = useScrollCollapse()
-  const tabs = bottomTabs({ householdEnabled })
-  // Household opened while the module is off has no tab of its own
-  const pageTab = activeBottomTab(current)
-  const active = tabs.includes(pageTab) ? pageTab : 'more'
+  const tabs = BOTTOM_TABS
+  const active = activeBottomTab(current)
 
   useEffect(() => {
     if (!openMenu) return
@@ -70,6 +62,7 @@ export function BottomNav({ current, onChange, onAdd }: BottomNavProps) {
   )
 
   const pageItem: Record<string, { icon: React.ReactNode; label: string }> = {
+    household: { icon: <Users size={16} aria-hidden />, label: t.nav.household },
     search: { icon: <Search size={16} aria-hidden />, label: t.nav.search },
     savings: { icon: <PiggyBank size={16} aria-hidden />, label: t.nav.savings },
     annual: { icon: <CalendarRange size={16} aria-hidden />, label: t.nav.annual },
@@ -91,7 +84,7 @@ export function BottomNav({ current, onChange, onAdd }: BottomNavProps) {
         style={submenuCardStyle}
       >
         {dragHandle}
-        {moreMenuPages({ savingsEnabled }).map(page => {
+        {moreMenuPages({ savingsEnabled, householdEnabled }).map(page => {
           const on = current === page
           return (
             <button
@@ -122,7 +115,6 @@ export function BottomNav({ current, onChange, onAdd }: BottomNavProps) {
     income: { icon: <TrendingUp size={20} aria-hidden />, label: t.nav.income, onClick: () => go('income') },
     // Straight to the one-off expenses; Fixed and Categories are a switch at the top of the page (ExpenseTabs)
     expenses: { icon: <CardIcon />, label: t.nav.expenses, onClick: () => go('variable-expenses') },
-    household: { icon: <HouseIcon size={20} />, label: t.nav.household, onClick: () => go('household') },
     more: { icon: <MoreHorizontal size={20} aria-hidden />, label: t.nav.more, menu: 'more', onClick: () => setOpenMenu(openMenu ? null : 'more') },
   }
 
@@ -164,12 +156,16 @@ export function BottomNav({ current, onChange, onAdd }: BottomNavProps) {
                 aria-label={t.fab.title}
                 title={t.fab.title}
                 style={{
-                  flex: '0 0 auto', width: collapsed ? 40 : 48, height: collapsed ? 40 : 48, margin: collapsed ? '0 4px' : '0 2px',
+                  flex: '0 0 auto', width: collapsed ? 40 : 52, height: collapsed ? 40 : 52, margin: collapsed ? '0 4px' : '0 6px',
                   borderRadius: '50%', border: 'none', cursor: 'pointer', color: '#fff',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   background: 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))',
-                  boxShadow: '0 6px 18px color-mix(in srgb, var(--aurora-violet) 45%, transparent)',
-                  transition: 'width 0.3s cubic-bezier(0.4,0,0.2,1), height 0.3s cubic-bezier(0.4,0,0.2,1)',
+                  // Rises out of the bar; the ring in the page colour separates it from the bar
+                  transform: collapsed ? 'none' : 'translateY(-14px)',
+                  boxShadow: collapsed
+                    ? '0 6px 18px color-mix(in srgb, var(--aurora-violet) 45%, transparent)'
+                    : '0 8px 22px color-mix(in srgb, var(--aurora-violet) 45%, transparent), 0 0 0 5px var(--aurora-bg)',
+                  transition: 'width 0.3s cubic-bezier(0.4,0,0.2,1), height 0.3s cubic-bezier(0.4,0,0.2,1), transform 0.3s cubic-bezier(0.4,0,0.2,1)',
                 }}
               >
                 <Plus size={collapsed ? 20 : 24} strokeWidth={2.4} aria-hidden />
@@ -216,10 +212,9 @@ function NavTab({
   menuId?: string
   expanded?: boolean
 }) {
-  // Expanded: every tab shows icon-above-label; the active tab additionally
-  // gets the gradient highlight pill behind it.
-  // Collapsed: every tab (active or not) shows icon only, all at the same
-  // size — the active tab still stands out via the gradient pill background.
+  // Expanded: every tab shows icon-above-label. Collapsed: icon only.
+  // The active tab has no box: violet icon, bright label and a short bar
+  // above the icon.
   const showLabel = !collapsed
   return (
     <button
@@ -238,22 +233,27 @@ function NavTab({
         gap: collapsed ? 0 : 4,
         padding: collapsed ? '8px' : '7px 6px 9px',
         borderRadius: collapsed ? 999 : 16,
+        position: 'relative',
         fontSize: 12,
-        fontWeight: 500,
-        color: active ? '#fff' : 'var(--aurora-faint)',
+        fontWeight: active ? 600 : 500,
+        color: active ? 'var(--aurora-hi)' : 'var(--aurora-faint)',
         cursor: 'pointer',
         fontFamily: "'Manrope', sans-serif",
-        background: active ? 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))' : 'transparent',
+        background: 'transparent',
         border: 'none',
         whiteSpace: 'nowrap',
         transition: 'flex-basis 0.3s cubic-bezier(0.4,0,0.2,1), padding 0.3s cubic-bezier(0.4,0,0.2,1), background 0.3s ease, color 0.2s ease, gap 0.3s ease',
       }}
     >
+      {active && (
+        <span aria-hidden style={{ position: 'absolute', top: collapsed ? 0 : -1, left: '50%', width: 18, height: 3, marginLeft: -9, borderRadius: '0 0 3px 3px', background: 'var(--aurora-violet)' }} />
+      )}
       <div style={{
         width: 32, height: 32,
         borderRadius: 10,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         flexShrink: 0,
+        color: active ? 'var(--aurora-violet)' : undefined,
       }}>
         {icon}
       </div>

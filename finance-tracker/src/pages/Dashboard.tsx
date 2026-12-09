@@ -4,9 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { CalendarRange, CheckCircle2, Tag, Target } from 'lucide-react'
 import { ExpenseHeatmap } from '../components/ExpenseHeatmap'
 import { CategoryDonutCard } from '../components/CategoryDonutCard'
-import { ForecastCard } from '../components/ForecastCard'
-import { StreakBadge } from '../components/StreakBadge'
-import { StreakModal } from '../components/StreakModal'
+import { ForecastCard, type ForecastRow } from '../components/ForecastCard'
 import { GlassCard } from '../components/GlassCard'
 import { HeroCard } from '../components/HeroCard'
 import { HeroAmountPlaceholder, QueryError, Skeleton } from '../components/QueryState'
@@ -22,12 +20,11 @@ import { useVariableExpenses } from '../hooks/useVariableExpenses'
 import { useCategories } from '../hooks/useCategories'
 import { useFormatters } from '../hooks/useFormatters'
 import { useTranslation } from '../i18n'
+import { countdownBadge as countdownBadgeOf } from '../utils/countdown'
 import { pluralText } from '../utils/plural'
 import { useSettingsContext } from '../context/SettingsContext'
 import { useAuth } from '../context/AuthContext'
-import { getMonthlySeries, getSummaryCards } from '../api/transactions'
-import { trackingStartOf } from '../utils/trackingStart'
-import { noSpendDays, dayBefore } from '../utils/noSpend'
+import { getSummaryCards } from '../api/transactions'
 import { updateUserSettings } from '../api/auth'
 import { BudgetAttentionCard } from '../components/BudgetAttentionCard'
 import { useBudgetStatus } from '../hooks/useBudgetStatus'
@@ -70,7 +67,6 @@ interface DashboardProps {
 export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOffer }: DashboardProps) {
   const [showTrackingModal, setShowTrackingModal] = useState(false)
   const { dialogProps: trackingModalDialogProps, panelRef: trackingModalPanelRef } = useModalA11y({ open: showTrackingModal, onClose: () => setShowTrackingModal(false) })
-  const [streakModalOpen, setStreakModalOpen] = useState(false)
   const [trackingDate, setTrackingDate] = useState(() => todayISO())
   const [trackingSaving, setTrackingSaving] = useState(false)
 
@@ -157,21 +153,6 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
     return [...groups.values()].filter(d => d.value > 0)
   }, [categories, variableExpenses, fixedExpenses, t])
 
-  // Expenses of the month before the viewed one (same recurring-item and
-  // tracking-start rules as the cards), for the comparison below.
-  const chartStart = trackingStartOf(user)
-  const prevKey = month === 1 ? `${year - 1}-12` : `${year}-${String(month - 1).padStart(2, '0')}`
-  const { data: prevMonth = null } = useQuery({
-    queryKey: ['dashboardPrevMonth', prevKey, chartStart, dashView],
-    queryFn: async () => {
-      if (chartStart && prevKey < chartStart.slice(0, 7)) return null
-      const series = await getMonthlySeries(prevKey, prevKey, dashView).catch(() => null)
-      const m = series?.months[0]
-      return m ? { income: m.income, expense: m.expense } : null
-    },
-    enabled: !!user,
-  })
-  const prevMonthExpenses = prevMonth?.expense ?? 0
 
   const { data: summaryCards = null, isLoading: sumLoading, isError: sumError, refetch: sumRetry } = useQuery({
     queryKey: ['summaryCards', year, month, dashView],
@@ -194,16 +175,10 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
   const isCurrentMonth = month === now.getMonth() + 1 && year === now.getFullYear()
   const isFutureMonth = year > now.getFullYear() || (year === now.getFullYear() && month > now.getMonth() + 1)
   const dayOfMonth = isCurrentMonth ? now.getDate() : daysInMonth
-  const dailyAvgExpense = dayOfMonth > 0 ? totalExpenses / dayOfMonth : 0
 
 
-  function countdownBadge(daysUntil: number) {
-    if (daysUntil === 0) return { text: t.expenses.fixed.countdown.today, color: 'var(--aurora-violet-text)', bg: 'rgba(139,92,246,0.15)' }
-    const text = pluralText(daysUntil, t.expenses.fixed.countdown.days, locale)
-    if (daysUntil <= 3) return { text, color: 'var(--aurora-rose)', bg: 'rgba(251,113,133,0.1)' }
-    if (daysUntil <= 7) return { text, color: 'var(--aurora-amber)', bg: 'rgba(251,191,36,0.15)' }
-    return { text, color: 'var(--aurora-emerald)', bg: 'rgba(52,211,153,0.15)' }
-  }
+  // O8: one colour rule (utils/countdown): red overdue / today, amber tomorrow, else neutral
+  const countdownBadge = (daysUntil: number) => countdownBadgeOf(daysUntil, t.expenses.fixed.countdown, locale)
 
   const upcomingAll = useMemo(() => {
     const n = new Date()
@@ -239,21 +214,6 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
     .filter(e => !e.paid && e.dueYM === todayISO().slice(0, 7))
     .reduce((sum, e) => sum + e.amount, 0)
 
-  const motivationalMsg = (() => {
-    if (totalIncome < 0.01) {
-      if (totalExpenses > 0) return { msg: t.dashboard.motivationalNoIncome, color: 'var(--aurora-violet-text)' }
-      return null
-    }
-    if (balance > 0 && balance > totalIncome * 0.3) {
-      const savingsPct = totalIncome > 0 ? Math.floor((balance / totalIncome) * 100 / 5) * 5 : 30
-      const pct = Math.max(savingsPct, 30)
-      return { msg: t.dashboard.motivationalGood.replace('{pct}', String(pct)), color: 'var(--aurora-emerald)' }
-    }
-    if (balance < 0) return { msg: t.dashboard.motivationalBad, color: 'var(--aurora-rose)' }
-    if (totalExpenses > 0 && dailyAvgExpense < 20) return { msg: t.dashboard.motivationalAvg, color: 'var(--aurora-violet-text)' }
-    return null
-  })()
-
   async function handleSaveTrackingDate() {
     if (!trackingDate) return
     setTrackingSaving(true)
@@ -272,7 +232,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
   // and expenses already entered with a later date count once (see monthForecast).
   const todayKey = todayISO()
   const variableSoFar = isFutureMonth ? 0 : variableExpenses.filter(v => !isCurrentMonth || v.date <= todayKey).reduce((s, v) => s + v.amount, 0)
-  const forecast = monthForecast({
+  const forecastInput = {
     income: plannedIncome,
     fixedPaid: totalFixed,
     fixedPending: allMonthFixedExpenses.filter(f => !isFixedExpenseDue(f.dayOfMonth, month, year)).reduce((s, f) => s + f.amount, 0),
@@ -280,27 +240,8 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
     variablePlanned: totalVariable - variableSoFar,
     day: dayOfMonth,
     daysInMonth,
-  })
-
-  // Comparison with the month before. The running month is compared by where it
-  // is heading (the forecast), not by what was spent so far — a month that is one
-  // week old always looked "cheaper" than a whole one. A future month has nothing
-  // to compare yet.
-  const comparedExpenses = isCurrentMonth ? forecast.expenses : totalExpenses
-  const hasMonthComparison = prevMonthExpenses > 0 && !isFutureMonth
-  const comparisonDiffPct = hasMonthComparison
-    ? Math.abs(((comparedExpenses - prevMonthExpenses) / prevMonthExpenses) * 100)
-    : 0
-  const comparisonIsUp = hasMonthComparison && comparedExpenses > prevMonthExpenses
-  const comparisonText = isCurrentMonth
-    ? (comparisonIsUp ? t.dashboard.spendingMore : t.dashboard.spendingLess)
-    : (comparisonIsUp ? t.dashboard.spentMore : t.dashboard.spentLess)
-  const insightMainText = hasMonthComparison
-    ? comparisonText.replace('{pct}', String(Math.round(comparisonDiffPct)))
-    : motivationalMsg?.msg ?? null
-  const insightMainColor = hasMonthComparison
-    ? (comparisonIsUp ? 'var(--aurora-rose)' : 'var(--aurora-emerald)')
-    : (motivationalMsg?.color ?? 'var(--aurora-hi)')
+  }
+  const forecast = monthForecast(forecastInput)
 
   // Outlook of the account for the rest of the running month: where the total
   // balance bottoms out before the next income. The server's balance already
@@ -326,7 +267,6 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
   const predictedBalance = forecast.balance
   const predictedBalanceText = `${predictedBalance >= 0 ? '+' : ''}${formatAmount(predictedBalance)}`
   const predictedBalanceColor = predictedBalance >= 0 ? 'var(--aurora-emerald)' : 'var(--aurora-rose)'
-  const paceText = t.dashboard.pace.replace('{amount}', formatAmount(forecast.variablePerDay))
 
   // ── Shared JSX blocks ──────────────────────────────────────────────────────
 
@@ -334,7 +274,6 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 18, paddingBottom: 12, borderBottom: '1px solid var(--aurora-gline)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
         <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 24, fontWeight: 600, color: 'var(--aurora-hi)', letterSpacing: '-0.3px', lineHeight: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{greeting.text}</span>
-        <StreakBadge count={user?.currentStreak ?? 0} size="lg" variant="aurora" onClick={() => setStreakModalOpen(true)} />
       </div>
       <div style={{ textAlign: 'right', flexShrink: 0 }}>
         <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 700, color: 'var(--aurora-faint)', marginBottom: 4 }}>{t.dashboard.today}</p>
@@ -347,7 +286,6 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
         <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 19, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{greeting.text}</span>
-        <StreakBadge count={user?.currentStreak ?? 0} size="sm" variant="aurora" onClick={() => setStreakModalOpen(true)} />
       </div>
     </div>
   )
@@ -566,28 +504,43 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
       />
   )
 
-  // Days without a variable expense so far: from the month's start (or tracking
-  // start) to yesterday in the running month, the whole month once it is over
-  const monthFirst = `${year}-${String(month).padStart(2, '0')}-01`
   const monthLast = `${year}-${String(month).padStart(2, '0')}-${String(daysInMonth).padStart(2, '0')}`
-  const noSpendFrom = chartStart && chartStart > monthFirst ? chartStart : monthFirst
-  const noSpendTo = isCurrentMonth ? dayBefore(toLocalISO(now)) : monthLast
-  const noSpendCount = isFutureMonth ? 0 : noSpendDays(variableExpenses.map(e => e.date), noSpendFrom, noSpendTo)
 
+  // K1: the forecast as its calculation. Income and fixed are the whole month
+  // (received / still to come), variable = so far + the rest at today's pace.
+  const fixedPending = forecastInput.fixedPending
+  const variableRest = Math.max(0, forecast.expenses - totalFixed - fixedPending - variableSoFar)
+  const minus = (n: number) => `−${formatAmount(Math.abs(n))}`
+  const forecastRows: ForecastRow[] = [
+    {
+      label: t.dashboard.fcIncome,
+      sub: plannedIncome > totalIncome ? t.dashboard.fcIncomeSub.replace('{got}', formatAmount(totalIncome)).replace('{due}', formatAmount(plannedIncome - totalIncome)) : undefined,
+      amount: `+${formatAmount(plannedIncome)}`,
+      tone: 'income',
+    },
+    {
+      label: t.dashboard.fcFixed,
+      sub: fixedPending > 0 ? t.dashboard.fcFixedSub.replace('{paid}', formatAmount(totalFixed)).replace('{due}', formatAmount(fixedPending)) : undefined,
+      amount: minus(totalFixed + fixedPending),
+    },
+    { label: t.dashboard.fcLeft, amount: formatAmount(plannedIncome - totalFixed - fixedPending), tone: 'subtotal' },
+    isCurrentMonth
+      ? { label: t.dashboard.fcVarSoFar, sub: pluralText(dayOfMonth, t.dashboard.fcDays, locale), amount: minus(variableSoFar) }
+      : { label: t.dashboard.fcVarAll, amount: minus(isFutureMonth ? totalVariable : variableSoFar) },
+    ...(isCurrentMonth ? [{ label: t.dashboard.fcVarRest, sub: t.dashboard.fcVarRestSub, amount: minus(variableRest), tone: 'estimate' as const }] : []),
+  ]
   const forecastCard = (
       <ForecastCard
-        title={t.dashboard.monthEnd}
+        title={isCurrentMonth || isFutureMonth ? t.dashboard.forecastTitle : t.dashboard.monthEnd}
         note={isCurrentMonth ? pluralText(daysInMonth - dayOfMonth, t.dashboard.daysLeft, locale) : undefined}
-        predictedBalanceText={predictedBalanceText}
-        predictedBalanceColor={predictedBalanceColor}
-        paceText={isCurrentMonth ? t.dashboard.ifSpendingLikeNow.replace('{amount}', formatAmount(forecast.variablePerDay)) : paceText}
-        insight={insightMainText ? { text: insightMainText, color: insightMainColor } : undefined}
-        lowest={lowestAhead && lowestAhead.lowestDay > dayOfMonth ? {
-          label: t.dashboard.lowestBalance.replace('{day}', `${lowestAhead.lowestDay}.`),
-          text: `${lowestAhead.lowest < 0 ? '−' : ''}${formatAmount(Math.abs(lowestAhead.lowest))}`,
-          negative: lowestAhead.lowest < 0,
+        rows={forecastRows}
+        resultLabel={t.dashboard.fcResult}
+        resultText={predictedBalanceText}
+        resultColor={predictedBalanceColor}
+        end={lowestAhead ? {
+          label: t.dashboard.fcEndBalance.replace('{date}', formatLongDate(monthLast, { day: 'numeric', month: 'numeric' })),
+          text: `≈ ${lowestAhead.end < 0 ? '−' : ''}${formatAmount(Math.abs(lowestAhead.end))}`,
         } : undefined}
-        noSpend={noSpendCount > 0 ? { label: t.dashboard.noSpendDays, text: String(noSpendCount) } : undefined}
       />
   )
 
@@ -626,10 +579,11 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
         </GlassCard>
   )
 
-  // Desktop panel: payments first (the panel sits beside the balance).
-  const rightPanelCards = <>{upcomingCard}{budgetCard}{forecastCard}{savingsCard}</>
-  // Phone: the payments come right under the balance (see below), then budget and month end.
-  const mobileCards = <>{budgetCard}{forecastCard}{savingsCard}</>
+  // Desktop panel: payments first (the panel sits beside the balance), then
+  // the month-end estimate and the budget.
+  const rightPanelCards = <>{upcomingCard}{forecastCard}{budgetCard}{savingsCard}</>
+  // Phone: the payments come right under the balance (see below), then month end and budget.
+  const mobileCards = <>{forecastCard}{budgetCard}{savingsCard}</>
 
   return (
     <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
@@ -641,14 +595,6 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
         onSetTrackingStart={() => setShowTrackingModal(true)}
       />
 
-      {/* Streak detail modal */}
-      {streakModalOpen && (
-        <StreakModal
-          currentStreak={user?.currentStreak ?? 0}
-          longestStreak={user?.longestStreak ?? 0}
-          onClose={() => setStreakModalOpen(false)}
-        />
-      )}
 
       {/* Tracking date modal */}
       {showTrackingModal && (
@@ -710,7 +656,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
       <div className="flex flex-col gap-4 lg:hidden" style={{ paddingBottom: 'var(--page-pad-bottom)' }}>
         <div>{greetingRow}</div>
         {heroSection}
-        {/* Daily-use order: balance → upcoming payments → budget → month end → charts */}
+        {/* Daily-use order: balance → upcoming payments → month end → budget → charts */}
         {upcomingCard}
         {subscriptionHints}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -727,7 +673,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
       ════════════════════════════════════════ */}
       {/* Two rows: the greeting sits over the left column only, so the right
           panel starts level with the hero card, not with the greeting */}
-      <div className="hidden lg:grid items-start w-full" style={{ gridTemplateColumns: 'minmax(0, 1fr) 280px', columnGap: 24, rowGap: 20, marginTop: 8 }}>
+      <div className="hidden lg:grid items-start w-full" style={{ gridTemplateColumns: 'minmax(0, 1fr) 320px', columnGap: 24, rowGap: 20, marginTop: 8 }}>
 
         <div style={{ gridColumn: 1, gridRow: 1, minWidth: 0 }}>{greetingDesktop}</div>
 
@@ -741,19 +687,15 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
           </div>
         </div>
 
-        {/* RIGHT panel */}
+        {/* RIGHT panel: the cards themselves, no frame around them */}
         <div
           style={{
             gridColumn: 2,
             gridRow: 2,
-            background: 'var(--aurora-glass)',
-            border: '1px solid var(--aurora-gline)',
-            borderRadius: 20,
-            padding: '16px 12px',
-            overflowX: 'hidden',
+            minWidth: 0,
             display: 'flex',
             flexDirection: 'column',
-            gap: 12,
+            gap: 16,
             alignSelf: 'flex-start',
           }}
         >

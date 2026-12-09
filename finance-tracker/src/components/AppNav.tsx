@@ -111,9 +111,10 @@ export function AppNav({ current, onChange, collapsed, onToggle, mobileOpen, onM
           position: 'relative',
         }}
       >
-        {/* Logo */}
+        {/* Logo; the collapse / expand button sits next to it (under it when collapsed) */}
         <div style={{
           display: 'flex',
+          flexDirection: isExpanded ? 'row' : 'column',
           alignItems: 'center',
           gap: 10,
           padding: '18px 14px',
@@ -123,11 +124,22 @@ export function AppNav({ current, onChange, collapsed, onToggle, mobileOpen, onM
         }}>
           <img src="/logo.svg" alt="Finvu" width={34} height={34} style={{ flexShrink: 0 }} />
           {isExpanded && (
-            <div>
+            <div style={{ flex: 1, minWidth: 0 }}>
               <span style={{ fontSize: 17, fontWeight: 700, color: 'var(--aurora-hi)', fontFamily: "'Outfit', sans-serif", letterSpacing: '-0.3px', whiteSpace: 'nowrap' }}>Finvu</span>
-              <div style={{ fontSize: 12, color: 'var(--aurora-faint)', fontFamily: "'Manrope', sans-serif", marginTop: 1 }}>{t.nav.appTagline}</div>
+              <div style={{ fontSize: 12, color: 'var(--aurora-faint)', fontFamily: "'Manrope', sans-serif", marginTop: 1, whiteSpace: 'nowrap' }}>{t.nav.appTagline}</div>
             </div>
           )}
+          <button
+            type="button"
+            onClick={onToggle}
+            className="nav-toggle"
+            aria-label={isExpanded ? t.nav.collapseSidebar : t.nav.expandSidebar}
+            title={`${isExpanded ? t.nav.collapseSidebar : t.nav.expandSidebar} (${isExpanded ? '←' : '→'})`}
+          >
+            {isExpanded
+              ? <PanelLeftClose size={16} strokeWidth={1.6} />
+              : <PanelLeftOpen size={16} strokeWidth={1.6} />}
+          </button>
         </div>
 
         {/* Main nav items */}
@@ -346,22 +358,6 @@ export function AppNav({ current, onChange, collapsed, onToggle, mobileOpen, onM
             {isExpanded && t.nav.settings}
           </button>
 
-          {/* Expand/collapse: the last row at the bottom of the panel, under Nastavenia */}
-          <button
-            type="button"
-            onClick={onToggle}
-            className="t-nav"
-            style={navItemStyle(false)}
-            onMouseEnter={e => hoverOn(e, false)}
-            onMouseLeave={e => hoverOff(e, false)}
-            aria-label={isExpanded ? t.nav.collapseSidebar : t.nav.expandSidebar}
-            title={isExpanded ? t.nav.collapseSidebar : t.nav.expandSidebar}
-          >
-            {isExpanded
-              ? <PanelLeftClose size={18} strokeWidth={1.5} style={{ flexShrink: 0 }} />
-              : <PanelLeftOpen size={18} strokeWidth={1.5} style={{ flexShrink: 0 }} />}
-            {isExpanded && t.nav.collapseSidebar}
-          </button>
         </div>
       </aside>
     </>

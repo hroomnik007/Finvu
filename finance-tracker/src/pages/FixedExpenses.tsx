@@ -15,14 +15,14 @@ import { peekFixedPrefill, clearFixedPrefill } from '../utils/fixedPrefill'
 import { GlassCard } from '../components/GlassCard'
 import { ListSkeleton, QueryError } from '../components/QueryState'
 import { HeroCard } from '../components/HeroCard'
-import { useFixedExpenses, isEndedInMonth, occursInMonth, monthlyEquivalent } from '../hooks/useFixedExpenses'
+import { useFixedExpenses, isEndedInMonth, occursInMonth, monthlyEquivalent, isFixedExpenseDue } from '../hooks/useFixedExpenses'
 import { monthlyReserve, upcomingIrregular } from '../utils/fixedReserve'
 import { useVariableExpenses } from '../hooks/useVariableExpenses'
 import { useCategories } from '../hooks/useCategories'
 import { useFormatters } from '../hooks/useFormatters'
 import { useCountUp } from '../hooks/useCountUp'
 import { useTranslation } from '../i18n'
-import { pluralText } from '../utils/plural'
+import { countdownBadge as countdownBadgeOf } from '../utils/countdown'
 import type { FixedExpense, Category } from '../types'
 import { DenseCard, DenseRow } from '../components/DenseList'
 import { useOffline } from '../hooks/useOfflineQueue'
@@ -203,18 +203,15 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
     return cells
   }, [monthStartWeekday, daysInCurrentMonth])
 
-  // Soonest charge still ahead in the viewed (current) month, for the side panel
-  const nextPayment = calendarToday > 0
-    ? fixedExpenses.filter(e => !e.endedOn && occursInMonth(e, month) && e.dayOfMonth >= calendarToday).sort((a, b) => a.dayOfMonth - b.dayOfMonth)[0]
-    : undefined
+  // The viewed month's payments for the side panel: how many are paid (due
+  // day reached, the same rule as the totals) and how much is still to come
+  const monthItems = fixedExpenses.filter(e => occursInMonth(e, month))
+  const paidItems = monthItems.filter(e => isFixedExpenseDue(e.dayOfMonth, month, year))
+  const monthSum = monthItems.reduce((s, e) => s + e.amount, 0)
+  const paidSum = paidItems.reduce((s, e) => s + e.amount, 0)
 
-  function countdownBadge(daysUntil: number) {
-    if (daysUntil === 0) return { text: t.expenses.fixed.countdown.today, color: 'var(--aurora-violet-text)', bg: 'rgba(139,92,246,0.15)' }
-    const text = pluralText(daysUntil, t.expenses.fixed.countdown.days, locale)
-    if (daysUntil <= 3) return { text, color: 'var(--aurora-rose)', bg: 'rgba(251,113,133,0.15)' }
-    if (daysUntil <= 7) return { text, color: 'var(--aurora-amber)', bg: 'rgba(251,191,36,0.15)' }
-    return { text, color: 'var(--aurora-emerald)', bg: 'rgba(52,211,153,0.15)' }
-  }
+  // O8: one colour rule (utils/countdown): red overdue / today, amber tomorrow, else neutral
+  const countdownBadge = (daysUntil: number) => countdownBadgeOf(daysUntil, t.expenses.fixed.countdown, locale)
 
   function openAdd() {
     setEditing(null)
@@ -633,11 +630,11 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
                     {/* Date tile */}
                     <div style={{
                       width: 46, height: 46, borderRadius: 12, flexShrink: 0,
-                      background: isPast ? 'var(--aurora-glass)' : daysUntil === 0 ? 'rgba(139,92,246,0.14)' : daysUntil <= 3 ? 'rgba(251,113,133,0.12)' : 'var(--aurora-glass)',
-                      border: `1px solid ${isPast ? 'var(--aurora-gline)' : daysUntil === 0 ? 'rgba(139,92,246,0.28)' : daysUntil <= 3 ? 'rgba(251,113,133,0.25)' : 'var(--aurora-gline)'}`,
+                      background: isPast || badge.tone === 'neutral' ? 'var(--aurora-glass)' : badge.bg,
+                      border: '1px solid var(--aurora-gline)',
                       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1,
                     }}>
-                      <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 17, fontWeight: 700, color: isPast ? 'var(--aurora-faint)' : daysUntil <= 3 ? badge.color : 'var(--aurora-hi)', lineHeight: 1 }}>{expense.dayOfMonth}</span>
+                      <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 17, fontWeight: 700, color: isPast ? 'var(--aurora-faint)' : badge.tone === 'neutral' ? 'var(--aurora-hi)' : badge.color, lineHeight: 1 }}>{expense.dayOfMonth}</span>
                       <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, color: 'var(--aurora-faint)' }}>{monthAbbr}</span>
                     </div>
                     {/* Category icon */}
@@ -751,19 +748,28 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
 
         {/* Right panel — desktop only */}
         <div className="hidden lg:flex" style={{ width: 280, flexShrink: 0, padding: '20px 20px 20px 0', flexDirection: 'column', gap: 16 }}>
-          {nextPayment && (() => {
-            const badge = countdownBadge(nextPayment.dayOfMonth - calendarToday)
-            return (
-              <GlassCard radius={16}>
-                <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: '0 0 12px' }}>{t.expenses.fixed.nextPayment}</p>
-                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
-                  <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nextPayment.label}</span>
-                  <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 15, fontWeight: 700, color: 'var(--aurora-hi)', flexShrink: 0 }}>{formatAmount(nextPayment.amount)}</span>
-                </div>
-                <span style={{ display: 'inline-block', marginTop: 8, fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, padding: '2px 9px', borderRadius: 99, color: badge.color, background: badge.bg }}>{badge.text}</span>
-              </GlassCard>
-            )
-          })()}
+          {/* U8: the month's status: paid so far and what is still to come */}
+          {monthItems.length > 0 && (
+            <GlassCard radius={16}>
+              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
+                <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }}>{t.months[month - 1]}</p>
+                <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', whiteSpace: 'nowrap' }}>
+                  {t.expenses.fixed.statusCount.replace('{paid}', String(paidItems.length)).replace('{total}', String(monthItems.length))}
+                </span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)' }}>
+                  <b style={{ fontFamily: "'Outfit', sans-serif", fontSize: 20, fontWeight: 700, color: 'var(--aurora-hi)' }}>{formatAmount(paidSum)}</b> {t.expenses.fixed.statusPaid}
+                </span>
+                <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)' }}>
+                  {t.expenses.fixed.statusLeft} <b style={{ color: 'var(--aurora-hi)' }}>{formatAmount(monthSum - paidSum)}</b>
+                </span>
+              </div>
+              <div style={{ height: 7, borderRadius: 99, background: 'var(--aurora-gline)', overflow: 'hidden', marginTop: 10 }}>
+                <div style={{ height: '100%', borderRadius: 99, width: `${monthSum > 0 ? Math.min(100, (paidSum / monthSum) * 100) : 0}%`, background: 'var(--aurora-emerald)' }} />
+              </div>
+            </GlassCard>
+          )}
           {/* Quarterly / yearly bills: how much to put aside a month, and the next three */}
           {(() => {
             const reserve = monthlyReserve(fixedExpenses)

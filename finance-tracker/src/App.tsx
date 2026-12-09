@@ -336,20 +336,25 @@ function App() {
     })
   }
 
-  // Keyboard shortcuts (listed in the command palette): N new expense, P new
-  // income, [ sidebar. ← → switch the month (Topbar), / opens Hľadať (Topbar).
-  const shortcutRef = useRef({ page, toggleSidebar })
-  useEffect(() => { shortcutRef.current = { page, toggleSidebar } })
+  const setSidebar = (collapsed: boolean) => {
+    setSidebarCollapsed(collapsed)
+    try { localStorage.setItem('sidebar_collapsed', String(collapsed)) } catch { /* ignore */ }
+  }
+
+  // Keyboard shortcuts (listed in the command palette): ← collapses and →
+  // expands the sidebar, N new expense, P new income, / opens Hľadať (Topbar).
+  // Outside text fields and open dialogs.
+  const shortcutRef = useRef({ page, setSidebar })
+  useEffect(() => { shortcutRef.current = { page, setSidebar } })
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null
       if (el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))) return
       if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return
-      // "[" is AltGr+F on a Slovak layout, so match the physical key too
-      if (e.key === '[' || (e.code === 'BracketLeft' && !e.ctrlKey && !e.metaKey && !e.altKey)) {
-        e.preventDefault(); shortcutRef.current.toggleSidebar(); return
-      }
       if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        shortcutRef.current.setSidebar(e.key === 'ArrowLeft'); return
+      }
       const key = e.key.toLowerCase()
       if (key !== 'n' && key !== 'p') return
       e.preventDefault()

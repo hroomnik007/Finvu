@@ -273,21 +273,21 @@ Zámok prihlasovania (`lib/loginLockout.ts`, `lib/lockoutStore.ts`, politika v `
 - Dashboard má na desktope (lg+) dva stĺpce (hlavný obsah vľavo, kontextový panel vpravo), na mobile jeden stĺpec; presné rozmery pozri `src/pages/Dashboard.tsx`
 
 ### Sidebar
-- Komponent `src/components/AppNav.tsx`; má rozbalený a zbalený stav, šírky idú cez CSS premenné `--sidebar-w` a `--sidebar-collapsed-w`
+- Komponent `src/components/AppNav.tsx`; má rozbalený a zbalený stav, šírky idú cez CSS premenné `--sidebar-w` a `--sidebar-collapsed-w`. Tlačidlo zbaliť/rozbaliť je pri logu (`.nav-toggle`, viditeľné pri hover panela), nie riadok dole
 
 ### Farby a pozadie
 - Pozadie stránky a farby všeobecne: tokeny `--aurora-bg` / `--aurora-bg-image` a ostatné `--aurora-*` z `src/index.css` (dark aj light), nie hardcoded hex
 
 ### Dashboard — sekcie
-Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj pravdy je `src/pages/Dashboard.tsx`. Stručne: hero karta (`HeroCard`), karta denného rozpočtu, heatmapa výdavkov (`ExpenseHeatmap`) a donut graf (`CategoryDonutCard`), pravý panel s kartami (nadchádzajúce platby, predikcia cez `ForecastCard`, sporenie ak `savings_enabled`, …). Mobil: jeden stĺpec; desktop (lg+): dva stĺpce.
+Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj pravdy je `src/pages/Dashboard.tsx`. Stručne: hero karta (`HeroCard`), karta denného rozpočtu, heatmapa výdavkov (`ExpenseHeatmap`) a donut graf (`CategoryDonutCard`), pravý panel (karty bez spoločného rámu, 320 px): nadchádzajúce platby → odhad konca mesiaca (`ForecastCard`: riadky výpočtu príjmy − fixné = ostáva na bežné míňanie − variabilné doteraz − variabilné do konca odhadom → výsledok, + zostatok účtu na konci) → rozpočet → sporenie ak `savings_enabled`. Mobil v rovnakom poradí pod hero. Farba „o X dní“ jedným pravidlom `utils/countdown.ts` (červená po termíne a dnes, oranžová zajtra, inak neutrálna). Mobil: jeden stĺpec; desktop (lg+): dva stĺpce.
 
 ### Responsive pravidlo
 - Desktop (lg+): sidebar + 2-stĺpcový grid
-- Mobile: bottom pill nav so stredovým „+“ (pridávanie; plávajúci FAB bol odstránený 2026-12), single column. Záložka „Výdavky“ ide rovno na variabilné výdavky; medzi Variabilné / Fixné / Kategórie sa prepína pásom `ExpenseTabs` nad stránkou (len mobil). „+“ na stránkach s vlastným formulárom (Príjmy, Variabilné, Fixné, Kategórie) otvorí ten formulár cez `requestPageAdd()` / `usePageAdd`, inde zdieľaný formulár v `GlobalFAB` s prepínačom typu. Toasty (`.toast-stack`) sú na mobile nad spodnou navigáciou
+- Mobile: bottom pill nav, vždy 4 záložky Prehľad · Výdavky · ＋ · Príjmy · Viac (`utils/bottomNav.ts`); Domácnosť, Hľadať, Sporenie, Ročný a Nastavenia sú vo „Viac“. Aktívna záložka bez boxu (fialová ikona + čiarka nad ňou), „+“ vystupuje z lišty (plávajúci FAB bol odstránený 2026-12), single column. Záložka „Výdavky“ ide rovno na variabilné výdavky; medzi Variabilné / Fixné / Kategórie sa prepína pásom `ExpenseTabs` nad stránkou (len mobil). „+“ na stránkach s vlastným formulárom (Príjmy, Variabilné, Fixné, Kategórie) otvorí ten formulár cez `requestPageAdd()` / `usePageAdd`, inde zdieľaný formulár v `GlobalFAB` s prepínačom typu. Toasty (`.toast-stack`) sú na mobile nad spodnou navigáciou
 
 ### Topbar
 - Desktop: 2 sekcie — ľavá (greeting 22px bold + dátum) | pravá (toggle + monthNav + themeBtn + avatar)
-- Mobile: Row1: logo | monthNav (v strede) | notifikácie | avatar; Row2 len s prepínačom Ja/Rodina (Prehľad, Ročný)
+- Mobile: Row1: logo | notifikácie | avatar; Row2 (kde je mesiac alebo prepínač): vľavo „‹ December 2026 ▾ ›“ ako nadpis (ťuknutie otvorí mriežku mesiacov), vpravo Moje / Rodinné (len Prehľad, Ročný)
 - Theme toggle: ☀️/🌙 button v Topbar (desktop aj mobile) — mení `data-theme` na `<html>` + localStorage
 
 ### Login/Register stránky
@@ -311,7 +311,7 @@ Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj prav
 - Default dashboard view: `family` keď `householdEnabled === true` a nie je uložená preferencia
 
 ## Known patterns & conventions
-- **Klávesové skratky** (zoznam aj v palete Ctrl K): ← → mesiac (Topbar, len kde je prepínač mesiaca), N nový výdavok, P nový príjem, [ bočný panel (App.tsx), / Hľadať (Topbar). Mimo textových polí a otvorených dialógov
+- **Klávesové skratky** (zoznam aj v palete Ctrl K): ← zbalí a → rozbalí bočný panel (App.tsx), N nový výdavok, P nový príjem, / Hľadať (Topbar). Mimo textových polí a otvorených dialógov. Mesiac sa šípkami neprepína (majiteľ chce šípky na panel)
 - **BottomSheet swipe-to-close**: drag handle + header area are touch targets. Swipe down >80px closes with 250ms slide-out animation. `translateY` state + `isDragging` ref control the gesture. `touchAction: 'none'` on panel prevents scroll conflict.
 - **BottomSheet `onImportCsv` prop**: optional prop — when provided, shows a 36×36px `FileUp` icon button in the header (right of title, left of close). Only pass when NOT in edit mode. On click: close sheet first, open CSV modal after 150ms timeout.
 - **Import CSV button — desktop**: outlined style — `height: 40px`, `padding: 0 20px`, `borderRadius: 12px`, `border: 1.5px solid var(--violet)`, `background: transparent`, hover `rgba(124,58,237,0.08)`. Same height as primary Pridať button.
