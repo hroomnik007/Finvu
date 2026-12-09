@@ -138,7 +138,7 @@ docker exec finance-tracker-repo-backend-1 node dist/scripts/migrate.js
 
 ## Modul Profil
 
-- **Jedna obrazovka (U12, 2026-12-09)**: mobil na celú obrazovku (‹ späť), desktop okno 440 px (✕). Žiadne karty Profil/Účet/Úspechy, žiadny odznak ani karta „Pro“ (Finvu nemá platený plán)
+- **Jedna obrazovka (U12, 2026-12-09)**: mobil na celú obrazovku (okrúhle ← späť ako v Nastaveniach, F2), desktop okno 440 px (✕ v rovnakom kruhu). Úspechy sú všetky naraz, zalomené do riadkov; nezískané stlmené so zámkom (F1). Žiadne karty Profil/Účet/Úspechy, žiadny odznak ani karta „Pro“ (Finvu nemá platený plán)
 - Hlavička: avatar, meno, e-mail, „sleduješ od …“ (+ „Rodina …“ s domácnosťou). Ceruzka pri avatare ukáže „Nahrať fotku“ a farby monogramu, inak sú skryté
 - Štatistiky: transakcie, dni sledovania, úspechy X z Y (žiadne Úspory ani Séria)
 - Meno sa upravuje priamo v riadku a ukladá hneď cez `PATCH /api/auth/settings` `{ name }` (2–100 znakov, inak `400 INVALID_NAME`)

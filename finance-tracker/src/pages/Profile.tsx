@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { X, Check, Pencil, ChevronRight, ChevronLeft, LogOut, Camera } from 'lucide-react'
+import { X, Check, Pencil, ChevronRight, ArrowLeft, LogOut, Camera, Lock } from 'lucide-react'
 import { useTranslation } from '../i18n'
 import { showErrorToast } from '../lib/toastStore'
 import { pluralForm } from '../utils/plural'
@@ -159,12 +159,13 @@ export function ProfileModal({ onClose, onLogout }: { onClose: () => void; onLog
         {/* Phone: back like any full screen; desktop: ✕ like any window */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 12px 0', flexShrink: 0 }}>
           <button type="button" className="lg:invisible hit-44" aria-label={t.profile.back} title={t.profile.back} onClick={onClose}
-            style={{ width: 32, height: 32, display: 'grid', placeItems: 'center', borderRadius: 10, border: 'none', background: 'transparent', color: 'var(--aurora-lo)', cursor: 'pointer' }}>
-            <ChevronLeft size={20} />
+            style={{ width: 32, height: 32, display: 'grid', placeItems: 'center', borderRadius: '50%', border: '1px solid transparent', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', cursor: 'pointer' }}>
+            {/* F2: the same round back button as Settings (the bare chevron was hard to see) */}
+            <ArrowLeft size={16} />
           </button>
           <button type="button" className="hidden lg:grid hit-44" aria-label={t.common.close} title={t.common.close} onClick={onClose}
-            style={{ width: 32, height: 32, placeItems: 'center', borderRadius: 10, border: 'none', background: 'transparent', color: 'var(--aurora-lo)', cursor: 'pointer' }}>
-            <X size={18} />
+            style={{ width: 32, height: 32, placeItems: 'center', borderRadius: '50%', border: '1px solid transparent', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', cursor: 'pointer' }}>
+            <X size={16} />
           </button>
         </div>
 
@@ -297,18 +298,19 @@ export function ProfileModal({ onClose, onLogout }: { onClose: () => void; onLog
             </label>
           </div>
 
-          {/* ── Achievements in one strip ── */}
+          {/* ── Achievements ── */}
           {achievements.length > 0 && (
             <div style={{ marginBottom: 16 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8, padding: '0 2px' }}>
                 <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)' }}>{t.profile.tabAchievements}</span>
                 <span style={label}>{achievementsOf}</span>
               </div>
-              <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 2 }}>
+              {/* F1: all of them wrap into rows (a scrolling strip cut the fourth off and hid the rest) */}
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 {achievementsShown.map(a => (
                   <button key={a.key} type="button" onClick={() => setSelectedAch(achievements.indexOf(a))}
                     style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 12px', borderRadius: 99, border: 'none', cursor: 'pointer', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', opacity: a.unlocked ? 1 : 0.45, fontFamily: "'Manrope', sans-serif", fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap' }}>
-                    <span aria-hidden>{a.emoji}</span>{a.name}
+                    {a.unlocked ? <span aria-hidden>{a.emoji}</span> : <Lock size={13} aria-hidden />}{a.name}
                   </button>
                 ))}
               </div>
