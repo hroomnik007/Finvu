@@ -9,6 +9,10 @@ import { useFormatters } from '../hooks/useFormatters'
 import { useTranslation } from '../i18n'
 import { useCategories } from '../hooks/useCategories'
 import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
+import { YearRecapCard } from '../components/YearRecapCard'
+import { recapYear } from '../utils/yearRecap'
+import { trackingStartOf } from '../utils/trackingStart'
+import { useAuth } from '../context/AuthContext'
 
 const th: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 700, color: 'var(--aurora-faint)', padding: '6px 6px', textAlign: 'right' }
 const td: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', padding: '7px 6px', textAlign: 'right', whiteSpace: 'nowrap' }
@@ -34,6 +38,9 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
   const currentMonthKey = `${currentYear}-${String(nowDate.getMonth() + 1).padStart(2, '0')}`
   const [year, setYear] = useState(currentYear)
   const { categories: userCategories } = useCategories()
+  const { user } = useAuth()
+  // December and January: the year's recap above the figures
+  const showRecap = recapYear(nowDate) === year
   // Icon and colour of a yearly category row, matched by name like the series itself
   const categoryLook = (name: string, color: string | null) => {
     const cat = userCategories.find(c => c.type !== 'income' && c.name.trim().toLowerCase() === name.trim().toLowerCase())
@@ -57,7 +64,10 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
   const firstWithData = allRows.findIndex(r => !r.empty)
   const rows = firstWithData > 0 ? allRows.slice(firstWithData) : allRows
   const isFutureMonth = (key: string) => key > currentMonthKey
-  const beforeTracking = (index: number) => firstWithData === -1 || index < firstWithData
+  const trackingMonth = (trackingStartOf(user) ?? '').slice(0, 7)
+  const beforeTracking = (index: number) => trackingMonth
+    ? `${year}-${String(index + 1).padStart(2, '0')}` < trackingMonth
+    : firstWithData === -1 || index < firstWithData
   const compactSigned = (v: number) => `${v >= 0 ? '+' : '\u2212'}${new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 0 }).format(Math.abs(v))}`
   const shortMonth = (i: number) => {
     const m = new Intl.DateTimeFormat(locale, { month: 'short' }).format(new Date(year, i, 15)).replace(/\.$/, '')
@@ -128,6 +138,7 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
           <QueryError onRetry={refetch} />
         ) : (
           <>
+          {showRecap && months.length > 0 && <YearRecapCard year={year} months={months} savingsRate={rate} scope={scope} trackingStart={trackingStartOf(user)} />}
           <div className="annual-stats">
             {([
               [t.dashboard.income, `+${formatAmount(totals.income)}`, 'var(--aurora-emerald)'],

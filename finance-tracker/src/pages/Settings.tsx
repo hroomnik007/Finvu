@@ -1,4 +1,5 @@
 import { pluralForm as pluralFormOf } from '../utils/plural'
+import { appBadgeEnabled, appBadgeSupported, setAppBadgeEnabled } from '../utils/appBadge'
 import { useState, useEffect, useRef, useMemo, useId, createContext, useContext } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import {
@@ -520,6 +521,7 @@ export function SettingsPage() {
   const [monthlyHour, setMonthlyHour] = useState(user?.monthlyEmailHour ?? 9)
   const [budgetWarnings, setBudgetWarningsState] = useState(() => loadLocalPref<boolean>('budget_warnings_enabled', true))
   const [savingsGoalReminder, setSavingsGoalReminderState] = useState(() => loadLocalPref<boolean>('savings_goal_reminder_enabled', false))
+  const [appBadge, setAppBadgeState] = useState(appBadgeEnabled)
 
   // Data section
   const [csvImportOpen, setCsvImportOpen] = useState(false)
@@ -1197,6 +1199,13 @@ export function SettingsPage() {
                       }}
                     />
                   </SettingRow>
+
+                  {/* Only where the browser can put a number on the icon */}
+                  {appBadgeSupported() && (
+                    <SettingRow label={t.settings.appBadgeLabel} sublabel={t.settings.appBadgeSubtitle}>
+                      <Toggle checked={appBadge} onChange={() => { const next = !appBadge; setAppBadgeState(next); setAppBadgeEnabled(next) }} />
+                    </SettingRow>
+                  )}
 
                   <SettingRow label={t.settings.weeklyEmailLabel} sublabel={t.settings.weeklyEmailSubtitle}>
                     <Toggle checked={weeklyEmail} onChange={handleWeeklyEmailToggle} disabled={weeklyEmailSaving} />

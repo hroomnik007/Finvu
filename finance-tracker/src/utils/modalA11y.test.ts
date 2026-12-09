@@ -140,12 +140,14 @@ describe('lockBodyScroll', () => {
 })
 
 // ── wiring (static) ─────────────────────────────────────────────────────────
+// Files that draw their own modal panel. GlobalFAB is not one since its type
+// launcher was removed (2026-12): its forms are all CompactModal.
 const src = (p: string) => readFileSync(resolve(__dirname, '..', p), 'utf8')
 const MODALS = [
   'components/AchievementDetailModal.tsx', 'components/BottomSheet.tsx', 'components/BudgetTemplateModal.tsx',
   'components/CommandPalette.tsx', 'components/CompactModal.tsx', 'components/ConfirmDialog.tsx',
   'components/CsvImportModal.tsx', 'components/DeleteAccountModal.tsx', 'components/ExportDataModal.tsx',
-  'components/GlobalFAB.tsx', 'components/PinLock.tsx', 'components/PinSetupModal.tsx',
+  'components/PinLock.tsx', 'components/PinSetupModal.tsx',
   'components/SavingsDetailModal.tsx', 'components/StreakModal.tsx',
   'pages/Categories.tsx', 'pages/Dashboard.tsx', 'pages/Login.tsx', 'pages/Profile.tsx', 'pages/Settings.tsx',
 ]

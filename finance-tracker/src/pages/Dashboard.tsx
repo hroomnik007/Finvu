@@ -27,6 +27,7 @@ import { useSettingsContext } from '../context/SettingsContext'
 import { useAuth } from '../context/AuthContext'
 import { getMonthlySeries, getSummaryCards } from '../api/transactions'
 import { trackingStartOf } from '../utils/trackingStart'
+import { noSpendDays, dayBefore } from '../utils/noSpend'
 import { updateUserSettings } from '../api/auth'
 import { BudgetAttentionCard } from '../components/BudgetAttentionCard'
 import { useBudgetStatus } from '../hooks/useBudgetStatus'
@@ -565,6 +566,14 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
       />
   )
 
+  // Days without a variable expense so far: from the month's start (or tracking
+  // start) to yesterday in the running month, the whole month once it is over
+  const monthFirst = `${year}-${String(month).padStart(2, '0')}-01`
+  const monthLast = `${year}-${String(month).padStart(2, '0')}-${String(daysInMonth).padStart(2, '0')}`
+  const noSpendFrom = chartStart && chartStart > monthFirst ? chartStart : monthFirst
+  const noSpendTo = isCurrentMonth ? dayBefore(toLocalISO(now)) : monthLast
+  const noSpendCount = isFutureMonth ? 0 : noSpendDays(variableExpenses.map(e => e.date), noSpendFrom, noSpendTo)
+
   const forecastCard = (
       <ForecastCard
         title={t.dashboard.monthEnd}
@@ -578,6 +587,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
           text: `${lowestAhead.lowest < 0 ? '−' : ''}${formatAmount(Math.abs(lowestAhead.lowest))}`,
           negative: lowestAhead.lowest < 0,
         } : undefined}
+        noSpend={noSpendCount > 0 ? { label: t.dashboard.noSpendDays, text: String(noSpendCount) } : undefined}
       />
   )
 

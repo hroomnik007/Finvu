@@ -12,6 +12,8 @@ interface ForecastCardProps {
   insight?: { text: string; color: string }
   /** The lowest account balance still ahead this month. */
   lowest?: { label: string; text: string; negative: boolean }
+  /** Days so far this month without a variable expense (the heatmap's green days). */
+  noSpend?: { label: string; text: string }
 }
 
 /**
@@ -19,7 +21,7 @@ interface ForecastCardProps {
  * Replaces the former pair "Ako sa ti darí" + forecast ring — the ring showed
  * how much of the month had passed but read like a goal being met.
  */
-export function ForecastCard({ title, note, predictedBalanceText, predictedBalanceColor, paceText, insight, lowest }: ForecastCardProps) {
+export function ForecastCard({ title, note, predictedBalanceText, predictedBalanceColor, paceText, insight, lowest, noSpend }: ForecastCardProps) {
   const row = { marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--aurora-gline)' } as const
   return (
     <GlassCard radius={16}>
@@ -36,6 +38,12 @@ export function ForecastCard({ title, note, predictedBalanceText, predictedBalan
         <div style={{ ...row, display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
           <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-lo)', minWidth: 0 }}>{lowest.label}</span>
           <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: lowest.negative ? 'var(--aurora-rose)' : 'var(--aurora-hi)', whiteSpace: 'nowrap', flexShrink: 0 }}>{lowest.text}</span>
+        </div>
+      )}
+      {noSpend && (
+        <div style={{ ...row, display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+          <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-lo)', minWidth: 0 }}>{noSpend.label}</span>
+          <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-emerald)', whiteSpace: 'nowrap', flexShrink: 0 }}>{noSpend.text}</span>
         </div>
       )}
     </GlassCard>

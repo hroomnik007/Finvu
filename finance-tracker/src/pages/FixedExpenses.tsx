@@ -16,6 +16,7 @@ import { GlassCard } from '../components/GlassCard'
 import { ListSkeleton, QueryError } from '../components/QueryState'
 import { HeroCard } from '../components/HeroCard'
 import { useFixedExpenses, isEndedInMonth, occursInMonth, monthlyEquivalent } from '../hooks/useFixedExpenses'
+import { monthlyReserve, upcomingIrregular } from '../utils/fixedReserve'
 import { useVariableExpenses } from '../hooks/useVariableExpenses'
 import { useCategories } from '../hooks/useCategories'
 import { useFormatters } from '../hooks/useFormatters'
@@ -760,6 +761,38 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
                   <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 15, fontWeight: 700, color: 'var(--aurora-hi)', flexShrink: 0 }}>{formatAmount(nextPayment.amount)}</span>
                 </div>
                 <span style={{ display: 'inline-block', marginTop: 8, fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, padding: '2px 9px', borderRadius: 99, color: badge.color, background: badge.bg }}>{badge.text}</span>
+              </GlassCard>
+            )
+          })()}
+          {/* Quarterly / yearly bills: how much to put aside a month, and the next three */}
+          {(() => {
+            const reserve = monthlyReserve(fixedExpenses)
+            if (reserve <= 0) return null
+            const next = upcomingIrregular(fixedExpenses, new Date())
+            return (
+              <GlassCard radius={16}>
+                <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: '0 0 10px' }}>{t.expenses.fixed.reserveTitle}</p>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
+                  <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 20, fontWeight: 700, color: 'var(--aurora-hi)' }}>{formatAmount(reserve)}</span>
+                  <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12.5, color: 'var(--aurora-lo)' }}>{t.expenses.fixed.reservePerMonth}</span>
+                </div>
+                <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 11.5, color: 'var(--aurora-faint)', margin: '4px 0 0' }}>{t.expenses.fixed.reserveHint}</p>
+                {next.length > 0 && (
+                  <>
+                    <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 700, color: 'var(--aurora-faint)', margin: '12px 0 6px' }}>{t.expenses.fixed.upcoming}</p>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+                      {next.map(c => (
+                        <div key={`${c.item.id}-${c.year}-${c.month}`} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <div style={{ flex: 1, minWidth: 0, fontFamily: "'Manrope', sans-serif" }}>
+                            <div style={{ fontSize: 13, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.item.label}</div>
+                            <div style={{ fontSize: 11.5, color: 'var(--aurora-faint)' }}>{new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', ...(c.year !== new Date().getFullYear() ? { year: 'numeric' } : {}) }).format(new Date(c.year, c.month - 1, Math.min(c.item.dayOfMonth, new Date(c.year, c.month, 0).getDate())))}</div>
+                          </div>
+                          <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-hi)', flexShrink: 0 }}>{formatAmount(c.item.amount)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
               </GlassCard>
             )
           })()}

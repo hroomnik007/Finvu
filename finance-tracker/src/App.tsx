@@ -47,6 +47,7 @@ import { fetchIncomes, incomeQueryKey } from './hooks/useIncomes'
 import { fetchVariableExpenses, variableExpenseQueryKey } from './hooks/useVariableExpenses'
 import { fetchFixedExpenses, fixedExpenseQueryKey, useFixedExpenses } from './hooks/useFixedExpenses'
 import { useFixedExpenseNotifications } from './hooks/useFixedExpenseNotifications'
+import { useAppBadge } from './hooks/useAppBadge'
 import { fetchCategoriesData } from './hooks/useCategories'
 import { fetchSavingsData } from './hooks/useSavings'
 import { fetchHouseholdData, householdQueryKey } from './hooks/useHousehold'
@@ -124,6 +125,8 @@ function App() {
   // (getNotificationsEnabled → localStorage); fires at most once per expense per day.
   const { fixedExpenses: allFixedExpensesForNotif } = useFixedExpenses(now.getMonth() + 1, now.getFullYear())
   useFixedExpenseNotifications(allFixedExpensesForNotif, isAuthenticated)
+  // Fixed payments due today as a number on the installed app's icon
+  useAppBadge()
   const [page, setPage] = useState<Page>(getPageFromHash)
   type AuthPage = 'login' | 'register' | 'forgot-password' | 'reset-password' | 'verify-email' | 'privacy-policy'
 
