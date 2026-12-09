@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { QuickEntryField } from './QuickEntryField'
 import { subscribeAddForm } from '../utils/addFormEvents'
 import { Plus, X, ArrowUp, ArrowDown, Tag, Repeat, PiggyBank } from 'lucide-react'
 import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
@@ -394,6 +395,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
         autoFocusAmount
       >
         {typeSwitch}
+        <QuickEntryField onAmount={setVarAmt} onDescription={setVarNote} onDate={setVarDate} />
         <AmountField value={varAmt} onChange={setVarAmt} accent="#FB7185" />
 
         {liveLimit != null && liveLimit > 0 && (

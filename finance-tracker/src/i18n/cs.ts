@@ -1078,6 +1078,8 @@ export const cs: Translations = {
     fixedLabel: 'Fixní výdaj',
     fixedShort: 'Fixní',
     typeSwitch: 'Typ záznamu',
+    quickEntryLabel: 'Rychlý zápis',
+    quickEntryPlaceholder: 'Rychlý zápis: albert 42,30 včera',
     fixedDesc: 'Nájem, předplatné, splátka',
     categoryLabel: 'Kategorie',
     categoryDesc: 'Nová kategorie výdajů',

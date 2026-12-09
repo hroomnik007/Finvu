@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback } from 'react'
+import { QuickEntryField } from '../components/QuickEntryField'
 import { usePageAdd } from '../hooks/usePageAdd'
 import { EmptyStateAction } from '../components/EmptyStateAction'
 import { Edit2, Trash2, Plus, Receipt, X, ArrowDown, Tag } from 'lucide-react'
@@ -480,6 +481,13 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
         submitHint={!form.amount ? t.common.needAmount : newCatMode ? t.common.needName : t.common.needCategory}
         onImportCsv={editing ? undefined : () => { setSheetOpen(false); setTimeout(() => setCsvOpen(true), 150) }}
       >
+        {!editing && (
+          <QuickEntryField
+            onAmount={amount => setForm(f => ({ ...f, amount }))}
+            onDescription={note => setForm(f => ({ ...f, note }))}
+            onDate={date => setForm(f => ({ ...f, date }))}
+          />
+        )}
         <AmountEntry value={form.amount} onValueChange={v => setForm(f => ({ ...f, amount: v }))} />
 
         {liveLimit != null && liveLimit > 0 && (

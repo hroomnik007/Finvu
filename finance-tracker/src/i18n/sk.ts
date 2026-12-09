@@ -1076,6 +1076,8 @@ export const sk = {
     fixedLabel: 'Fixný výdavok',
     fixedShort: 'Fixný',
     typeSwitch: 'Typ záznamu',
+    quickEntryLabel: 'Rýchly zápis',
+    quickEntryPlaceholder: 'Rýchly zápis: kaufland 42,30 včera',
     fixedDesc: 'Nájom, predplatné, splátka',
     categoryLabel: 'Kategória',
     categoryDesc: 'Nová kategória výdavkov',

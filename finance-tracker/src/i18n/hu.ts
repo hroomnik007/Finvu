@@ -1078,6 +1078,8 @@ export const hu: Translations = {
     fixedLabel: 'Fix kiadás',
     fixedShort: 'Fix',
     typeSwitch: 'Bejegyzés típusa',
+    quickEntryLabel: 'Gyors rögzítés',
+    quickEntryPlaceholder: 'Gyors rögzítés: spar 4230 tegnap',
     fixedDesc: 'Bérleti díj, előfizetés, részlet',
     categoryLabel: 'Kategória',
     categoryDesc: 'Új kiadási kategória',

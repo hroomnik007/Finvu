@@ -1078,6 +1078,8 @@ export const pl: Translations = {
     fixedLabel: 'Stały wydatek',
     fixedShort: 'Stały',
     typeSwitch: 'Typ wpisu',
+    quickEntryLabel: 'Szybki wpis',
+    quickEntryPlaceholder: 'Szybki wpis: biedronka 42,30 wczoraj',
     fixedDesc: 'Czynsz, subskrypcja, rata',
     categoryLabel: 'Kategoria',
     categoryDesc: 'Nowa kategoria wydatków',

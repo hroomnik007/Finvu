@@ -1078,6 +1078,8 @@ export const en: Translations = {
     fixedLabel: 'Fixed expense',
     fixedShort: 'Fixed',
     typeSwitch: 'Entry type',
+    quickEntryLabel: 'Quick entry',
+    quickEntryPlaceholder: 'Quick entry: tesco 42.30 yesterday',
     fixedDesc: 'Rent, subscription, installment',
     categoryLabel: 'Category',
     categoryDesc: 'New expense category',
