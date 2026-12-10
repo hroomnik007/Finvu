@@ -84,7 +84,8 @@ export default defineConfig({
       workbox: {
         cleanupOutdatedCaches: true,
         // Registers the share-target POST handler ahead of workbox's routes.
-        importScripts: ['share-target-sw.js'],
+        // notification-click-sw.js opens the app on a notification tap.
+        importScripts: ['share-target-sw.js', 'notification-click-sw.js'],
         // NOTE: with registerType: 'prompt' the SW must stay in the "waiting" state
         // until the user clicks "Aktualizovať". Setting skipWaiting/clientsClaim here
         // makes the SW self-activate immediately and omits the SKIP_WAITING message
