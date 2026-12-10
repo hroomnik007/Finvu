@@ -1325,14 +1325,36 @@ html.has-session .boot-user { display: flex; }
 .hs-v { display: block; font-family: 'Outfit', sans-serif; font-size: clamp(13px, 3.9vw, 15.5px); font-weight: 700; margin-top: 2px; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--aurora-hi); }
 .hero-card { --hero-tint-mix: 30%; }
 [data-theme="light"] .hero-card { --hero-tint-mix: 16%; }
+/* Since 2026-12-10 the phone look holds on desktop too (owner): one tint, the figure
+   in one colour, figures as a ledger strip; desktop keeps the H1 layout */
+.hero-card > .hero-blob { display: none; }
+.hero-card::before { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(110% 120% at 100% 0%, color-mix(in srgb, var(--hero-tint) var(--hero-tint-mix), transparent), transparent 62%); }
+.hero-card [style*="background-clip: text"] { background: none !important; color: var(--aurora-hi) !important; -webkit-text-fill-color: var(--aurora-hi) !important; }
+.hero-stats { gap: 0 !important; }
+/* .hero-card scope: outranks the V2 rule that makes tile borders transparent */
+.hero-card .hero-stats > * { padding: 0 10px !important; border-radius: 0 !important; border: 0 !important; border-left: 1px solid var(--aurora-gline) !important; text-align: left; }
+.hero-card .hero-stats > :first-child { padding-left: 0 !important; border-left: 0 !important; }
+.hero-stats > * > :first-child { font-size: 11.5px !important; font-weight: 500 !important; color: var(--aurora-lo) !important; margin-bottom: 2px !important; }
 @media (max-width: 1023px) {
-  .hero-card > .hero-blob { display: none; }
-  .hero-card::before { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(110% 120% at 100% 0%, color-mix(in srgb, var(--hero-tint) var(--hero-tint-mix), transparent), transparent 62%); }
-  .hero-card [style*="background-clip: text"] { background: none !important; color: var(--aurora-hi) !important; -webkit-text-fill-color: var(--aurora-hi) !important; }
-  .hero-stats { gap: 0 !important; }
-  /* .hero-card scope: outranks the V2 rule that makes tile borders transparent */
-  .hero-card .hero-stats > * { padding: 0 10px !important; border-radius: 0 !important; border: 0 !important; border-left: 1px solid var(--aurora-gline) !important; }
-  .hero-card .hero-stats > :first-child { padding-left: 0 !important; border-left: 0 !important; }
-  .hero-stats > * > :first-child { font-size: 11.5px !important; font-weight: 500 !important; color: var(--aurora-lo) !important; margin-bottom: 2px !important; }
   .hero-stats > * > :last-child { font-size: clamp(13px, 3.9vw, 15.5px) !important; }
 }
+/* Wide card (desktop): figure and sentence left, the strip right on their line, the bar
+   under the whole row. By the card's width: a narrow column keeps the phone layout */
+.hero-ledger-box { container-type: inline-size; }
+@container (min-width: 680px) {
+  .hero-ledger { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 40px; align-items: end; }
+  .hero-ledger > .hero-figure { grid-column: 1; grid-row: 1; font-size: 46px; }
+  .hero-ledger > .hero-sub { grid-column: 1; grid-row: 2; font-size: 13px; }
+  .hero-ledger > .hero-strip { grid-column: 2; grid-row: 1 / span 2; display: flex; }
+  .hero-ledger > .hero-strip > * { padding: 0 20px; min-width: 112px; }
+  .hero-ledger > .hero-strip > :first-child { padding-left: 0; }
+  .hero-ledger > .hero-bar { grid-column: 1 / -1; grid-row: 3; margin: 18px 0 2px; }
+  .hero-ledger > .hero-bar-gap { display: none; }
+  .hero-ledger .hs-l { font-size: 12.5px; }
+  .hero-ledger .hs-v { font-size: 19px; }
+}
+@media (min-width: 1024px) {
+  .hero-card .hero-stats > * { padding: 0 20px !important; }
+  .hero-stats > * > :first-child { font-size: 12.5px !important; }
+}
+.hero-bar-gap { height: 14px; }

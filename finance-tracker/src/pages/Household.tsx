@@ -317,50 +317,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
         <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 8 }}>
           Rodina {householdData?.name ?? ''} · {t.dashboard.heroMonthChange.replace('{month}', t.dashboard.monthsIn[month - 1])}
         </div>
-        <div className="hero-split dt-only" style={{ marginTop: 26 }}>
-        <div>
-        <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap' as const, gap: 8 }}>
-          <div style={{ display: 'flex', alignItems: 'baseline' }}>
-            <span style={{
-              fontFamily: "'Outfit', sans-serif", fontWeight: 800, fontSize: 'clamp(34px, 9vw, 44px)', lineHeight: 1,
-              background: `linear-gradient(120deg, var(--aurora-hi), ${monthResult < 0 ? 'var(--aurora-rose)' : 'var(--aurora-cyan)'})`,
-              WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
-            }}>
-              {monthResult >= 0 ? '+' : '−'}{formatAmountParts(Math.abs(animatedResult)).main}
-            </span>
-            <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 22, fontWeight: 700, color: 'var(--aurora-hi)' }}>
-              {formatAmountParts(Math.abs(animatedResult)).rest}
-            </span>
-          </div>
-          <span style={{
-            marginLeft: 'auto', fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 700, padding: '3px 9px', borderRadius: 99,
-            background: savingsRate >= 0 ? 'rgba(52,211,153,0.15)' : 'rgba(251,113,133,0.15)',
-            color: savingsRate >= 0 ? 'var(--aurora-emerald)' : 'var(--aurora-rose)',
-            border: `1px solid ${savingsRate >= 0 ? 'rgba(52,211,153,0.3)' : 'rgba(251,113,133,0.3)'}`,
-          }}>
-            {savingsRate >= 0 ? `+${savingsRate}% ${ht.savings}` : ht.inMinus}
-          </span>
-        </div>
-        {/* "Od začiatku sledovania" (the running balance) is gone: it is Prehľad's
-            Celkový zostatok under another name (owner, 2026-12-09) */}
-        </div>
-        <div className="hero-stats" style={{ display: 'flex', gap: 8, marginTop: 16 }}>
-          <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '10px 12px', flex: 1, minWidth: 0 }}>
-            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{ht.totalIncomeStat}</div>
-            {/* No +/− here (the label and colour say it, as on Prehľad): the sign pushed "€" to a third line */}
-            <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-emerald)', whiteSpace: 'nowrap' }}>{formatAmount(totalIncome)}</div>
-          </div>
-          <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '10px 12px', flex: 1, minWidth: 0 }}>
-            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{ht.totalExpensesStat}</div>
-            <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-expense)', whiteSpace: 'nowrap' }}>{formatAmount(totalExpenses)}</div>
-          </div>
-          <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '10px 12px', flex: 1, minWidth: 0 }}>
-            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{ht.membersSection}</div>
-            <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, color: 'var(--aurora-hi)' }}>{memberCount}</div>
-          </div>
-        </div>
-        </div>
-        {/* Phone (HM): the bar is what of the income is left (green) and spent (rose) */}
+        {/* Hero (HM, phone and desktop): the bar is what of the income is left (green) and spent (rose) */}
         <HeroLedger
           figure={<HeroFigure main={`${monthResult >= 0 ? '+' : '−'}${formatAmountParts(Math.abs(animatedResult)).main}`} rest={formatAmountParts(Math.abs(animatedResult)).rest} />}
           sub={totalIncome > 0 ? <>{t.dashboard.savingsRate} <b style={{ color: savingsRate >= 0 ? 'var(--aurora-emerald)' : 'var(--aurora-rose)' }}>{formatPercent(savingsRate)}</b></> : undefined}

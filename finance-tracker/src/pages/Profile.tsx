@@ -1,5 +1,5 @@
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
-import { X, Check, Pencil, ChevronRight, ArrowLeft, LogOut, Camera, Lock } from 'lucide-react'
+import { X, Check, Pencil, ChevronRight, ChevronDown, ArrowLeft, LogOut, Camera, Lock } from 'lucide-react'
 import { useTranslation } from '../i18n'
 import { showErrorToast } from '../lib/toastStore'
 import { pluralForm } from '../utils/plural'
@@ -34,31 +34,54 @@ export interface ProfileOrigin { x: number; y: number; size: number }
 
 const REVEAL_MS = 360
 const REVEAL_EASE = 'cubic-bezier(.3,.7,.2,1)'
-// PR (2026-12-09): on a phone the profile grows out of the tapped avatar as a
-// circle and closes back into it; desktop keeps the window, reduced motion skips it
+// PR (2026-12-09, desktop since 2026-12-10): the profile grows out of the tapped
+// avatar as a circle and closes back into it; reduced motion skips it
 const revealWanted = (origin?: ProfileOrigin | null): origin is ProfileOrigin =>
   !!origin && typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-  && window.matchMedia('(max-width: 1023px)').matches
   && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: () => void; onLogout?: () => void; origin?: ProfileOrigin | null }) {
   const panelEl = useRef<HTMLDivElement | null>(null)
+  const backdropEl = useRef<HTMLDivElement>(null)
   const avatarEl = useRef<HTMLDivElement>(null)
   const closing = useRef(false)
-  const circle = (r: number, o: ProfileOrigin) => `circle(${r}px at ${o.x}px ${o.y}px)`
-  const farthest = (o: ProfileOrigin) => Math.hypot(Math.max(o.x, window.innerWidth - o.x), Math.max(o.y, window.innerHeight - o.y))
-  // The avatar flies from the top bar to the middle while the circle opens
-  const avatarFrom = (o: ProfileOrigin) => {
-    const r = avatarEl.current?.getBoundingClientRect()
-    if (!r || !r.width) return null
-    return `translate(${o.x - (r.left + r.width / 2)}px, ${o.y - (r.top + r.height / 2)}px) scale(${o.size / r.width})`
+  // The circle in the panel's own coordinates (on desktop the panel is a window
+  // in the middle, the avatar sits in the top bar outside it)
+  const reveal = (o: ProfileOrigin) => {
+    const r = panelEl.current!.getBoundingClientRect()
+    const x = o.x - r.left, y = o.y - r.top
+    const at = (rad: number) => `circle(${rad}px at ${x}px ${y}px)`
+    return { small: at(o.size / 2), big: at(Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y))) }
   }
+  // The photo flies from the top bar to the middle as a copy above the panel: inside
+  // the circle-clipped panel a part of it was cut off on the way (owner 2026-12-10)
+  const flyAvatar = (o: ProfileOrigin, opening: boolean, opts: KeyframeAnimationOptions) => {
+    const el = avatarEl.current
+    const r = el?.getBoundingClientRect()
+    if (!el || !r || !r.width) return null
+    const away = `translate(${o.x - (r.left + r.width / 2)}px, ${o.y - (r.top + r.height / 2)}px) scale(${o.size / r.width})`
+    const copy = el.cloneNode(true) as HTMLElement
+    Object.assign(copy.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: '0', zIndex: '60', pointerEvents: 'none', opacity: '1' })
+    copy.setAttribute('aria-hidden', 'true')
+    document.body.appendChild(copy)
+    // The pencil next to the photo waits until the photo has landed
+    const badge = el.nextElementSibling as HTMLElement | null
+    el.style.visibility = 'hidden'
+    if (badge) badge.style.visibility = 'hidden'
+    const anim = copy.animate(opening ? [{ transform: away }, { transform: 'none' }] : [{ transform: 'none' }, { transform: away }], { ...opts, fill: 'forwards' })
+    if (opening) anim.onfinish = () => { copy.remove(); el.style.visibility = ''; if (badge) badge.style.visibility = '' }
+    return copy
+  }
+  // Desktop dims the page behind the window: fade that in and out with the circle
+  const dimFrames = [{ backgroundColor: 'rgba(4,3,8,0)', backdropFilter: 'blur(0px)' }, { backgroundColor: 'rgba(4,3,8,0.6)', backdropFilter: 'blur(6px)' }]
+  const dims = () => window.matchMedia('(min-width: 1024px)').matches
   useLayoutEffect(() => {
     if (!revealWanted(origin) || !panelEl.current?.animate) return
     const opts = { duration: REVEAL_MS, easing: REVEAL_EASE }
-    panelEl.current.animate([{ clipPath: circle(origin.size / 2, origin) }, { clipPath: circle(farthest(origin), origin) }], opts)
-    const from = avatarFrom(origin)
-    if (from) avatarEl.current?.animate([{ transform: from }, { transform: 'none' }], opts)
+    const c = reveal(origin)
+    panelEl.current.animate([{ clipPath: c.small }, { clipPath: c.big }], opts)
+    if (dims()) backdropEl.current?.animate(dimFrames, opts)
+    flyAvatar(origin, true, opts)
   // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, on open
   }, [])
   const onClose = useCallback(() => {
@@ -66,10 +89,12 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
     if (!revealWanted(origin) || !panelEl.current?.animate) { close(); return }
     closing.current = true
     const opts = { duration: REVEAL_MS * 0.85, easing: REVEAL_EASE, fill: 'forwards' as const }
-    const anim = panelEl.current.animate([{ clipPath: circle(farthest(origin), origin) }, { clipPath: circle(origin.size / 2, origin) }], opts)
-    const from = avatarFrom(origin)
-    if (from) avatarEl.current?.animate([{ transform: 'none' }, { transform: from }], opts)
-    anim.onfinish = () => close()
+    const c = reveal(origin)
+    const anim = panelEl.current.animate([{ clipPath: c.big }, { clipPath: c.small }], opts)
+    if (dims()) backdropEl.current?.animate([...dimFrames].reverse(), opts)
+    const copy = flyAvatar(origin, false, opts)
+    anim.onfinish = () => { copy?.remove(); close() }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- helpers only read refs
   }, [close, origin])
 
   const { profileName: ctxName, profileAvatar: ctxAvatar, setProfile } = useSettingsContext()
@@ -96,6 +121,8 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
   const [country, setCountry] = useState(user?.country ?? 'SK')
   const [achState, setAchState] = useState<Map<string, AchievementState>>(new Map())
   const [selectedAch, setSelectedAch] = useState<number | null>(null)
+  // Folded by default, so Odhlásiť fits on the screen without scrolling (owner 2026-12-10)
+  const [achOpen, setAchOpen] = useState(false)
 
   useEffect(() => {
     getTransactions({ limit: 1 }).then(({ total }) => setTxnCount(total)).catch(() => {})
@@ -188,6 +215,7 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
 
   return (
     <div
+      ref={backdropEl}
       className="profile-backdrop fixed inset-0 z-50 flex items-center justify-center"
       style={{ background: 'var(--profile-dim, rgba(4,3,8,0.6))', backdropFilter: 'var(--profile-blur, blur(6px))', WebkitBackdropFilter: 'var(--profile-blur, blur(6px))' }}
       onClick={onClose}
@@ -343,19 +371,21 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
           {/* ── Achievements ── */}
           {achievements.length > 0 && (
             <div style={{ marginBottom: 16 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8, padding: '0 2px' }}>
-                <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)' }}>{t.profile.tabAchievements}</span>
+              <button type="button" aria-expanded={achOpen} aria-controls="profile-achievements" onClick={() => setAchOpen(o => !o)}
+                style={{ ...group, width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', border: 'none', cursor: 'pointer', textAlign: 'left', marginBottom: achOpen ? 10 : 0 }}>
+                <span style={{ flex: 1, fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)' }}>{t.profile.tabAchievements}</span>
                 <span style={label}>{achievementsOf}</span>
-              </div>
+                <ChevronDown size={16} color="var(--aurora-faint)" aria-hidden style={{ flexShrink: 0, transform: achOpen ? 'rotate(180deg)' : undefined, transition: 'transform 0.15s' }} />
+              </button>
               {/* F1: all of them wrap into rows (a scrolling strip cut the fourth off and hid the rest) */}
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {achOpen && <div id="profile-achievements" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 {achievementsShown.map(a => (
                   <button key={a.key} type="button" onClick={() => setSelectedAch(achievements.indexOf(a))}
                     style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 12px', borderRadius: 99, border: 'none', cursor: 'pointer', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', opacity: a.unlocked ? 1 : 0.45, fontFamily: "'Manrope', sans-serif", fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap' }}>
                     {a.unlocked ? <span aria-hidden>{a.emoji}</span> : <Lock size={13} aria-hidden />}{a.name}
                   </button>
                 ))}
-              </div>
+              </div>}
             </div>
           )}
 

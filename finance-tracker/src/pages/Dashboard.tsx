@@ -1,4 +1,4 @@
-import { useState, useMemo, type ReactNode } from 'react'
+import { useState, useMemo } from 'react'
 import { useModalA11y } from '../hooks/useModalA11y'
 import { useQuery } from '@tanstack/react-query'
 import { CalendarRange, CheckCircle2, Tag, Target } from 'lucide-react'
@@ -165,9 +165,6 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
   const dashLoading = incLoading || fixLoading || varLoading || (sumLoading && !summaryCards)
   const dashFailed = !dashLoading && (incError || fixError || varError || (sumError && !summaryCards))
   const retryDash = () => Promise.all([incRetry(), fixRetry(), varRetry(), sumRetry()])
-  const heroValue = (node: ReactNode) => dashLoading
-    ? <Skeleton width={64} height={14} style={{ marginTop: 2 }} />
-    : dashFailed ? <span style={{ color: 'var(--aurora-faint)' }}>—</span> : node
 
   const todayStr = formatLongDate(new Date())
 
@@ -305,24 +302,13 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
   const animatedBalance = useCountUp(heroBalance, 800)
   const animatedIncome = useCountUp(heroIncome, 800)
   const animatedExpenses = useCountUp(heroExpenses, 800)
-  // background-clip:text on a node whose text content is rewritten on every one
-  // of the ~48 useCountUp animation frames can end up with its gradient paint
-  // layer left blank by Chromium (a paint-invalidation bug — forcing a reflow
-  // after the fact did not reliably fix it). Instead of clipping the gradient
-  // to a rapidly-mutating node, the clipped span is only ever mounted with the
-  // final, settled value — while the count-up is in flight, a plain solid-color
-  // span (which Chromium never fails to repaint) shows the animating digits.
-  // Float-tolerant: the eased count-up's last frame can land a hair off the
-  // exact target (floating-point rounding), which would otherwise never
-  // satisfy a strict === check and leave the gradient span permanently unmounted.
+  // The eased count-up's last frame can land a hair off the target (floating-point
+  // rounding): once it is that close, show the exact balance
   const balanceSettled = Math.abs(animatedBalance - heroBalance) < 0.005
   // A balance is a state, not a change: only a negative one gets a sign
   const balanceSign = heroBalance < 0 ? '−' : ''
   const balanceParts = formatAmountParts(Math.abs(balanceSettled ? heroBalance : animatedBalance))
   const balanceText = balanceParts.main
-  const balanceFontStyle = {
-    fontFamily: "'Outfit', sans-serif", fontWeight: 800, fontSize: 'clamp(34px, 9vw, 44px)', lineHeight: 1,
-  } as const
   const heroSection = (
     <HeroCard variant="neutral">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 8 }}>
@@ -340,54 +326,8 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
           <CalendarRange size={15} aria-hidden /> <span className="hero-link-text">{t.annual.link}</span>
         </button>
       </div>
-      <div className="hero-split dt-only">
-      {dashFailed ? <QueryError compact onRetry={retryDash} /> : dashLoading ? <HeroAmountPlaceholder error={false} /> : (
-      <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap' as const }}>
-        {balanceSettled ? (
-          <span style={{
-            ...balanceFontStyle,
-            background: `linear-gradient(120deg, var(--aurora-hi), ${heroBalance < 0 ? 'var(--aurora-rose)' : 'var(--aurora-cyan)'})`,
-            WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent', WebkitTextFillColor: 'transparent',
-          }}>
-            {balanceSign}{balanceText}
-          </span>
-        ) : (
-          <span style={{ ...balanceFontStyle, color: 'var(--aurora-hi)' }}>
-            {balanceSign}{balanceText}
-          </span>
-        )}
-        <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 22, fontWeight: 700, color: 'var(--aurora-hi)' }}>
-          {balanceParts.rest}
-        </span>
-      </div>
-      )}
-      <div className="hero-stats" style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-        <div
-          onClick={() => onNavigate('income')}
-          onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.background = 'var(--aurora-hover)' }}
-          onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.background = 'var(--aurora-glass)' }}
-          style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '10px 12px', flex: 1, minWidth: 0, cursor: 'pointer', transition: 'background 0.15s' }}
-        >
-          <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{t.dashboard.income}</div>
-          <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-emerald)', lineHeight: 1.15, wordBreak: 'break-word' }}>{heroValue(formatAmount(animatedIncome))}</div>
-        </div>
-        <div
-          onClick={() => onNavigate('variable-expenses')}
-          onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.background = 'var(--aurora-hover)' }}
-          onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.background = 'var(--aurora-glass)' }}
-          style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '10px 12px', flex: 1, minWidth: 0, cursor: 'pointer', transition: 'background 0.15s' }}
-        >
-          <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{t.dashboard.expenses}</div>
-          <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-expense)', lineHeight: 1.15, wordBreak: 'break-word' }}>{heroValue(formatAmount(animatedExpenses))}</div>
-        </div>
-        <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '10px 12px', flex: 1, minWidth: 0 }}>
-          <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{t.dashboard.heroMonthChange.replace('{month}', t.dashboard.monthsIn[month - 1])}</div>
-          <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: monthResult < 0 ? 'var(--aurora-rose)' : 'var(--aurora-emerald)', lineHeight: 1.15, wordBreak: 'break-word' }}>{heroValue(signedAmount(monthResult))}</div>
-        </div>
-      </div>
-      </div>
-      {/* Phone (HM): the month's change is a sentence, the bar is what of the income is left (green) and spent (rose) */}
-      {dashFailed ? <div className="mb-only"><QueryError compact onRetry={retryDash} /></div> : dashLoading ? <div className="mb-only"><HeroAmountPlaceholder error={false} /></div> : (
+      {/* Hero (HM, phone and desktop): the month's change is a sentence, the bar is what of the income is left (green) and spent (rose) */}
+      {dashFailed ? <div><QueryError compact onRetry={retryDash} /></div> : dashLoading ? <div><HeroAmountPlaceholder error={false} /></div> : (
         <HeroLedger
           figure={<HeroFigure main={`${balanceSign}${balanceText}`} rest={balanceParts.rest} />}
           sub={<>{t.dashboard.heroMonthChange.replace('{month}', t.dashboard.monthsIn[month - 1])} <b style={{ color: monthResult < 0 ? 'var(--aurora-rose)' : 'var(--aurora-emerald)' }}>{signedAmount(monthResult)}</b></>}

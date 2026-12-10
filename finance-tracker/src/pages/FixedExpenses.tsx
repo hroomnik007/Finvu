@@ -399,31 +399,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
             <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 6 }}>
               {t.expenses.fixed.title} · {t.expenses.fixed.recurringMonthly}
             </div>
-            <div className="hero-split dt-only">
-            <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap' as const }}>
-              <span style={{
-                fontFamily: "'Outfit', sans-serif", fontWeight: 800, fontSize: 'clamp(34px, 9vw, 44px)', lineHeight: 1,
-                background: 'linear-gradient(120deg, var(--aurora-hi), var(--aurora-amber))',
-                WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
-              }}>
-                {formatAmountParts(animatedFilteredTotal).main}
-              </span>
-              <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 20, fontWeight: 700, color: 'var(--aurora-hi)' }}>
-                {formatAmountParts(animatedFilteredTotal).rest}{t.expenses.perMonthSuffix}
-              </span>
-            </div>
-            <div className="hero-stats" style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-              <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '8px 12px', flex: 1, minWidth: 0 }}>
-                <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{t.expenses.fixed.yearlyLabel}</div>
-                <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, color: 'var(--aurora-hi)' }}>{formatAmount(filteredTotal * 12)}</div>
-              </div>
-              <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '8px 12px', flex: 1, minWidth: 0 }}>
-                <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{t.expenses.fixed.installmentsLabel}</div>
-                <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, color: 'var(--aurora-hi)' }}>{filtered.length}</div>
-              </div>
-            </div>
-            </div>
-            {/* Phone (HM): the bar is the viewed month, paid against still to come */}
+            {/* Hero (HM, phone and desktop): the bar is the viewed month, paid against still to come */}
             <HeroLedger
               figure={<HeroFigure main={formatAmountParts(animatedFilteredTotal).main} rest={`${formatAmountParts(animatedFilteredTotal).rest}${t.expenses.perMonthSuffix}`} />}
               sub={<>{t.expenses.fixed.yearlyLabel} <b>{formatAmount(filteredTotal * 12)}</b>{monthItems.length > 0 ? ` · ${t.expenses.fixed.statusCount.replace('{paid}', String(paidItems.length)).replace('{total}', String(monthItems.length))}` : ''}</>}

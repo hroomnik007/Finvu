@@ -222,39 +222,8 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
             <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 6 }}>
               {t.income.title} · {MONTH_NAME} {year}
             </div>
-            <div className="hero-split dt-only">
-            {listLoading || listFailed ? <HeroAmountPlaceholder error={listFailed} /> : (
-            <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap' as const }}>
-              <span style={{
-                fontFamily: "'Outfit', sans-serif", fontWeight: 800, fontSize: 'clamp(34px, 9vw, 44px)', lineHeight: 1,
-                background: 'linear-gradient(120deg, var(--aurora-hi), var(--aurora-emerald))',
-                WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
-              }}>
-                {signFor(animatedTotal, '+')}{formatAmountParts(animatedTotal).main}
-              </span>
-              <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 22, fontWeight: 700, color: 'var(--aurora-hi)' }}>
-                {formatAmountParts(animatedTotal).rest}
-              </span>
-            </div>
-            )}
-            <div className="hero-stats" style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-              <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '8px 12px', flex: 1, minWidth: 0 }}>
-                <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{t.income.recurringLabel}</div>
-                <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, color: 'var(--aurora-hi)' }}>{formatAmount(recurringTotal)}</div>
-              </div>
-              <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '8px 12px', flex: 1, minWidth: 0 }}>
-                <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{t.income.oneTimeLabel}</div>
-                <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, color: 'var(--aurora-hi)' }}>{formatAmount(oneTimeTotal)}</div>
-              </div>
-              {/* The year's income as a third tile; a short label ("Rok 2026") so it fits a phone tile */}
-              <div title={`${t.income.yearlyIncomeDesc} ${year}`} style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '8px 12px', flex: 1, minWidth: 0 }}>
-                <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4, whiteSpace: 'nowrap' }}>{t.income.yearlyIncomeTitle.replace('{year}', String(year))}</div>
-                <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, color: 'var(--aurora-emerald)' }}>{formatAmount(yearlyIncome)}</div>
-              </div>
-            </div>
-            </div>
-            {/* Phone (HM): the bar splits the month into recurring and one-off income */}
-            {listLoading || listFailed ? <div className="mb-only"><HeroAmountPlaceholder error={listFailed} /></div> : (
+            {/* Hero (HM, phone and desktop): the bar splits the month into recurring and one-off income */}
+            {listLoading || listFailed ? <div><HeroAmountPlaceholder error={listFailed} /></div> : (
               <HeroLedger
                 figure={<HeroFigure main={`${signFor(animatedTotal, '+')}${formatAmountParts(animatedTotal).main}`} rest={formatAmountParts(animatedTotal).rest} />}
                 sub={sorted.length > 0 ? <>

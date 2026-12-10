@@ -386,34 +386,8 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
             <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 6 }}>
               {t.expenses.variable.title} · {MONTH_NAME_VAR} {year}
             </div>
-            <div className="hero-split dt-only">
-            {listLoading || listFailed ? <HeroAmountPlaceholder error={listFailed} /> : (
-            <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap' as const }}>
-              <span style={{
-                fontFamily: "'Outfit', sans-serif", fontWeight: 800, fontSize: 'clamp(34px, 9vw, 44px)', lineHeight: 1,
-                // The title already says these are expenses: no minus, no alarm red
-                background: 'linear-gradient(120deg, var(--aurora-hi), var(--aurora-lo))',
-                WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
-              }}>
-                {formatAmountParts(animatedFilteredTotal).main}
-              </span>
-              <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 22, fontWeight: 700, color: 'var(--aurora-hi)' }}>
-                {formatAmountParts(animatedFilteredTotal).rest}
-              </span>
-            </div>
-            )}
-            {/* Number of entries: one tile sized to its content */}
-            {!listLoading && !listFailed && (
-              <div className="hero-stats" style={{ display: 'flex', marginTop: 14 }}>
-                <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '10px 14px' }}>
-                  <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4, whiteSpace: 'nowrap' }}>{t.expenses.statTransactions}</div>
-                  <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 15, fontWeight: 700, color: 'var(--aurora-hi)', fontVariantNumeric: 'tabular-nums' }}>{filteredSorted.length}</div>
-                </div>
-              </div>
-            )}
-            </div>
-            {/* Phone (VH V1): sentence, the month by category in the bar, a ledger strip */}
-            {listLoading || listFailed ? <div className="mb-only"><HeroAmountPlaceholder error={listFailed} /></div> : (
+            {/* Hero (VH V1, phone and desktop): sentence, the month by category in the bar, a ledger strip */}
+            {listLoading || listFailed ? <div><HeroAmountPlaceholder error={listFailed} /></div> : (
               <HeroLedger
                 figure={<HeroFigure main={formatAmountParts(animatedFilteredTotal).main} rest={formatAmountParts(animatedFilteredTotal).rest} />}
                 sub={ledgerParts.sub}

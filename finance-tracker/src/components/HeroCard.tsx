@@ -76,18 +76,20 @@ export function HeroFigure({ main, rest }: { main: string; rest: string }) {
 }
 
 /**
- * HM (2026-12-09), phone only: figure, one line saying what it means, a bar
- * that tells the month and a ledger strip whose dots are the bar's parts.
+ * HM (2026-12-09): figure, one line saying what it means, a bar that tells the
+ * month and a ledger strip whose dots are the bar's parts. Since 2026-12-10 on
+ * desktop too; a wide card puts the strip right of the figure (container query
+ * on .hero-ledger-box, so a narrow column keeps the phone layout).
  */
 export function HeroLedger({ figure, sub, segments, cells }: { figure: ReactNode; sub?: ReactNode; segments?: LedgerSegment[]; cells: LedgerCell[] }) {
   const parts = (segments ?? []).filter(p => p.value > 0)
   return (
-    <div className="mb-only">
+    <div className="hero-ledger-box"><div className="hero-ledger">
       {figure}
       {sub && <div className="hero-sub">{sub}</div>}
       {parts.length > 0
         ? <div className="hero-bar" aria-hidden="true">{parts.map((p, i) => <i key={i} style={{ flex: p.value, background: p.color }} />)}</div>
-        : <div style={{ height: 14 }} />}
+        : <div className="hero-bar-gap" />}
       <div className="hero-strip">
         {cells.map(c => {
           const inner = (
@@ -101,6 +103,6 @@ export function HeroLedger({ figure, sub, segments, cells }: { figure: ReactNode
             : <div key={c.key}>{inner}</div>
         })}
       </div>
-    </div>
+    </div></div>
   )
 }
