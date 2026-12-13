@@ -31,7 +31,7 @@ vi.mock("../lib/geoip", () => ({ lookupLocation: async () => null, formatLocatio
 vi.mock("../lib/avatarStorage", () => ({ deleteAvatarFiles: async () => {}, saveAvatarFile: async () => "", parseImageDataUrl: () => null }));
 vi.mock("../lib/household", () => ({ releaseOwnedHouseholds: async () => {} }));
 
-const { updatePin } = await import("./auth.controller");
+const { updatePin } = await import("./pin.controller");
 const lockouts = await import("../test/memoryLockoutStore");
 
 function fakeRes() {

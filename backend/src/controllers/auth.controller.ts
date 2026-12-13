@@ -1,17 +1,23 @@
 import { describeError } from "../lib/safeErrorLog";
 import { randomBytes, randomUUID, timingSafeEqual } from "crypto";
 import { apiError } from "../lib/apiErrors";
-import { lookupLocation } from "../lib/geoip";
 import { localDateISO } from "../lib/localDate";
-import { isIP } from "net";
 import { Request, Response } from "express";
 import { ipKeyGenerator } from "express-rate-limit";
 import bcrypt from "bcrypt";
-import { eq, and, gt, desc, sql, isNull, or } from "drizzle-orm";
+import { eq, and, gt, sql, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import { zodDetails } from "../lib/validation";
 import { db } from "../db";
-import { users, refreshTokens, categories, transactions, webauthnCredentials, households, passwordResetTokens, userSessions, pinDeviceTokens } from "../db/schema";
+import {
+  users,
+  refreshTokens,
+  categories,
+  transactions,
+  webauthnCredentials,
+  households,
+  passwordResetTokens,
+} from "../db/schema";
 import { env } from "../config/env";
 import {
   signAccessToken,
@@ -19,7 +25,6 @@ import {
   signAdminToken,
   verifyRefreshToken,
   hashToken,
-  compareToken,
   refreshTokenExpiry,
   REFRESH_COOKIE,
   REFRESH_COOKIE_OPTIONS,
@@ -27,42 +32,43 @@ import {
   ADMIN_COOKIE_OPTIONS,
   ADMIN_CSRF_COOKIE,
   ADMIN_CSRF_COOKIE_OPTIONS,
-  PIN_DEVICE_COOKIE,
-  PIN_DEVICE_COOKIE_OPTIONS,
   clearCookieOptions,
-  generatePinDeviceToken,
-  pinDeviceTokenExpiry,
 } from "../lib/tokens";
-import { sendEmail, verificationEmailHtml, resetPasswordEmailHtml, resetPasswordEmailText, accountExistsEmailHtml } from "../lib/email";
+import {
+  sendEmail,
+  verificationEmailHtml,
+  resetPasswordEmailHtml,
+  resetPasswordEmailText,
+  accountExistsEmailHtml,
+} from "../lib/email";
 import { DEFAULT_CATEGORIES } from "../lib/defaultCategories";
 import { AuthRequest } from "../middleware/authenticate";
 import { parseImageDataUrl, saveAvatarFile, deleteAvatarFiles } from "../lib/avatarStorage";
 import { releaseOwnedHouseholds } from "../lib/household";
-import { isLocked, recordFailure, reserveAttempt, clearFailures, passwordKey, pinKey, adminKey, LOCKED_RESPONSE } from "../lib/loginLockout";
+import {
+  isLocked,
+  recordFailure,
+  reserveAttempt,
+  clearFailures,
+  passwordKey,
+  pinKey,
+  adminKey,
+  LOCKED_RESPONSE,
+} from "../lib/loginLockout";
 import { authError } from "../lib/authErrors";
 import { verifyGoogleAccessToken, FRESH_GOOGLE_TOKEN_MIN_EXPIRES_IN } from "../lib/googleToken";
 import { checkGoogleReauth, verifyReauth } from "../lib/reauth";
 import { verifyPasskeyReauth } from "../lib/passkeyReauth";
-
-// Emails are stored and matched lower-case. Legacy rows may still be mixed-case,
-// so lookups go through byEmail() (case-insensitive) instead of plain equality.
-const emailSchema = z.string().trim().toLowerCase().email();
-
-function normalizeEmail(raw: unknown): string {
-  return typeof raw === "string" ? raw.trim().toLowerCase() : "";
-}
-
-function byEmail(email: string) {
-  return sql`lower(${users.email}) = ${email}`;
-}
-
-// A real bcrypt hash with the same cost as user passwords, compared against
-// when there is no account (or no password) so login takes the same time.
-let dummyHash: Promise<string> | null = null;
-function dummyPasswordHash(): Promise<string> {
-  dummyHash ??= bcrypt.hash(randomBytes(16).toString("hex"), env.BCRYPT_ROUNDS);
-  return dummyHash;
-}
+import {
+  normalizeEmail,
+  byEmail,
+  dummyPasswordHash,
+  userPublic,
+  issueTokens,
+  emailSchema,
+  revokePinDeviceTokens,
+  verifyAndSlidePinDeviceToken,
+} from "./authShared";
 
 // Verification links stay valid for a week; "resend" issues a fresh one.
 const VERIFICATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -85,197 +91,6 @@ const loginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1),
 });
-
-export function userPublic(u: {
-  id: string; email: string; name: string; avatarUrl?: string | null; role?: string;
-  weeklyEmailEnabled?: boolean; monthlyEmailEnabled?: boolean; monthlyEmailScope?: string; monthlyEmailHour?: number; onboardingComplete?: boolean;
-  currentStreak?: number; longestStreak?: number; badges?: string[];
-  defaultPage?: string | null; currencyFormat?: string | null;
-  householdId?: number | null; householdEnabled?: boolean | null;
-  savingsEnabled?: boolean | null;
-  theme?: string | null;
-  language?: string | null;
-  trackingStartDate?: string | null;
-  openingBalance?: string | null;
-  onboardingBannerDismissed?: boolean | null;
-  pinHash?: string | null;
-  passwordHash?: string | null;
-  googleId?: string | null;
-  autoLockMinutes?: number | null;
-  country?: string | null;
-}) {
-  return {
-    id: u.id, email: u.email, name: u.name, avatarUrl: u.avatarUrl ?? null,
-    role: u.role ?? 'user', weeklyEmailEnabled: u.weeklyEmailEnabled ?? false,
-    monthlyEmailEnabled: u.monthlyEmailEnabled ?? false,
-    monthlyEmailScope: u.monthlyEmailScope ?? 'personal',
-    monthlyEmailHour: u.monthlyEmailHour ?? 9,
-    onboardingComplete: u.onboardingComplete ?? false,
-    currentStreak: u.currentStreak ?? 0, longestStreak: u.longestStreak ?? 0,
-    badges: u.badges ?? [],
-    defaultPage: u.defaultPage ?? 'dashboard',
-    currencyFormat: u.currencyFormat ?? 'sk',
-    household_id: u.householdId ?? null,
-    household_enabled: u.householdEnabled ?? false,
-    savings_enabled: u.savingsEnabled ?? false,
-    theme: u.theme ?? null,
-    language: u.language ?? null,
-    tracking_start_date: u.trackingStartDate ?? null,
-    opening_balance: Number(u.openingBalance ?? 0) || 0,
-    onboarding_banner_dismissed: u.onboardingBannerDismissed ?? false,
-    has_pin: !!u.pinHash,
-    // Lets the frontend decide whether changing/removing a PIN should ask for
-    // the current password or the current PIN as the re-auth factor.
-    has_password: !!u.passwordHash,
-    // Whether "confirm with Google" can be offered (e.g. before deleting the account).
-    has_google: !!u.googleId,
-    auto_lock_minutes: u.autoLockMinutes ?? null,
-    country: u.country ?? null,
-  };
-}
-
-// PIN device-binding helpers — shared by pinLogin/updatePin/removePin.
-
-async function issuePinDeviceToken(res: Response, userId: string, req: Request): Promise<void> {
-  const token = generatePinDeviceToken();
-  const tokenHash = await hashToken(token);
-  const label = (req.headers['user-agent'] as string | undefined)?.slice(0, 255) ?? null;
-  await db.insert(pinDeviceTokens).values({ userId, tokenHash, label, expiresAt: pinDeviceTokenExpiry() });
-  res.cookie(PIN_DEVICE_COOKIE, token, PIN_DEVICE_COOKIE_OPTIONS);
-}
-
-async function revokePinDeviceTokens(res: Response, userId: string): Promise<void> {
-  await db.delete(pinDeviceTokens).where(eq(pinDeviceTokens.userId, userId));
-  res.clearCookie(PIN_DEVICE_COOKIE, clearCookieOptions(PIN_DEVICE_COOKIE_OPTIONS));
-}
-
-// Verifies the pinDevice cookie against stored (hashed) tokens for this user
-// and, on a match, slides the token's expiry forward another 90 days — both
-// in the DB and by re-issuing the cookie — so a device in regular use never
-// silently falls out of the binding.
-async function verifyAndSlidePinDeviceToken(res: Response, userId: string, req: Request): Promise<boolean> {
-  const token: string | undefined = req.cookies?.[PIN_DEVICE_COOKIE];
-  if (!token) return false;
-
-  const tokenHash = await hashToken(token);
-  const [matched] = await db
-    .select()
-    .from(pinDeviceTokens)
-    .where(and(
-      eq(pinDeviceTokens.userId, userId),
-      eq(pinDeviceTokens.tokenHash, tokenHash),
-      gt(pinDeviceTokens.expiresAt, new Date()),
-    ))
-    .limit(1);
-  if (!matched) return false;
-
-  const now = new Date();
-  await db.update(pinDeviceTokens)
-    .set({ lastUsedAt: now, expiresAt: pinDeviceTokenExpiry() })
-    .where(eq(pinDeviceTokens.id, matched.id));
-  res.cookie(PIN_DEVICE_COOKIE, token, PIN_DEVICE_COOKIE_OPTIONS);
-  return true;
-}
-
-// Pre-login status check for the PIN login screen: lets the frontend tell
-// "this device was never bound to a PIN" apart from "wrong PIN" before the
-// user even types anything. Deliberately takes no email/identity input and
-// returns nothing but a boolean — it must be indistinguishable for a
-// nonexistent email, an account with no PIN set, and a foreign device, since
-// all three of those states, and "cookie present but expired/revoked",
-// collapse to the same false here. Does NOT slide the token's expiry or
-// touch lastUsedAt (this is a status check, not a use of the device), and is
-// entirely independent of the per-account PIN lockout.
-export async function pinDeviceStatus(req: Request, res: Response): Promise<void> {
-  const token: string | undefined = req.cookies?.[PIN_DEVICE_COOKIE];
-  if (!token) { res.json({ deviceRegistered: false }); return; }
-
-  // Token hashes are deterministic SHA-256, so this is an indexed equality
-  // lookup instead of scanning (and comparing against) every device of every user.
-  const tokenHash = await hashToken(token);
-  const [row] = await db
-    .select({ id: pinDeviceTokens.id })
-    .from(pinDeviceTokens)
-    .where(and(eq(pinDeviceTokens.tokenHash, tokenHash), gt(pinDeviceTokens.expiresAt, new Date())))
-    .limit(1);
-  res.json({ deviceRegistered: !!row });
-}
-
-function parseUA(ua: string): { deviceName: string; browser: string } {
-  const isMobile = /Mobile|Android|iPhone|iPad/i.test(ua)
-  let browser = 'Unknown'
-  if (/Chrome\/(\d+)/i.test(ua) && !/Chromium|OPR|Edg/i.test(ua)) {
-    browser = `Chrome ${ua.match(/Chrome\/(\d+)/)?.[1] ?? ''}`
-  } else if (/Firefox\/(\d+)/i.test(ua)) {
-    browser = `Firefox ${ua.match(/Firefox\/(\d+)/)?.[1] ?? ''}`
-  } else if (/Edg\/(\d+)/i.test(ua)) {
-    browser = `Edge ${ua.match(/Edg\/(\d+)/)?.[1] ?? ''}`
-  } else if (/OPR\/(\d+)/i.test(ua)) {
-    browser = `Opera ${ua.match(/OPR\/(\d+)/)?.[1] ?? ''}`
-  } else if (/Safari\//i.test(ua) && !/Chrome/i.test(ua)) {
-    browser = 'Safari'
-  }
-  let deviceName = 'Desktop'
-  if (/iPhone/i.test(ua)) deviceName = 'iPhone'
-  else if (/iPad/i.test(ua)) deviceName = 'iPad'
-  else if (/Android/i.test(ua)) deviceName = isMobile ? 'Android Phone' : 'Android Tablet'
-  else if (/Mac/i.test(ua)) deviceName = 'Mac'
-  else if (/Windows/i.test(ua)) deviceName = 'Windows PC'
-  else if (/Linux/i.test(ua)) deviceName = 'Linux'
-  return { deviceName, browser }
-}
-
-async function createSession(userId: string, req: Request): Promise<string> {
-  const ua = (req.headers['user-agent'] as string | undefined) ?? ''
-  // req.ip honours "trust proxy" (the address nginx saw); the first
-  // X-Forwarded-For entry is client-controlled and must not be used.
-  const rawIp = req.ip ?? ''
-  const { deviceName, browser } = parseUA(ua)
-
-  if (deviceName && browser) {
-    const existing = await db.select({ id: userSessions.id })
-      .from(userSessions)
-      .where(and(eq(userSessions.userId, userId), eq(userSessions.deviceName, deviceName), eq(userSessions.browser, browser)))
-      .limit(1)
-    if (existing.length > 0) {
-      await db.update(userSessions).set({ lastActive: new Date() }).where(eq(userSessions.id, existing[0].id))
-      return existing[0].id
-    }
-  }
-
-  const [session] = await db.insert(userSessions).values({
-    userId,
-    deviceName,
-    browser,
-    ip: rawIp,
-    location: null,
-  }).returning({ id: userSessions.id })
-
-  // Non-blocking location lookup
-  if (isIP(rawIp) && rawIp !== '::1' && rawIp !== '127.0.0.1') {
-    lookupLocation(rawIp).then((loc) => {
-      if (loc) db.update(userSessions).set({ location: loc }).where(eq(userSessions.id, session.id)).catch(() => {})
-    })
-  }
-
-  return session.id
-}
-
-export async function issueTokens(res: Response, userId: string, email: string, req?: Request): Promise<{ accessToken: string; sessionId: string }> {
-  const accessToken = signAccessToken({ userId, email });
-  const refreshToken = signRefreshToken({ userId, email });
-  const tokenHash = await hashToken(refreshToken);
-
-  const sessionId = req ? await createSession(userId, req) : randomUUID()
-  await db.insert(refreshTokens).values({
-    userId, tokenHash, expiresAt: refreshTokenExpiry(),
-    // Only a real session row can be referenced (see refresh_tokens.session_id)
-    ...(req ? { sessionId } : {}),
-  });
-  await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, userId));
-  res.cookie(REFRESH_COOKIE, refreshToken, REFRESH_COOKIE_OPTIONS);
-  return { accessToken, sessionId };
-}
 
 const REGISTER_OK_MSG = "Skontroluj email. Poslali sme ti odkaz na pokračovanie.";
 
@@ -957,215 +772,6 @@ export async function deleteAccount(req: AuthRequest, res: Response): Promise<vo
   res.json({ success: true });
 }
 
-// ── PIN login ──────────────────────────────────────────────────────────────
-
-export async function pinLogin(req: Request, res: Response): Promise<void> {
-  const body = req.body as { email?: unknown; pin?: unknown };
-  const email = normalizeEmail(body.email);
-  const pin = body.pin;
-  if (!email || typeof pin !== 'string' || pin.length !== 4) {
-    res.status(400).json(apiError("INVALID_REQUEST"));
-    return;
-  }
-
-  const GENERIC_FAIL = authError("INVALID_PIN");
-
-  // Unknown email, no PIN and a foreign device all answer identically so the
-  // endpoint cannot be used to find out which accounts exist.
-  const [user] = await db.select().from(users).where(byEmail(email)).limit(1);
-  if (!user || !user.pinHash) {
-    res.status(401).json(GENERIC_FAIL);
-    return;
-  }
-
-  // Device binding: a correct PIN from a browser that never completed PIN
-  // setup (no valid pinDevice cookie) is rejected outright, before the PIN is
-  // even compared — this is what turns "email + 4 digits from anywhere" into
-  // "email + 4 digits from a device that was already trusted". Deliberately
-  // does NOT count towards the PIN lockout: it reveals nothing about the
-  // PIN itself, so penalizing it would let an attacker lock a legitimate user
-  // out just by omitting the cookie.
-  const deviceOk = await verifyAndSlidePinDeviceToken(res, user.id, req);
-  if (!deviceOk) {
-    res.status(401).json(GENERIC_FAIL);
-    return;
-  }
-
-  // Per-account lockout (on top of the IP-based pinLoginLimiter): the attempt
-  // is reserved before the PIN is compared, so parallel requests can't all slip
-  // past the limit. It comes after the device check on purpose: only a device
-  // already bound to this account can see "locked", so the answer reveals
-  // nothing to anyone else.
-  const lockKey = pinKey(user.id);
-  if ((await reserveAttempt(lockKey)).locked) {
-    res.status(429).json(LOCKED_RESPONSE);
-    return;
-  }
-
-  const valid = await bcrypt.compare(pin, user.pinHash);
-  if (!valid) {
-    res.status(401).json(GENERIC_FAIL);
-    return;
-  }
-
-  if (user.isDeactivated) {
-    res.status(403).json(authError("ACCOUNT_DEACTIVATED"));
-    return;
-  }
-
-  await clearFailures(lockKey);
-
-  const { accessToken, sessionId } = await issueTokens(res, user.id, user.email, req);
-  res.json({ user: userPublic(user), accessToken, sessionId });
-}
-
-export async function updatePin(req: AuthRequest, res: Response): Promise<void> {
-  const userId = req.userId!;
-  const { pin, currentPassword, currentPin, googleAccessToken } = req.body as { pin?: string; currentPassword?: string; currentPin?: string; googleAccessToken?: unknown };
-  if (!pin || typeof pin !== 'string' || pin.length !== 4 || !/^\d{4}$/.test(pin)) {
-    res.status(400).json(apiError("PIN_FORMAT"));
-    return;
-  }
-
-  const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
-  if (!user) { res.status(404).json(apiError("USER_NOT_FOUND")); return; }
-
-  // Re-auth before planting/replacing a full-strength login credential — a
-  // valid access token alone is not enough (see security audit run-1: a
-  // stolen token could otherwise silently set a PIN as a durable backdoor).
-  // Whichever factor the account actually has is accepted: current PIN if
-  // one is already set, current password if the account has one. A
-  // Google-only account setting its very first PIN has no password/PIN to
-  // check: it must prove itself with a fresh token for the linked Google
-  // account instead (security audit run-2), as deleteAccount does.
-  if (user.pinHash) {
-    const pinOk = typeof currentPin === 'string' && currentPin.length === 4 && await bcrypt.compare(currentPin, user.pinHash);
-    const pwOk = !pinOk && !!user.passwordHash && typeof currentPassword === 'string' && await bcrypt.compare(currentPassword, user.passwordHash);
-    if (!pinOk && !pwOk) {
-      res.status(401).json(apiError("REAUTH_FAILED"));
-      return;
-    }
-  } else if (user.passwordHash) {
-    const pwOk = typeof currentPassword === 'string' && await bcrypt.compare(currentPassword, user.passwordHash);
-    if (!pwOk) {
-      res.status(401).json(apiError("WRONG_PASSWORD"));
-      return;
-    }
-  } else {
-    if (googleAccessToken === undefined) {
-      res.status(400).json({ ...apiError("REAUTH_REQUIRED"), methods: ["google"] });
-      return;
-    }
-    const google = await verifyGoogleAccessToken(googleAccessToken);
-    const verdict = checkGoogleReauth(user, google, FRESH_GOOGLE_TOKEN_MIN_EXPIRES_IN);
-    if (!verdict.ok) {
-      res.status(verdict.status).json({ error: verdict.error, code: verdict.code });
-      return;
-    }
-  }
-
-  // Re-entering the SAME PIN value (e.g. registering PIN login on a second
-  // device with the PIN you already use) must not revoke device tokens that
-  // were never actually invalidated — only an actual value change does that.
-  const isSamePin = !!user.pinHash && await bcrypt.compare(pin, user.pinHash);
-
-  if (isSamePin) {
-    await db.update(users).set({ updatedAt: new Date() }).where(eq(users.id, userId));
-    await clearFailures(pinKey(userId));
-    await issuePinDeviceToken(res, userId, req);
-  } else {
-    const pinHash = await bcrypt.hash(pin, env.BCRYPT_ROUNDS);
-    await db.update(users).set({
-      pinHash, updatedAt: new Date(),
-    }).where(eq(users.id, userId));
-    await clearFailures(pinKey(userId));
-
-    // A changed PIN invalidates every device previously bound to the old one —
-    // this browser/device gets a fresh token, everyone else must re-set-up.
-    await revokePinDeviceTokens(res, userId);
-    await issuePinDeviceToken(res, userId, req);
-  }
-
-  res.json({ success: true });
-}
-
-export async function removePin(req: AuthRequest, res: Response): Promise<void> {
-  const userId = req.userId!;
-  const { currentPassword, currentPin } = req.body as { currentPassword?: string; currentPin?: string };
-
-  const [user] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
-  if (!user) { res.status(404).json(apiError("USER_NOT_FOUND")); return; }
-
-  if (user.pinHash) {
-    const pinOk = typeof currentPin === 'string' && currentPin.length === 4 && await bcrypt.compare(currentPin, user.pinHash);
-    const pwOk = !pinOk && !!user.passwordHash && typeof currentPassword === 'string' && await bcrypt.compare(currentPassword, user.passwordHash);
-    if (!pinOk && !pwOk) {
-      res.status(401).json(apiError("REAUTH_FAILED"));
-      return;
-    }
-  }
-
-  await db.update(users).set({
-    pinHash: null, updatedAt: new Date(),
-  }).where(eq(users.id, userId));
-  await revokePinDeviceTokens(res, userId);
-
-  res.json({ success: true });
-}
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-// "Moje zariadenia" — lets a logged-in user see and revoke which browsers
-// are PIN-bound to their account. isCurrentDevice is derived here (not
-// stored) by comparing this request's own pinDevice cookie against each
-// row's hash — never expose tokenHash itself.
-export async function getPinDevices(req: AuthRequest, res: Response): Promise<void> {
-  const rows = await db
-    .select({
-      id: pinDeviceTokens.id,
-      label: pinDeviceTokens.label,
-      tokenHash: pinDeviceTokens.tokenHash,
-      createdAt: pinDeviceTokens.createdAt,
-      lastUsedAt: pinDeviceTokens.lastUsedAt,
-      expiresAt: pinDeviceTokens.expiresAt,
-    })
-    .from(pinDeviceTokens)
-    .where(eq(pinDeviceTokens.userId, req.userId!))
-    .orderBy(desc(pinDeviceTokens.lastUsedAt));
-
-  const cookieToken: string | undefined = req.cookies?.[PIN_DEVICE_COOKIE];
-  const devices = await Promise.all(rows.map(async (row) => ({
-    id: row.id,
-    label: row.label,
-    createdAt: row.createdAt,
-    lastUsedAt: row.lastUsedAt,
-    expiresAt: row.expiresAt,
-    isCurrentDevice: !!cookieToken && await compareToken(cookieToken, row.tokenHash),
-  })));
-
-  res.json({ data: devices });
-}
-
-export async function deletePinDevice(req: AuthRequest, res: Response): Promise<void> {
-  const { id } = req.params as { id: string };
-  if (!UUID_RE.test(id)) { res.status(404).json(apiError("DEVICE_NOT_FOUND")); return; }
-
-  // Scoped to req.userId — never trust :id alone, or one user could revoke
-  // another user's device token by guessing/enumerating IDs.
-  const deleted = await db
-    .delete(pinDeviceTokens)
-    .where(and(eq(pinDeviceTokens.id, id), eq(pinDeviceTokens.userId, req.userId!)))
-    .returning({ tokenHash: pinDeviceTokens.tokenHash });
-
-  if (deleted.length === 0) { res.status(404).json(apiError("DEVICE_NOT_FOUND")); return; }
-
-  const cookieToken: string | undefined = req.cookies?.[PIN_DEVICE_COOKIE];
-  if (cookieToken && await compareToken(cookieToken, deleted[0].tokenHash)) {
-    res.clearCookie(PIN_DEVICE_COOKIE, clearCookieOptions(PIN_DEVICE_COOKIE_OPTIONS));
-  }
-
-  res.json({ success: true });
-}
 
 export async function changePassword(req: AuthRequest, res: Response): Promise<void> {
   const userId = req.userId!;
@@ -1196,60 +802,6 @@ export async function changePassword(req: AuthRequest, res: Response): Promise<v
   await revokePinDeviceTokens(res, userId);
   res.clearCookie(REFRESH_COOKIE, clearCookieOptions(REFRESH_COOKIE_OPTIONS));
   res.json({ success: true });
-}
-
-export async function sessionCheck(req: AuthRequest, res: Response): Promise<void> {
-  const [row] = await db
-    .select({ lastActiveAt: users.lastActiveAt, autoLockMinutes: users.autoLockMinutes })
-    .from(users)
-    .where(eq(users.id, req.userId!))
-    .limit(1);
-
-  if (!row) { res.status(404).json({ error: "User not found" }); return; }
-
-  if (row.autoLockMinutes === null) {
-    res.json({ valid: true });
-    return;
-  }
-  if (row.autoLockMinutes === 0) {
-    res.json({ valid: false, reason: "timeout" });
-    return;
-  }
-  const TIMEOUT_MS = row.autoLockMinutes * 60 * 1000;
-  if (row.lastActiveAt && Date.now() - row.lastActiveAt.getTime() > TIMEOUT_MS) {
-    res.json({ valid: false, reason: "timeout" });
-  } else {
-    res.json({ valid: true });
-  }
-}
-
-export async function getSessions(req: AuthRequest, res: Response): Promise<void> {
-  const sessions = await db
-    .select()
-    .from(userSessions)
-    .where(eq(userSessions.userId, req.userId!))
-    .orderBy(userSessions.createdAt)
-  res.json({ data: sessions })
-}
-
-export async function deleteSession(req: AuthRequest, res: Response): Promise<void> {
-  const { id } = req.params as { id: string }
-  // A malformed id would make Postgres throw (500); treat it as not found
-  if (!UUID_RE.test(id)) {
-    res.status(404).json({ error: 'Session not found' })
-    return
-  }
-  const [session] = await db
-    .select({ id: userSessions.id, userId: userSessions.userId })
-    .from(userSessions)
-    .where(eq(userSessions.id, id))
-    .limit(1)
-  if (!session || session.userId !== req.userId!) {
-    res.status(404).json({ error: 'Session not found' })
-    return
-  }
-  await db.delete(userSessions).where(eq(userSessions.id, id))
-  res.json({ success: true })
 }
 
 // POST /api/auth/deactivate
@@ -1307,10 +859,6 @@ export async function deactivateAccount(req: AuthRequest, res: Response): Promis
   await db.delete(refreshTokens).where(eq(refreshTokens.userId, userId))
   res.clearCookie(REFRESH_COOKIE, clearCookieOptions(REFRESH_COOKIE_OPTIONS))
   res.json({ success: true })
-}
-
-export async function pingSession(req: AuthRequest, res: Response): Promise<void> {
-  res.json({ ok: true });
 }
 
 // Kept for older cached app versions. It used to report which sign-in methods

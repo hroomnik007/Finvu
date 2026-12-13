@@ -4,10 +4,10 @@ import {
   register, login, refresh, logout, me,
   verifyEmail, forgotPassword, resetPassword, deleteAccount,
   updateAvatar, adminLogin, updateWeeklyEmail, googleAuth, updateUserSettings,
-  pinLogin, updatePin, removePin, changePassword, getAuthMethods, sessionCheck, pingSession,
-  getSessions, deleteSession, deactivateAccount,
-  pinDeviceStatus, getPinDevices, deletePinDevice, resendVerification,
+  changePassword, getAuthMethods, deactivateAccount, resendVerification,
 } from "../controllers/auth.controller";
+import { pinLogin, updatePin, removePin, pinDeviceStatus, getPinDevices, deletePinDevice } from "../controllers/pin.controller";
+import { sessionCheck, pingSession, getSessions, deleteSession } from "../controllers/sessions.controller";
 import {
   webauthnRegisterOptions, webauthnRegisterVerify,
   webauthnAuthenticateOptions, webauthnAuthenticateVerify,

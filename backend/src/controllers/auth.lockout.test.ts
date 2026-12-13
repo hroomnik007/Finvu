@@ -25,7 +25,8 @@ vi.mock("../db", () => {
 vi.mock("../lib/lockoutStore", () => import("../test/memoryLockoutStore"));
 vi.mock("../lib/geoip", () => ({ lookupLocation: async () => null, formatLocation: () => null }));
 
-const { login, pinLogin, adminLogin } = await import("./auth.controller");
+const { login, adminLogin } = await import("./auth.controller");
+const { pinLogin } = await import("./pin.controller");
 const lockouts = await import("../test/memoryLockoutStore");
 const { LOCKED_RESPONSE, MAX_FAILURES, LOCK_MS, WINDOW_MS } = await import("../lib/loginLockout");
 
