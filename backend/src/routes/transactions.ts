@@ -7,16 +7,13 @@ import {
   createTransaction,
   createTransactionsBulk,
   findDuplicateTransactions,
-  changeFixedPrice,
-  endFixedSeries,
   bulkSetTransactionCategory,
   bulkDeleteTransactions,
   updateTransaction,
   deleteTransaction,
-  getSummary,
-  getBalanceAtMonth,
-  getSummaryCards,
 } from "../controllers/transactions.controller";
+import { changeFixedPrice, endFixedSeries } from "../controllers/fixedSeries.controller";
+import { getSummary, getBalanceAtMonth, getSummaryCards } from "../controllers/transactionSummary.controller";
 import { getMonthlySeries } from "../controllers/series.controller";
 import { suggestTransactionCategory } from "../controllers/categorySuggest.controller";
 
