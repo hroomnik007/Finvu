@@ -24,6 +24,7 @@ import tagsRouter from "./routes/tags";
 import notificationsRouter from "./routes/notifications";
 import achievementsRouter from "./routes/achievements";
 import backupRouter from "./routes/backup";
+import clientErrorsRouter from "./routes/clientErrors";
 import { authenticateToken, AuthRequest } from "./middleware/authenticate";
 import { db, pool, warnIfSuperuser } from "./db";
 import { checkDatabase } from "./lib/health";
@@ -105,6 +106,7 @@ app.use("/api/tags", tagsRouter);
 app.use("/api/notifications", notificationsRouter);
 app.use("/api/achievements", achievementsRouter);
 app.use("/api/backup", backupRouter);
+app.use("/api/client-errors", clientErrorsRouter);
 
 app.use(errorHandler);
 
