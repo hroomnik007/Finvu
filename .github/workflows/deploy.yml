@@ -59,7 +59,7 @@ jobs:
             npm ci --legacy-peer-deps --ignore-scripts
             export PATH="$PATH:$(pwd)/node_modules/.bin"
             git log --pretty=format:'{"hash":"%h","date":"%ad","message":"%s"}' --date=short -50 2>/dev/null | grep -v '^$' | awk 'NR==1{print "["} NR>1{print ","} {print} END{print "]"}' > public/changelog.json || echo "[]" > public/changelog.json
-            VITE_API_URL=https://api.pedani.eu VITE_BASE_URL=/ VITE_VAPID_PUBLIC_KEY=${{ secrets.VITE_VAPID_PUBLIC_KEY }} VITE_BUILD_DATE=$(date +'%Y.%m.%d') npm run build
+            VITE_API_URL=https://api.pedani.eu VITE_BASE_URL=/ VITE_BUILD_DATE=$(date +'%Y.%m.%d') npm run build
             sudo mkdir -p /var/www/finance-tracker/finance-tracker/dist
             sudo chown -R deploy:deploy /var/www/finance-tracker/finance-tracker/dist
             cp -r dist/* /var/www/finance-tracker/finance-tracker/dist/
