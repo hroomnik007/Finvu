@@ -17,11 +17,11 @@ vi.mock("../db", () => {
 });
 vi.mock("../lib/email", () => ({ sendEmail: async () => {} }));
 
-const { startWeeklyReportJob, renderMidMonthHtml } = await import("./weeklyReport");
+const { startMidMonthReportJob, renderMidMonthHtml } = await import("./midMonthReport");
 
 describe("mid-month report subscribers", () => {
   it("exclude deactivated users", async () => {
-    startWeeklyReportJob();
+    startMidMonthReportJob();
     captured.job!();
     await new Promise(r => setImmediate(r));
     const { sql, params } = new PgDialect().sqlToQuery(captured.where as never);

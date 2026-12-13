@@ -9,7 +9,7 @@ import cron from "node-cron";
 import { sql } from "drizzle-orm";
 import { env } from "./config/env";
 import { errorHandler } from "./middleware/errorHandler";
-import { startWeeklyReportJob } from "./jobs/weeklyReport";
+import { startMidMonthReportJob } from "./jobs/midMonthReport";
 import { startMonthlyReportJob } from "./jobs/monthlyReport";
 import { startCleanupJob } from "./jobs/cleanup";
 import authRouter from "./routes/auth";
@@ -116,7 +116,7 @@ process.on("unhandledRejection", (reason) => {
 
 const server = app.listen(env.PORT, () => {
   console.log(`Server running on port ${env.PORT} [${env.NODE_ENV}]`);
-  startWeeklyReportJob();
+  startMidMonthReportJob();
   startMonthlyReportJob();
   startCleanupJob();
   if (env.NODE_ENV === "production") void warnIfSuperuser();
