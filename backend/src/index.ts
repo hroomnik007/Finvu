@@ -9,7 +9,7 @@ import cron from "node-cron";
 import { sql } from "drizzle-orm";
 import { env } from "./config/env";
 import { errorHandler } from "./middleware/errorHandler";
-import { startWeeklyReportJob } from "./jobs/weeklyReport";
+import { startMidMonthReportJob } from "./jobs/midMonthReport";
 import { startMonthlyReportJob } from "./jobs/monthlyReport";
 import { startCleanupJob } from "./jobs/cleanup";
 import authRouter from "./routes/auth";
@@ -24,6 +24,7 @@ import tagsRouter from "./routes/tags";
 import notificationsRouter from "./routes/notifications";
 import achievementsRouter from "./routes/achievements";
 import backupRouter from "./routes/backup";
+import clientErrorsRouter from "./routes/clientErrors";
 import { authenticateToken, AuthRequest } from "./middleware/authenticate";
 import { db, pool, warnIfSuperuser } from "./db";
 import { checkDatabase } from "./lib/health";
@@ -105,6 +106,7 @@ app.use("/api/tags", tagsRouter);
 app.use("/api/notifications", notificationsRouter);
 app.use("/api/achievements", achievementsRouter);
 app.use("/api/backup", backupRouter);
+app.use("/api/client-errors", clientErrorsRouter);
 
 app.use(errorHandler);
 
@@ -114,7 +116,7 @@ process.on("unhandledRejection", (reason) => {
 
 const server = app.listen(env.PORT, () => {
   console.log(`Server running on port ${env.PORT} [${env.NODE_ENV}]`);
-  startWeeklyReportJob();
+  startMidMonthReportJob();
   startMonthlyReportJob();
   startCleanupJob();
   if (env.NODE_ENV === "production") void warnIfSuperuser();

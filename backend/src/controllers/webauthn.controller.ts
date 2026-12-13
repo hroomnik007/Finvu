@@ -17,7 +17,7 @@ import { AuthRequest } from "../middleware/authenticate";
 import { randomUUID } from "crypto";
 import { ORIGIN, RP_ID, consumeChallenge, storeChallenge } from "../lib/webauthnChallenges";
 import { verifyReauth } from "../lib/reauth";
-import { issueTokens, userPublic } from "./auth.controller";
+import { issueTokens, userPublic } from "./authShared";
 import { cleanPasskeyName, newPasskeyName } from "../lib/passkeyNames";
 import { passkeyReauthOptions } from "../lib/passkeyReauth";
 import { authError } from "../lib/authErrors";

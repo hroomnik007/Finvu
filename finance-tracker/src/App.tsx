@@ -7,7 +7,6 @@ import { GlobalFAB, type FabLaunch } from './components/GlobalFAB'
 import { requestPageAdd } from './utils/addFormEvents'
 import { ExpenseTabs } from './components/ExpenseTabs'
 import { EXPENSE_MENU_PAGES } from './utils/bottomNav'
-import { CsvImportModal } from './components/CsvImportModal'
 import { takePendingIntent, takeSharedFile } from './utils/shareIntent'
 import { PullToRefresh } from './components/PullToRefresh'
 import { ToastContainer } from './components/ToastContainer'
@@ -33,7 +32,9 @@ const ForgotPasswordPage = lazy(() => import('./pages/ForgotPassword').then(m =>
 const ResetPasswordPage = lazy(() => import('./pages/ResetPassword').then(m => ({ default: m.ResetPasswordPage })))
 const VerifyEmailPage = lazy(() => import('./pages/VerifyEmail').then(m => ({ default: m.VerifyEmailPage })))
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicy').then(m => ({ default: m.PrivacyPolicyPage })))
-import { BudgetTemplateModal } from './components/BudgetTemplateModal'
+// Opened rarely (share-sheet import, first-run budget), so kept out of the entry chunk
+const CsvImportModal = lazy(() => import('./components/CsvImportModal').then(m => ({ default: m.CsvImportModal })))
+const BudgetTemplateModal = lazy(() => import('./components/BudgetTemplateModal').then(m => ({ default: m.BudgetTemplateModal })))
 import { useBudgetTemplate, isBudgetTemplateDismissed, dismissBudgetTemplate } from './hooks/useBudgetTemplate'
 import { PinLock } from './components/PinLock'
 import { PinLockProvider, usePinLockContext } from './context/PinLockContext'
@@ -627,7 +628,11 @@ function App() {
       />
 
       {/* camt.053 file handed over by the share sheet */}
-      <CsvImportModal open={!!sharedFile} initialFile={sharedFile} onClose={() => setSharedFile(null)} />
+      {sharedFile && (
+        <Suspense fallback={null}>
+          <CsvImportModal open initialFile={sharedFile} onClose={() => setSharedFile(null)} />
+        </Suspense>
+      )}
 
       {/* Mobile bottom nav */}
       {!isDesktop && <BottomNav current={page} onChange={setPage} onAdd={() => {
@@ -639,10 +644,12 @@ function App() {
       }} />}
 
       {showBudgetTemplate && (
-        <BudgetTemplateModal
-          onComplete={handleDismissBudgetTemplate}
-          onClose={() => setShowBudgetTemplate(false)}
-        />
+        <Suspense fallback={null}>
+          <BudgetTemplateModal
+            onComplete={handleDismissBudgetTemplate}
+            onClose={() => setShowBudgetTemplate(false)}
+          />
+        </Suspense>
       )}
 
       {isProfileOpen && (

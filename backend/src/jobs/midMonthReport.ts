@@ -129,7 +129,7 @@ async function sendMidMonthReports(): Promise<void> {
   }
 }
 
-export function startWeeklyReportJob(): void {
+export function startMidMonthReportJob(): void {
   // 15th of each month at 08:00
   cron.schedule("0 8 15 * *", () => {
     sendMidMonthReports().catch((err) =>

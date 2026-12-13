@@ -13,7 +13,7 @@ Aktuálna verzia: **Finvu 2026 v3**, vizuál je Aurora design system: CSS premen
 ## Tech Stack
 
 ### Frontend
-- React 19 + TypeScript 5.9 + Vite 8
+- React 19 + TypeScript 6 (frontend) / TypeScript 7 (backend) + Vite 8; presné verzie sú v `package.json`
 - Tailwind CSS 4 (Vite plugin)
 - Recharts — grafy
 - Vite PWA Plugin + Workbox — offline/PWA
@@ -173,6 +173,13 @@ docker exec finance-tracker-repo-backend-1 node dist/scripts/migrate.js
 - Checklist sa skryje po splnení povinných krokov alebo zatvorení; vtedy sa zapíše `user.onboarding_complete` (DB) a ponuka šablóny zmizne
 - **Budget template**: výber šablóny **nahradí** existujúce kategórie (nie pridá k nim) — `replaceCategories` flag
 
+## End-to-end testy (Playwright)
+
+- `finance-tracker/e2e/*.spec.ts`, konfigurácia `playwright.config.ts` (desktop 1280×850, `sk-SK`, Europe/Bratislava; Vite dev server spustí sama). Spúšťa ich CI job `e2e` v `.github/workflows/ci.yml` (Postgres, `db:setup`, `db:seed-dev-user`, backend cez `tsx`), takže bránia aj deployu
+- Lokálne: backend na :3001 nad lokálnou DB so seedom (nižšie), potom `cd finance-tracker && npm run test:e2e`. Bez `playwright install` sa dá použiť predinštalovaný Chromium cez `PW_CHROMIUM_PATH`
+- Testy sa prihlasujú ako `dev@finvu.local` a nemajú závisieť od poradia ani od dát z predošlého behu: názvy cez `unique()`, sumy pri importe náhodné (duplikáty sa hľadajú podľa dátumu a sumy). Telefónny aj desktopový zoznam sú v DOM naraz, preto `locator('visible=true')`
+- `npm test` (vitest) beží len nad `src/` (`--dir src`), e2e súbory nespúšťa
+
 ## Lokálne overovanie (demo účet neexistuje)
 
 Demo účet bol zrušený (2026-11-01) a z kódu aj databázy odstránený. Lokálne sa overuje cez seed vývojového používateľa:
@@ -197,7 +204,8 @@ Demo účet bol zrušený (2026-11-01) a z kódu aj databázy odstránený. Lok�
 - Všetky UI texty cez i18n — žiadne hardcoded strings v SK ani EN
 
 ### API a dáta
-- Všetky API volania cez `src/api/client.ts` — nikdy priamy fetch/axios mimo klienta
+- Všetky API volania cez `src/api/client.ts` — nikdy priamy fetch/axios mimo klienta. Jediná výnimka je hlásenie chýb (`src/lib/errorReporting.ts`): ide cez `fetch` s `keepalive`, aby fungovalo aj keď je rozbitý klient alebo sa stránka zatvára
+- **Hlásenie chýb z klienta**: `installErrorReporting()` v `main.tsx` + `onUncaughtError` pri `createRoot` posielajú pád (správa, `súbor:riadok:stĺpec`, stránka, build) na `POST /api/client-errors` (`backend/src/routes/clientErrors.ts`, bez prihlásenia, rate limit 20 / 10 min, nič sa neukladá). Backend z toho spraví jeden riadok `[client-error] …` v logu kontajnera cez `redactText`. Sieťové chyby sa nehlásia, rovnaká správa len raz, najviac 5 za načítanie; v dev režime sa neposiela nič. Logy: `docker logs finance-tracker-repo-backend-1 | grep client-error`
 - **Dátumy**: nikdy `toISOString().slice(0, 10)` na „dnes“ (je to UTC, o polnoci dá zlý deň). Frontend používa `todayISO()` / `toLocalISO()` z `src/utils/format.ts`, backend `localDateISO()` z `backend/src/lib/localDate.ts`
 - **Zoznamy transakcií**: nikdy jedna požiadavka s `limit: 200` (server vráti max. 200 riadkov). Používa sa `getAllTransactions` (`src/api/allTransactions.ts`), ktorá stránkuje
 - Token nikdy do localStorage — iba pamäť (access) + httpOnly cookie (refresh)
@@ -236,6 +244,11 @@ Demo účet bol zrušený (2026-11-01) a z kódu aj databázy odstránený. Lok�
 - Backend .env: `/var/www/finance-tracker-api/.env`
 
 ## Backend infraštruktúra
+
+### Plánované úlohy (`backend/src/jobs/`)
+- `midMonthReport.ts` — súhrn v polovici mesiaca (15. o 8:00); zapína ho stĺpec `users.weekly_email_enabled` (historický názov, v DB ostáva)
+- `monthlyReport.ts` — súhrn na konci mesiaca
+- `cleanup.ts` — nočné upratovanie (3:30)
 
 ### Docker
 - Backend beží ako Docker container: `finance-tracker-repo-backend-1`

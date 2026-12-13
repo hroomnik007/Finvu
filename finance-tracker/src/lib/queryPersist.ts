@@ -1,10 +1,12 @@
 // Keeps the last successful query results on the device (IndexedDB, per
 // user), so a start without a connection still shows the latest data.
+// Financial data at rest, so it is kept short: 3 days, an expired or
+// unreadable copy is deleted at the next start, and logout deletes it all.
 import { dehydrate, hydrate, type DehydratedState, type QueryClient } from '@tanstack/react-query'
-import { kvDelPrefix, kvGet, kvSet } from './kvStore'
+import { kvDel, kvDelPrefix, kvGet, kvSet } from './kvStore'
 
 const PREFIX = 'rq_cache_'
-export const PERSIST_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
+export const PERSIST_MAX_AGE_MS = 3 * 24 * 60 * 60 * 1000
 const THROTTLE_MS = 1000
 /** Bump when cached data shapes change so old snapshots are dropped. */
 export const PERSIST_BUSTER = 'v1'
@@ -24,7 +26,12 @@ export function startQueryPersistence(client: QueryClient, userId: string): () =
   let timer: ReturnType<typeof setTimeout> | null = null
 
   void kvGet<Snapshot>(key).then(s => {
-    if (stopped || !isUsableSnapshot(s)) return
+    if (s !== undefined && !isUsableSnapshot(s)) {
+      // Too old or from an older build: never shown again, so do not keep it
+      void kvDel(key)
+      return
+    }
+    if (stopped || !s) return
     // hydrate() keeps any query that already has newer data.
     hydrate(client, s.state)
   })
