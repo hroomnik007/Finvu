@@ -172,9 +172,14 @@ describe('modal wiring', () => {
 
   it('Settings wires each inline modal', () => {
     const s = src('pages/Settings.tsx')
-    for (const m of ['pinRemoveModal', 'dangerModal', 'changePwModal', 'devicesModal', 'deactivationModal', 'trackingModal']) {
+    for (const m of ['pinRemoveModal', 'dangerModal', 'deactivationModal', 'trackingModal']) {
       expect(s).toContain(`ref={${m}PanelRef} {...${m}DialogProps}`)
     }
+    // The modals moved to their own files wire the hook there
+    for (const f of ['pages/settings/ChangePasswordModal.tsx', 'pages/settings/DevicesModal.tsx']) {
+      expect(src(f)).toContain('ref={panelRef} {...dialogProps}')
+    }
+    expect(src('pages/settings/ChangePasswordModal.tsx')).toMatch(/onClose: loading \? undefined : onClose/)
   })
 
   it('Esc is off while busy, and not offered where the dialog must not be dismissed', () => {

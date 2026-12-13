@@ -80,7 +80,7 @@ describe('tap targets', () => {
   })
 
   it('settings toggles are switches named by their row', () => {
-    const s = read('pages/Settings.tsx')
+    const s = read('pages/settings/ui.tsx')
     expect(s).toContain('role="switch"')
     expect(s).toContain('aria-checked={checked}')
     expect(s).toContain('aria-labelledby={row?.labelId}')
