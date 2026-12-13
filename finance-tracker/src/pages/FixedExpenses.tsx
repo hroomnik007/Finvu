@@ -44,6 +44,7 @@ import { heatBg, heatInk, heatLevel, HEAT_LARGE_FROM } from '../utils/heatLevel'
 import { useRowOwner } from '../hooks/useRowOwner'
 import { MemberAvatar } from '../components/MemberAvatar'
 import { chipColors } from '../utils/chip'
+import { clickable } from '../a11y/clickable'
 
 const FALLBACK_COLOR = '#6b7280'
 
@@ -506,7 +507,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
                     const Icon = CATEGORY_ICON_MAP[cat?.icon ?? ''] ?? Tag
                     const color = cat?.color ?? FALLBACK_COLOR
                     return (
-                      <div key={e.id ?? e.label} style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }} onClick={() => openEdit(e)}>
+                      <div key={e.id ?? e.label} style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }} {...clickable(() => openEdit(e))}>
                         <div style={{ width: 34, height: 34, borderRadius: 10, background: catBg(color), display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                           <Icon size={15} color={color} strokeWidth={1.8} />
                         </div>

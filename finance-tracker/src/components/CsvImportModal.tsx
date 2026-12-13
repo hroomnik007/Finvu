@@ -19,6 +19,7 @@ import type { ParseResult } from 'papaparse'
 // (large) code is NOT pulled into the main bundle. The pdf.js library itself is
 // lazy-loaded on demand inside extractPdfText — PDF import (365.bank) is a rare action.
 import PdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import { clickable } from '../a11y/clickable'
 
 interface ImportRow {
   date: string
@@ -698,7 +699,8 @@ export function CsvImportModal({ open, onClose, filterType, initialFile }: CsvIm
 
               <div
                 style={{ border: '2px dashed var(--aurora-gline)', borderRadius: 14, padding: '20px 16px', textAlign: 'center', cursor: 'pointer', background: 'color-mix(in srgb, var(--aurora-violet) 3%, transparent)' }}
-                onClick={() => fileRef.current?.click()}
+                aria-label={t.csv.orClick}
+                {...clickable(() => fileRef.current?.click())}
                 onDragOver={e => { e.preventDefault(); (e.currentTarget as HTMLDivElement).style.borderColor = 'var(--aurora-violet)' }}
                 onDragLeave={e => { (e.currentTarget as HTMLDivElement).style.borderColor = 'var(--aurora-gline)' }}
                 onDrop={e => { e.preventDefault(); (e.currentTarget as HTMLDivElement).style.borderColor = 'var(--aurora-gline)'; const f = e.dataTransfer.files[0]; if (f) handleFile(f) }}
@@ -762,7 +764,7 @@ export function CsvImportModal({ open, onClose, filterType, initialFile }: CsvIm
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {rows.map((row, i) => (
-                  <div key={i} onClick={() => setRows(r => r.map((x, j) => j === i ? { ...x, selected: !x.selected } : x))}
+                  <div key={i} aria-checked={row.selected} {...clickable(() => setRows(r => r.map((x, j) => j === i ? { ...x, selected: !x.selected } : x)), 'checkbox')}
                     style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 12, cursor: 'pointer', background: row.selected ? 'color-mix(in srgb, var(--aurora-violet) 8%, transparent)' : 'var(--bg3)', border: `1px solid ${row.selected ? 'color-mix(in srgb, var(--aurora-violet) 30%, transparent)' : 'var(--border)'}` }}>
                     <div style={{ width: 20, height: 20, borderRadius: 6, flexShrink: 0, background: row.selected ? 'var(--aurora-violet)' : 'transparent', border: `2px solid ${row.selected ? 'var(--aurora-violet)' : 'var(--border2)'}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       {row.selected && <Check size={12} color="white" strokeWidth={3} />}

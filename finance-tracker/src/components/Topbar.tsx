@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext'
 import { isPhotoUrl, avatarSrc, monogramGradientFor } from '../utils/avatar'
 import { NotificationCenter } from './NotificationCenter'
 import type { ProfileOrigin } from '../pages/Profile'
+import { clickable } from '../a11y/clickable'
 
 const MONTH_PAGES: Page[] = ['dashboard', 'income', 'variable-expenses', 'fixed-expenses', 'household']
 
@@ -81,7 +82,7 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
     <img
       src="/logo.svg"
       alt="Finvu"
-      onClick={() => { window.location.hash = 'dashboard' }}
+      {...clickable(() => { window.location.hash = 'dashboard' }, 'link')}
       style={{ width: size, height: size, flexShrink: 0, cursor: 'pointer' }}
     />
   )
