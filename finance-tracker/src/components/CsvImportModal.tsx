@@ -445,6 +445,17 @@ export function CsvImportModal({ open, onClose, filterType, initialFile }: CsvIm
   const { panelRef, titleId, dialogProps } = useModalA11y({ open, onClose: importing ? undefined : onClose })
   const loadedFile = useRef<File | null>(null)
 
+  // The modal stays mounted while closed: start every opening fresh, so a
+  // second import does not show the previous result (and no file picker).
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) {
+      setImportedCount(null)
+      setRows([]); setError(null); setWarning(null); setNotes([]); setCsvHeaders([]); setRawCsvRows([])
+    }
+  }
+
   useEffect(() => {
     if (!open || !initialFile || loadedFile.current === initialFile) return
     loadedFile.current = initialFile

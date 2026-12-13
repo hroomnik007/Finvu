@@ -83,3 +83,61 @@ jobs:
         run: npm run test:integration
       - name: npm audit
         run: npm audit --omit=dev --audit-level=high
+
+  # The app in a real browser: backend on a throw-away database with the dev
+  # user seeded, the Vite dev server and Playwright (finance-tracker/e2e)
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: finvu_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:ci@localhost:5432/finvu_e2e
+      JWT_ACCESS_SECRET: e2e-access-secret-0123456789abcdef0123456789
+      JWT_REFRESH_SECRET: e2e-refresh-secret-0123456789abcdef012345678
+      JWT_ADMIN_SECRET: e2e-admin-secret-0123456789abcdef0123456789ab
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: e2e-admin-password-long
+      APP_URL: http://localhost:5173
+      NODE_ENV: development
+      BCRYPT_ROUNDS: 4
+      PORT: 3001
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            finance-tracker/package-lock.json
+      - name: Backend
+        working-directory: backend
+        run: |
+          npm ci
+          npm run db:setup
+          npm run db:seed-dev-user
+          nohup npx tsx src/index.ts > /tmp/backend.log 2>&1 &
+          for i in $(seq 60); do curl -sf http://localhost:3001/api/health && exit 0; sleep 1; done
+          cat /tmp/backend.log; exit 1
+      - name: Frontend
+        working-directory: finance-tracker
+        run: |
+          npm ci --legacy-peer-deps
+          npx playwright install --with-deps chromium
+      - name: Playwright
+        working-directory: finance-tracker
+        run: npx playwright test
+      - name: Backend log
+        if: failure()
+        run: cat /tmp/backend.log
