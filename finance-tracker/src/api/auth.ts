@@ -1,4 +1,4 @@
-import { apiClient, refreshAccessToken } from './client'
+import { apiClient, refreshAccessToken, AUTH_REQUEST_TIMEOUT_MS } from './client'
 import type { AuthUser, UserSession } from '../types'
 import type { ThemePreference } from '../utils/theme'
 
@@ -31,7 +31,7 @@ export async function refreshToken(): Promise<{ accessToken: string }> {
 }
 
 export async function getMe(): Promise<{ user: AuthUser }> {
-  const { data } = await apiClient.get('/api/auth/me')
+  const { data } = await apiClient.get('/api/auth/me', { timeout: AUTH_REQUEST_TIMEOUT_MS })
   return data
 }
 
