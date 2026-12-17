@@ -51,10 +51,15 @@ apiClient.interceptors.request.use((config) => {
 // cascade into a full logout.
 let refreshPromise: Promise<string> | null = null
 
+// A stalled connection (no answer, no error) must not keep the app on the
+// splash screen forever: after this long the request fails like an offline
+// one, so app start falls back to the cached account and data.
+export const AUTH_REQUEST_TIMEOUT_MS = 15_000
+
 export function refreshAccessToken(): Promise<string> {
   if (refreshPromise) return refreshPromise
   refreshPromise = axios
-    .post(`${BASE_URL}/api/auth/refresh`, {}, { withCredentials: true })
+    .post(`${BASE_URL}/api/auth/refresh`, {}, { withCredentials: true, timeout: AUTH_REQUEST_TIMEOUT_MS })
     .then(({ data }) => {
       const newToken: string = data.accessToken
       setAccessToken(newToken)
