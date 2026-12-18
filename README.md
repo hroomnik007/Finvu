@@ -67,7 +67,7 @@
 
 ### Requirements
 
-- Node.js 22+
+- Node.js 26+
 - PostgreSQL 17 (any way you like; Docker is the easiest)
 
 `docker-compose.yml` is the production setup: it only runs the backend and joins an existing Postgres container, so it is not meant for local development.

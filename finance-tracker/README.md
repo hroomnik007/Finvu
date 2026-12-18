@@ -58,7 +58,7 @@
 
 ### Požiadavky
 
-- Node.js 22+
+- Node.js 26+
 - PostgreSQL 17 (najľahšie cez Docker)
 
 `docker-compose.yml` je produkčný: spúšťa iba backend a pripája sa na existujúci Postgres kontajner, na lokálny vývoj nie je.
