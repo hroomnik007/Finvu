@@ -63,6 +63,11 @@ jobs:
             sudo mkdir -p /var/www/finance-tracker/finance-tracker/dist
             sudo chown -R deploy:deploy /var/www/finance-tracker/finance-tracker/dist
             cp -r dist/* /var/www/finance-tracker/finance-tracker/dist/
+            # cp never removes the previous builds' hashed files, so they piled up (5,500 files / 425 MB by 2026-12).
+            # Drop the ones this build no longer has once they are 14 days old: an open tab or a cached index.html
+            # from a recent deploy can still load its chunks.
+            find /var/www/finance-tracker/finance-tracker/dist/assets -type f -mtime +14 -printf '%f\n' \
+              | while read -r f; do [ -e "dist/assets/$f" ] || rm -f -- "/var/www/finance-tracker/finance-tracker/dist/assets/$f"; done
             sudo systemctl reload nginx
   deploy-backend:
     needs: [detect-changes, lint, deploy-frontend]
