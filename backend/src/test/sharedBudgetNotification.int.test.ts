@@ -6,7 +6,7 @@ import type { AddressInfo } from "net";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "../db";
-import { users, households, householdMembers, categories, transactions } from "../db/schema";
+import { users, households, householdMembers, categories, notificationsDismissed, transactions } from "../db/schema";
 import { signAccessToken } from "../lib/tokens";
 import { authenticateToken } from "../middleware/authenticate";
 import { getFeed } from "../controllers/notifications.controller";
@@ -26,8 +26,8 @@ async function seedUser(name: string): Promise<U> {
   return { id: u.id, token: signAccessToken({ userId: u.id, email }) };
 }
 
-async function budgets(as: U) {
-  const res = await fetch(`${base}/feed?today=2026-11-20`, { headers: { authorization: `Bearer ${as.token}` } });
+async function budgets(as: U, today = "2026-11-20") {
+  const res = await fetch(`${base}/feed?today=${today}`, { headers: { authorization: `Bearer ${as.token}` } });
   const { data } = (await res.json()) as { data: { kind: string; categoryName: string; spent: number; limit: number }[] };
   return Object.fromEntries(data.filter((i) => i.kind === "budget").map((i) => [i.categoryName, [i.spent, i.limit]]));
 }
@@ -89,4 +89,15 @@ it("a member who stopped sharing their copy is not counted", async () => {
   await db.update(categories).set({ shared: false }).where(theirs);
   expect(await budgets(me)).toEqual({}); // own 30 of 100
   await db.update(categories).set({ shared: true }).where(theirs);
+});
+
+it("a dismissed warning is hidden only until the month ends", async () => {
+  const [hobby] = await db.select({ id: categories.id }).from(categories).where(and(eq(categories.userId, partner.id), eq(categories.name, "Hobby")));
+  await db.insert(transactions).values({ userId: partner.id, createdBy: partner.id, categoryId: hobby.id, type: "expense", amount: "99", date: "2026-12-02", isFixed: false, description: "x" });
+  // An old key without a month (dismissed before this rule) hides nothing
+  await db.insert(notificationsDismissed).values({ userId: partner.id, notificationKey: `budget-${hobby.id}` });
+  expect(await budgets(partner)).toHaveProperty("Hobby");
+  await db.insert(notificationsDismissed).values({ userId: partner.id, notificationKey: `budget-${hobby.id}-2026-11` });
+  expect(await budgets(partner)).not.toHaveProperty("Hobby");
+  expect(await budgets(partner, "2026-12-03")).toMatchObject({ Hobby: [99, 100] });
 });

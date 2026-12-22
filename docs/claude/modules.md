@@ -53,7 +53,7 @@ Detail k `finance-tracker/CLAUDE.md`. Čítaj pri práci na danom module.
 - Ak používateľ nastaví manuálny limit na kategórii s `auto_limit = true`, dostane varovanie
 - **Spoločná kategória (`shared`)** s fixnými výdavkami ktoréhokoľvek člena: limit = súčet aktívnych fixných výdavkov domácnosti + spoločná rezerva (`limit_reserve`, pri úprave sa prepíše na všetkých zdieľaných kópiách). API vracia pri zdieľaných kategóriách `sharedFixedTotal` (len súčet) a `sharedReserve`; UI vtedy namiesto limitu upravuje rezervu. Bez fixných výdavkov platí ručný limit (najvyšší z limitov členov)
 
-- **Limit spoločnej kategórie je rodinný všade** (2026-12-22): Prehľad, Variabilné, Fixné, Kategórie, Domácnosť aj formulár výdavku rátajú výdavky všetkých členov (`hooks/useSharedBudgets.ts`), pod pásom je podiel členov (`SplitBar`, `MemberSplit`). Rovnako upozornenie vo zvončeku (`othersInShared` v `notifications.controller.ts`). Vlastné kategórie ostávajú len tvoje
+- **Limit spoločnej kategórie je rodinný všade** (2026-12-22): Prehľad, Variabilné, Fixné, Kategórie, Domácnosť aj formulár výdavku rátajú výdavky všetkých členov (`hooks/useSharedBudgets.ts`), pod pásom je podiel členov (`SplitBar`, `MemberSplit`). Rovnako upozornenie vo zvončeku (`othersInShared` v `notifications.controller.ts`); jeho zavretie platí len do konca mesiaca (mesiac je v id `budget-<kategória>-YYYY-MM`). Vlastné kategórie ostávajú len tvoje
 - Kategória partnera sa zobrazuje tvojou ikonou a farbou, ak máš rovnomennú (`utils/ownCategory.ts`)
 
 ## Prevod v domácnosti (migrácia 044)

@@ -155,7 +155,8 @@ export async function getFeed(req: AuthRequest, res: Response): Promise<void> {
     // nothing to act on (e.g. an auto limit made of rent alone at 100 %).
     if (!variableByCategory.has(cat.id) && Math.round(spent * 100) <= Math.round(limit * 100)) continue;
     if ((spent / limit) * 100 < BUDGET_NEAR_PCT) continue;
-    items.push({ id: `budget-${cat.id}`, kind: "budget", categoryName: cat.name, spent, limit });
+    // The month is part of the id: dismissing hides the warning until the month ends
+    items.push({ id: `budget-${cat.id}-${monthStart.slice(0, 7)}`, kind: "budget", categoryName: cat.name, spent, limit });
   }
 
   // Upcoming fixed expenses (next 7 days, max 2, most urgent first)
