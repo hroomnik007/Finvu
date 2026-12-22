@@ -6,7 +6,7 @@ import type { AddressInfo } from "net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq, inArray } from "drizzle-orm";
 import { db } from "../db";
-import { users, households, householdMembers, categories, transactions } from "../db/schema";
+import { users, households, householdMembers, categories, tags, transactions } from "../db/schema";
 import { signAccessToken } from "../lib/tokens";
 import { localDateISO } from "../lib/localDate";
 import { authenticateToken } from "../middleware/authenticate";
@@ -115,6 +115,13 @@ describe("transfers between household members", () => {
     expect(upd.json.data).toMatchObject({ isTransfer: true, categoryId: null });
     const bulk = await call(partner, "PATCH", "/api/transactions/bulk", { ids: [outId], categoryId: catId });
     expect(bulk.json).toMatchObject({ updated: 0 });
+  });
+
+  it("a transfer keeps no tag, so a trip's spending never includes it", async () => {
+    const [trip] = await db.insert(tags).values({ userId: partner.id, name: "Výlet" }).returning({ id: tags.id });
+    const res = await call(partner, "POST", "/api/transactions", { type: "expense", amount: 15, date: today, tagId: trip.id, isTransfer: true });
+    expect(res.status).toBe(201);
+    expect(res.json.data).toMatchObject({ isTransfer: true, tagId: null });
   });
 
   it("a recurring transfer is refused", async () => {
