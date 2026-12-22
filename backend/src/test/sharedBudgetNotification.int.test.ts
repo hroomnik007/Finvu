@@ -4,7 +4,7 @@
 import express from "express";
 import type { AddressInfo } from "net";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "../db";
 import { users, households, householdMembers, categories, transactions } from "../db/schema";
 import { signAccessToken } from "../lib/tokens";
@@ -82,4 +82,11 @@ it("with the household switched off only own spending counts", async () => {
   await db.update(users).set({ householdEnabled: false }).where(eq(users.id, me.id));
   expect(await budgets(me)).toEqual({});
   await db.update(users).set({ householdEnabled: true }).where(eq(users.id, me.id));
+});
+
+it("a member who stopped sharing their copy is not counted", async () => {
+  const theirs = and(eq(categories.userId, partner.id), eq(categories.name, "jedlo "));
+  await db.update(categories).set({ shared: false }).where(theirs);
+  expect(await budgets(me)).toEqual({}); // own 30 of 100
+  await db.update(categories).set({ shared: true }).where(theirs);
 });

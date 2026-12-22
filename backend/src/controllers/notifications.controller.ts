@@ -28,7 +28,7 @@ const nameKey = (name: string) => name.trim().toLowerCase();
 
 /**
  * What the other household members spent in the user's shared categories, as rows
- * of the user's own copy (paired by name). A shared category has one common limit,
+ * of the user's own copy (paired by name). A member who stopped sharing theirs is left out. A shared category has one common limit,
  * so its warning counts the whole family, like every screen of the app.
  */
 async function othersInShared(userId: string, cats: { id: string; name: string; shared: boolean | null }[], monthStart: string, monthEnd: string) {
@@ -38,7 +38,7 @@ async function othersInShared(userId: string, cats: { id: string; name: string; 
   if (others.length === 0) return { variable: [], fixed: [] };
   const theirCats = await db.select({ id: categories.id, name: categories.name })
     .from(categories)
-    .where(and(inArray(categories.userId, others), eq(categories.type, "expense")));
+    .where(and(inArray(categories.userId, others), eq(categories.type, "expense"), eq(categories.shared, true)));
   const toOwn = new Map(theirCats.flatMap((c) => {
     const own = ownId.get(nameKey(c.name));
     return own ? [[c.id, own] as const] : [];
