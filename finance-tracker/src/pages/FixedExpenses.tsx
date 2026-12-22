@@ -223,7 +223,8 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
     ? monthItems.reduce<number | null>((min, e) => (min === null || e.dayOfMonth < min ? e.dayOfMonth : min), null) : null
   const nextText = nextDue ? nextDue.text
     : firstFutureDay !== null ? formatLongDate(`${year}-${String(month).padStart(2, '0')}-${String(Math.min(firstFutureDay, daysInCurrentMonth)).padStart(2, '0')}`, { day: 'numeric', month: 'long' })
-    : monthItems.length > 0 ? t.expenses.fixed.allPaid : '—'
+    // (words, not a number: they wrap in the narrow phone column)
+    : monthItems.length > 0 ? <span style={{ display: 'inline-block', whiteSpace: 'normal', fontSize: 14, lineHeight: 1.2 }}>{t.expenses.fixed.allPaid}</span> : '—'
 
   function openAdd() {
     setEditing(null)
@@ -653,7 +654,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
                       border: '1px solid transparent',
                       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1,
                     }}>
-                      <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 17, fontWeight: 700, color: badge.tone === 'neutral' ? 'var(--aurora-hi)' : badge.color, lineHeight: 1 }}>{expense.dayOfMonth}</span>
+                      <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 17, fontWeight: 700, color: isPast || badge.tone === 'neutral' ? 'var(--aurora-hi)' : badge.color, lineHeight: 1 }}>{expense.dayOfMonth}</span>
                       <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-faint)' }}>{monthAbbr}</span>
                     </div>
                     {/* Category icon */}

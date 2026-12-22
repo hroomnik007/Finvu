@@ -324,7 +324,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
           )}
         </div>
 
-        <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 8 }}>
+        <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 8, paddingRight: 28 + Math.min(memberCount, 5) * 24 }}>
           Rodina {householdData?.name ?? ''} · {t.dashboard.heroMonthChange.replace('{month}', t.dashboard.monthsIn[month - 1])}
         </div>
         {/* Hero (HM, phone and desktop): the bar is what of the income is left (green) and spent (rose) */}
