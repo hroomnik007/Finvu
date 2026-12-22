@@ -180,13 +180,15 @@ export async function getFeed(req: AuthRequest, res: Response): Promise<void> {
       const daysUntil = thisMonth ? dueDay - d : daysInMonth - d + dayOfMonth;
       // A quarterly / yearly item is only due in the months it is charged
       const dueMonth = thisMonth ? m : (m % 12) + 1;
-      return { tx, dayOfMonth, label, daysUntil, occurs: occursInMonth(tx.description, dueMonth) };
+      const due = `${!thisMonth && m === 12 ? y + 1 : y}-${String(dueMonth).padStart(2, "0")}`;
+      return { tx, dayOfMonth, label, daysUntil, due, occurs: occursInMonth(tx.description, dueMonth) };
     })
     .filter((f) => f.occurs && f.daysUntil <= 7)
     .sort((a, b) => a.daysUntil - b.daysUntil)
     .slice(0, 2);
-  for (const { tx, dayOfMonth, label, daysUntil } of upcoming) {
-    items.push({ id: `fixed-${tx.id}`, kind: "fixedDue", label, dayOfMonth, daysUntil, amount: Number(tx.amount) });
+  for (const { tx, dayOfMonth, label, daysUntil, due } of upcoming) {
+    // The due month is part of the id: dismissing hides this payment only, not the next ones
+    items.push({ id: `fixed-${tx.id}-${due}`, kind: "fixedDue", label, dayOfMonth, daysUntil, amount: Number(tx.amount) });
   }
 
   // Latest income
