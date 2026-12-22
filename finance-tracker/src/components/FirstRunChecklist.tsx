@@ -99,9 +99,9 @@ export function FirstRunChecklist({ onNavigate, onOpenTemplate, onSetTrackingSta
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
           <div style={{ minWidth: 0 }}>
             <h2 id="first-run-title" style={{ fontFamily: "'Outfit', sans-serif", fontSize: 16, fontWeight: 700, color: 'var(--aurora-hi)', margin: 0 }}>
-              {tr.title} <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--aurora-faint)', marginLeft: 6 }}>{tr.progress.replace('{done}', String(doneCount)).replace('{total}', String(required.length))}</span>
+              {tr.title} <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--aurora-faint)', marginLeft: 6 }}>{tr.progress.replace('{done}', String(doneCount)).replace('{total}', String(required.length))}</span>
             </h2>
-            <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', margin: '2px 0 0' }}>{tr.subtitle}</p>
+            <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: '2px 0 0' }}>{tr.subtitle}</p>
           </div>
           <button
             type="button"
@@ -127,9 +127,9 @@ export function FirstRunChecklist({ onNavigate, onOpenTemplate, onSetTrackingSta
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 600, color: s.done ? 'var(--aurora-faint)' : 'var(--aurora-hi)', textDecoration: s.done ? 'line-through' : 'none' }}>
-                    {title}{s.optional && <span style={{ fontWeight: 400, fontSize: 12, color: 'var(--aurora-faint)' }}> · {tr.optional}</span>}
+                    {title}{s.optional && <span style={{ fontWeight: 400, fontSize: 13, color: 'var(--aurora-faint)' }}> · {tr.optional}</span>}
                   </div>
-                  {!s.done && <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)' }}>{desc}</div>}
+                  {!s.done && <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }}>{desc}</div>}
                 </div>
                 {s.done ? (
                   <span className="sr-only">{tr.done}</span>

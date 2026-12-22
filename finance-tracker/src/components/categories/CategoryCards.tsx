@@ -5,6 +5,7 @@ import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { SwipeableRow } from '../SwipeableRow'
 import { CATEGORY_ICON_MAP } from '../../utils/categoryIcons'
+import { useFormatters } from '../../hooks/useFormatters'
 import { useTranslation } from '../../i18n'
 import type { Category } from '../../types'
 import { sharedFixedLimit } from '../../utils/sharedLimit'
@@ -28,27 +29,28 @@ function limitBreakdown(cat: Category, formatAmount: (n: number) => string, t: R
 export type BudgetStatus = { categoryId: string; spent: number; percentage: number; limit: number }
 
 
-/** Name row + limit line shared by every card layout. */
+/**
+ * Name + one quiet line shared by every card layout. The limit itself stands at
+ * the sum below, so the line only says what the sum doesn't: that the category
+ * is shared, how an auto limit is made up, or that there is no limit.
+ */
 function CategoryTitle({ cat, formatAmount, t, size }: Pick<CardProps, 'cat' | 'formatAmount' | 't'> & { size: number }) {
   const breakdown = limitBreakdown(cat, formatAmount, t)
   return (
     <div style={{ flex: 1, minWidth: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-        <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: size, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cat.name}</span>
-        {cat.shared && (
-          <span title={t.expenses.categories.sharedBadge} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, flexShrink: 0, fontFamily: "'Manrope', sans-serif", fontSize: 10.5, fontWeight: 700, color: 'var(--aurora-lo)', background: 'var(--aurora-glass)', border: '1px solid transparent', padding: '1px 6px', borderRadius: 99 }}>
-            <Users size={10} aria-hidden />{t.expenses.categories.sharedBadge}
-          </span>
-        )}
+        <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: size, fontWeight: 600, color: 'var(--aurora-hi)', overflowWrap: 'anywhere', lineHeight: 1.25 }}>{cat.name}</span>
       </div>
-      {cat.budgetLimit != null
-        // The fixed / variable split of an auto limit moved to the tooltip: on three
-        // lines it made those cards taller than their neighbours
-        ? <div title={breakdown || undefined} style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.expenses.categories.limitShort.replace('{amount}', formatAmount(cat.budgetLimit))}{breakdown ? ' ⓘ' : ''}</div>
-        : cat.autoLimit
-          ? <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-violet-text)', marginTop: 2 }}>⚡ {t.expenses.categories.autoLimit}</div>
-          : <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', marginTop: 2 }}>{cat.type === 'income' ? t.expenses.categories.typeIncome : t.expenses.categories.noLimit}</div>
-      }
+      {(cat.shared || breakdown || cat.budgetLimit == null) && (
+        <div title={breakdown || undefined} style={{ display: 'flex', alignItems: 'center', gap: 5, fontFamily: "'Manrope', sans-serif", fontSize: 13, color: cat.budgetLimit == null && cat.autoLimit ? 'var(--aurora-violet-text)' : 'var(--aurora-faint)', marginTop: 2 }}>
+          {cat.shared && <><Users size={13} aria-hidden style={{ flexShrink: 0 }} />{t.expenses.categories.sharedUnder}</>}
+          {cat.budgetLimit != null
+            ? breakdown && <span aria-label={breakdown}>{cat.shared ? '' : t.expenses.categories.autoLimit} ⓘ</span>
+            : cat.autoLimit
+              ? `${cat.shared ? '· ' : ''}⚡ ${t.expenses.categories.autoLimit}`
+              : `${cat.shared ? '· ' : ''}${cat.type === 'income' ? t.expenses.categories.typeIncome : t.expenses.categories.noLimit}`}
+        </div>
+      )}
     </div>
   )
 }
@@ -112,7 +114,7 @@ export function SortableGridCard({ cat, status, familyStatus, split, formatAmoun
           <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 18, fontWeight: 700, color: 'var(--aurora-expense)', marginBottom: 8 }}>
             {formatAmount(status.spent)}
           </div>
-          <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)' }}>{t.expenses.categories.spent}</div>
+          <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }}>{t.expenses.categories.spent}</div>
         </>
       )}
     </div>
@@ -215,7 +217,7 @@ export function SortableMobileCard({ cat, status, familyStatus, split, formatAmo
           </div>
           <CategoryBudget cat={cat} status={status} familyStatus={familyStatus} split={split} compact />
           {cat.budgetLimit == null && status && status.spent > 0 && (
-            <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 12, fontWeight: 700, color: 'var(--aurora-expense)' }}>{formatAmount(status.spent)}</span>
+            <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-expense)' }}>{formatAmount(status.spent)}</span>
           )}
         </div>
       </SwipeableRow>
@@ -226,6 +228,7 @@ export function SortableMobileCard({ cat, status, familyStatus, split, formatAmo
 /** Phone list view: one ~56 px row per category, so a long list fits on a screen or two. */
 export function SortableMobileRow({ cat, status, familyStatus, split, formatAmount, t, onEdit, onDelete, isSwipeOpen, onSwipeOpen, severity, selected }: CardProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: cat.id! })
+  const { formatPair } = useFormatters()
   const family = cat.shared && familyStatus && split && split.length > 0 ? familyStatus : undefined
   const st = family ?? status
   const spent = st?.spent ?? 0
@@ -235,7 +238,7 @@ export function SortableMobileRow({ cat, status, familyStatus, split, formatAmou
   const value = cat.type === 'income'
     ? t.expenses.categories.typeIncome
     : hasLimit
-      ? `${formatAmount(spent)} / ${formatAmount(st!.limit)}`
+      ? formatPair(spent, st!.limit)
       : spent > 0 ? formatAmount(spent) : t.expenses.categories.noLimit
   return (
     <div
@@ -263,10 +266,11 @@ export function SortableMobileRow({ cat, status, familyStatus, split, formatAmou
           </div>
           <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5 }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-              <span style={{ flex: 1, minWidth: 0, fontFamily: "'Manrope', sans-serif", fontSize: 13.5, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {cat.name}{cat.shared && <Users size={11} color="var(--aurora-faint)" aria-label={t.expenses.categories.sharedBadge} style={{ marginLeft: 5, verticalAlign: '-1px' }} />}
+              <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 5, fontFamily: "'Manrope', sans-serif", fontSize: 13.5, fontWeight: 600, color: 'var(--aurora-hi)' }}>
+                <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cat.name}</span>
+                {cat.shared && <Users size={13} color="var(--aurora-faint)" aria-label={t.expenses.categories.sharedBadge} style={{ flexShrink: 0 }} />}
               </span>
-              <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 12.5, fontWeight: 600, color: level === 'over' ? BUDGET_LEVEL_COLOR.over : 'var(--aurora-lo)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{value}</span>
+              <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 600, color: level === 'over' ? BUDGET_LEVEL_COLOR.over : 'var(--aurora-lo)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{value}</span>
             </div>
             {cat.type !== 'income' && (
               <div style={{ height: 4, borderRadius: 3, background: 'var(--aurora-gline)', overflow: 'hidden' }}>

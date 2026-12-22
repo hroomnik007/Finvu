@@ -20,11 +20,12 @@ export function currencyOptions(locale: string) {
   })
 }
 
-export const DATE_FORMATS = [
-  { value: 'DD.MM.YYYY', label: 'DD.MM.YYYY' },
-  { value: 'YYYY-MM-DD', label: 'YYYY-MM-DD' },
-  { value: 'MM/DD/YYYY', label: 'MM/DD/YYYY' },
-]
+// The letters follow the language (sk "DD.MM.RRRR"); the stored value never changes
+const YEAR_LETTER: Record<string, string> = { sk: 'R', cs: 'R', pl: 'R' }
+export function dateFormatOptions(locale: string): { value: string; label: string }[] {
+  const y = (YEAR_LETTER[locale.slice(0, 2)] ?? 'Y').repeat(4)
+  return ['DD.MM.YYYY', 'YYYY-MM-DD', 'MM/DD/YYYY'].map(value => ({ value, label: value.replace('YYYY', y) }))
+}
 
 // Button colours that never read as a status: green, orange and red mean
 // income / near the limit / over it elsewhere in the app. A colour picked

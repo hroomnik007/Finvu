@@ -33,10 +33,10 @@ function StripBody({ month, year, onOpen, onHide }: { month: number; year: numbe
       <CalendarCheck size={18} color="var(--aurora-violet-text)" strokeWidth={1.9} aria-hidden style={{ flexShrink: 0 }} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13.5, fontWeight: 700, color: 'var(--aurora-hi)' }}>{t.notifications.mcStripTitle.replace('{month}', monthName)}</div>
-        {facts && <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{facts}</div>}
+        {facts && <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{facts}</div>}
       </div>
       <button type="button" onClick={onOpen}
-        style={{ flexShrink: 0, height: 32, padding: '0 14px', borderRadius: 99, border: 'none', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 12.5, fontWeight: 700, color: '#fff', background: 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))' }}>
+        style={{ flexShrink: 0, height: 32, padding: '0 14px', borderRadius: 99, border: 'none', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, color: '#fff', background: 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))' }}>
         {t.notifications.mcOpen}
       </button>
       <button type="button" className="hit-44" onClick={onHide} aria-label={t.notifications.mcDismiss} title={t.notifications.mcDismiss}

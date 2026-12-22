@@ -32,17 +32,19 @@ interface Props {
   tiles: SharedCategoryTile[]
   onShare: (id: string) => void
   onUnshare: (id: string) => void
+  /** "Spravovať" is on: only then a shared tile can be un-shared. */
+  manage: boolean
 }
 
 const heading = { fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 } as const
-const small = { fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)' } as const
+const small = { fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' } as const
 
 /**
  * Every expense category as a tile: shared ones show the family's spend against
  * the common limit (worst first), the others can be added with one click. The
  * grid grows in rows, so a long list of categories doesn't turn into a tall column.
  */
-export function SharedCategoriesCard({ tiles, onShare, onUnshare }: Props) {
+export function SharedCategoriesCard({ tiles, onShare, onUnshare, manage }: Props) {
   const { t, locale } = useTranslation()
   const { formatAmount } = useFormatters()
   const ht = t.household
@@ -98,18 +100,19 @@ export function SharedCategoriesCard({ tiles, onShare, onUnshare }: Props) {
                   <Icon size={20} color={x.color} strokeWidth={1.8} />
                 </span>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.name}</div>
-                  <div style={{ ...small, marginTop: 2 }}>{x.limit > 0 ? t.expenses.categories.limitShort.replace('{amount}', formatAmount(x.limit)) : t.expenses.categories.noLimit}</div>
+                  <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', overflowWrap: 'anywhere', lineHeight: 1.25 }}>{x.name}</div>
+                  {!(x.limit > 0) && <div style={{ ...small, marginTop: 2 }}>{t.expenses.categories.noLimit}</div>}
                 </div>
-                <button
+                {manage && <button
                   type="button"
+                  className="hit-44"
                   onClick={() => onUnshare(x.id)}
                   title={ht.sharedStop}
                   aria-label={`${ht.sharedStop}: ${x.name}`}
                   style={{ width: 28, height: 28, borderRadius: 8, border: '1px solid var(--aurora-gline)', background: 'transparent', color: 'var(--aurora-faint)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
                 >
                   <X size={13} />
-                </button>
+                </button>}
               </div>
               {x.limit > 0 ? (
                 <CategoryBudget cat={{ ...x.category, shared: true, budgetLimit: x.limit }} familyStatus={{ spent: x.spent, limit: x.limit, percentage: pct }} split={x.split} nameMembers />

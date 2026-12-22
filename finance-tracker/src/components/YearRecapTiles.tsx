@@ -6,9 +6,9 @@ import { buildYearRecap } from '../utils/yearRecap'
 import { useFormatters } from '../hooks/useFormatters'
 import { useTranslation } from '../i18n'
 
-const label: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 700, color: 'var(--aurora-faint)', marginBottom: 4 }
+const label: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-faint)', marginBottom: 4 }
 const value: React.CSSProperties = { fontFamily: "'Outfit', sans-serif", fontSize: 17, fontWeight: 700, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
-const sub: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-lo)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
+const sub: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
 
 /**
  * The year's facts in the Ročný prehľad year card (December and January only,
@@ -31,6 +31,8 @@ export function YearRecapTiles({ year, months, scope, trackingStart }: {
   const { data: expenses } = useQuery({
     queryKey: ['yearVariableExpenses', year, scope],
     queryFn: () => getAllTransactions({ type: 'expense', isFixed: false, from: `${year}-01-01`, to: `${year}-12-31`, scope }),
+    // A transfer between members is no spending
+    select: rows => rows.filter(r => !r.isTransfer),
   })
   if (!expenses) return null
   const recap = buildYearRecap({ year, months, prevMonths: prev?.months ?? [], expenses, trackingStart, today: new Date() })

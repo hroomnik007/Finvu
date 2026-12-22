@@ -720,12 +720,12 @@ export function CsvImportModal({ open, onClose, filterType, initialFile }: CsvIm
                 <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', marginBottom: 4 }}>
                   {format === 'camt053' ? t.csv.dragHereXml : format === 'bank365' ? t.csv.dragHerePdf : format === 'revolut' ? t.csv.dragHereCsvOrPdf : t.csv.dragHere}
                 </p>
-                <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', margin: 0 }}>{t.csv.orClick}</p>
+                <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0 }}>{t.csv.orClick}</p>
                 <input ref={fileRef} type="file" accept={format === 'camt053' ? XML_ACCEPT : format === 'bank365' ? '.pdf,application/pdf' : format === 'revolut' ? `.csv,text/csv,.pdf,application/pdf,${XML_ACCEPT}` : `.csv,text/csv,${XML_ACCEPT}`} style={{ display: 'none' }}
                   onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = '' }} />
               </div>
               {format === 'camt053' && (
-                <p style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--text3)', marginTop: 12, marginBottom: 0 }}>{t.csv.camtHint}</p>
+                <p style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--text3)', marginTop: 12, marginBottom: 0 }}>{t.csv.camtHint}</p>
               )}
               {error && <p style={{ color: '#F87171', fontSize: 13, marginTop: 14, textAlign: 'center' }}>{error}</p>}
             </div>
@@ -735,7 +735,7 @@ export function CsvImportModal({ open, onClose, filterType, initialFile }: CsvIm
               <p style={{ fontSize: 13, color: 'var(--text3)', marginBottom: 16 }}>{t.csv.mapColumns}</p>
               {(['date', 'description', 'amount'] as const).map(field => (
                 <div key={field} style={{ marginBottom: 12 }}>
-                  <label style={{ fontSize: 12, color: 'var(--text3)', display: 'block', marginBottom: 4 }}>
+                  <label style={{ fontSize: 13, color: 'var(--text3)', display: 'block', marginBottom: 4 }}>
                     {field === 'date' ? t.csv.dateCol : field === 'description' ? t.csv.descCol : t.csv.amountCol}
                   </label>
                   <select
@@ -757,10 +757,10 @@ export function CsvImportModal({ open, onClose, filterType, initialFile }: CsvIm
           ) : (
             <div>
               {warning && (
-                <p style={{ fontSize: 12, color: '#FBBF24', background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.25)', borderRadius: 10, padding: '8px 12px', marginBottom: 12 }}>{warning}</p>
+                <p style={{ fontSize: 13, color: '#FBBF24', background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.25)', borderRadius: 10, padding: '8px 12px', marginBottom: 12 }}>{warning}</p>
               )}
               {notes.length > 0 && (
-                <ul style={{ fontSize: 12, color: 'var(--text2)', background: 'var(--bg3)', border: '1px solid var(--border)', borderRadius: 10, padding: '8px 12px 8px 26px', margin: '0 0 12px', display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <ul style={{ fontSize: 13, color: 'var(--text2)', background: 'var(--bg3)', border: '1px solid var(--border)', borderRadius: 10, padding: '8px 12px 8px 26px', margin: '0 0 12px', display: 'flex', flexDirection: 'column', gap: 2 }}>
                   {notes.map(note => <li key={note}>{note}</li>)}
                 </ul>
               )}
@@ -783,7 +783,7 @@ export function CsvImportModal({ open, onClose, filterType, initialFile }: CsvIm
                     <span style={{ fontSize: 18, flexShrink: 0 }}>{row.type === 'income' ? '💰' : '💸'}</span>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <p style={{ fontSize: 13, fontWeight: 500, color: 'var(--text)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.description || '—'}</p>
-                      <p style={{ fontSize: 12, color: 'var(--text3)', margin: '1px 0 0' }}>{formatDate(row.date)}</p>
+                      <p style={{ fontSize: 13, color: 'var(--text3)', margin: '1px 0 0' }}>{formatDate(row.date)}</p>
                       <div onClick={e => e.stopPropagation()} style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 5, flexWrap: 'wrap' }}>
                         <select
                           value={row.categoryId ?? ''}
@@ -791,16 +791,16 @@ export function CsvImportModal({ open, onClose, filterType, initialFile }: CsvIm
                             const categoryId = e.target.value || undefined
                             setRows(r => r.map((x, j) => (j === i ? { ...x, categoryId, auto: false, remember: !!categoryId && !!suggestKeyword(x.description) } : x)))
                           }}
-                          style={{ maxWidth: 180, fontSize: 12, padding: '4px 8px', borderRadius: 8, background: 'var(--bg2)', color: 'var(--text)', border: '1px solid var(--border2)', fontFamily: 'inherit' }}
+                          style={{ maxWidth: 180, fontSize: 13, padding: '4px 8px', borderRadius: 8, background: 'var(--bg2)', color: 'var(--text)', border: '1px solid var(--border2)', fontFamily: 'inherit' }}
                         >
                           <option value="">{t.csv.noCategory}</option>
                           {categories.filter(c => c.type === row.type && c.id).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                         </select>
-                        {row.auto && <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--violet)' }}>{t.csv.byRule}</span>}
-                        {row.duplicate && <span style={{ fontSize: 12, fontWeight: 700, color: '#FBBF24' }}>{t.csv.possibleDuplicate}</span>}
-                        {row.currency && <span style={{ fontSize: 12, fontWeight: 700, color: '#FBBF24' }}>{t.csv.foreignCurrency.replace('{ccy}', row.currency)}</span>}
+                        {row.auto && <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--violet)' }}>{t.csv.byRule}</span>}
+                        {row.duplicate && <span style={{ fontSize: 13, fontWeight: 700, color: '#FBBF24' }}>{t.csv.possibleDuplicate}</span>}
+                        {row.currency && <span style={{ fontSize: 13, fontWeight: 700, color: '#FBBF24' }}>{t.csv.foreignCurrency.replace('{ccy}', row.currency)}</span>}
                         {row.categoryId && !row.auto && suggestKeyword(row.description) && (
-                          <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: 'var(--text3)', cursor: 'pointer' }}>
+                          <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 13, color: 'var(--text3)', cursor: 'pointer' }}>
                             <input type="checkbox" checked={!!row.remember} onChange={e => setRows(r => r.map((x, j) => (j === i ? { ...x, remember: e.target.checked } : x)))} />
                             {t.csv.rememberRule.replace('{keyword}', suggestKeyword(row.description))}
                           </label>
@@ -820,10 +820,10 @@ export function CsvImportModal({ open, onClose, filterType, initialFile }: CsvIm
 
         {rules.length > 0 && (
           <details style={{ padding: '0 24px 14px', flexShrink: 0 }}>
-            <summary style={{ cursor: 'pointer', fontSize: 12.5, color: 'var(--text3)' }}>{t.csv.rulesTitle.replace('{n}', String(rules.length))}</summary>
+            <summary style={{ cursor: 'pointer', fontSize: 13, color: 'var(--text3)' }}>{t.csv.rulesTitle.replace('{n}', String(rules.length))}</summary>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 8, maxHeight: 140, overflowY: 'auto' }}>
               {rules.map(rule => (
-                <div key={rule.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, color: 'var(--text2)' }}>
+                <div key={rule.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--text2)' }}>
                   <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     „{rule.keyword}“ → {categories.find(c => c.id === rule.categoryId)?.name ?? '—'}
                   </span>

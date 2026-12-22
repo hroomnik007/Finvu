@@ -15,7 +15,7 @@ import type { Tag } from '../types'
 import type { Page } from '../App'
 
 const inputStyle: React.CSSProperties = { width: '100%', background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 12, padding: '10px 12px', color: 'var(--aurora-hi)', fontSize: 13, fontFamily: "'Manrope', sans-serif", outline: 'none' }
-const fieldLabel: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, color: 'var(--aurora-lo)', marginBottom: 6, display: 'block' }
+const fieldLabel: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-lo)', marginBottom: 6, display: 'block' }
 
 /**
  * Kategórie → Štítky (N7): trips and projects across categories. Each card shows
@@ -54,10 +54,10 @@ export function TagsSection({ onNavigate }: { onNavigate?: (page: Page) => void 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
         <div style={{ minWidth: 0 }}>
           <h2 id="tags-title" style={{ fontFamily: "'Outfit', sans-serif", fontSize: 16, fontWeight: 700, color: 'var(--aurora-hi)', margin: 0 }}>{t.tags.title}</h2>
-          <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', margin: '2px 0 0' }}>{t.tags.subtitle}</p>
+          <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: '2px 0 0' }}>{t.tags.subtitle}</p>
         </div>
         <button type="button" onClick={openAdd}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 12, border: '1px solid transparent', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 12.5, fontWeight: 600, cursor: 'pointer', flexShrink: 0 }}>
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 12, border: '1px solid transparent', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, cursor: 'pointer', flexShrink: 0 }}>
           <Plus size={14} aria-hidden="true" /> {t.tags.add}
         </button>
       </div>
@@ -75,11 +75,11 @@ export function TagsSection({ onNavigate }: { onNavigate?: (page: Page) => void 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                   <Hash size={14} color="var(--aurora-violet-text)" aria-hidden="true" style={{ flexShrink: 0 }} />
                   <span style={{ flex: 1, minWidth: 0, fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 700, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tag.name}</span>
-                  <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', flexShrink: 0 }}>{pluralText(tag.count, t.tags.payments, locale)}</span>
+                  <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', flexShrink: 0 }}>{pluralText(tag.count, t.tags.payments, locale)}</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
                   <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 19, fontWeight: 700, color: level === 'over' ? BUDGET_LEVEL_COLOR.over : 'var(--aurora-hi)' }}>{formatAmount(tag.spent)}</span>
-                  {tag.budget && <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)' }}>{t.tags.ofBudget.replace('{budget}', formatAmount(tag.budget))}</span>}
+                  {tag.budget && <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }}>{t.tags.ofBudget.replace('{budget}', formatAmount(tag.budget))}</span>}
                 </div>
                 {tag.budget && (
                   <div style={{ height: 5, borderRadius: 3, background: 'var(--aurora-gline)', overflow: 'hidden' }}>
@@ -88,7 +88,7 @@ export function TagsSection({ onNavigate }: { onNavigate?: (page: Page) => void 
                 )}
                 {tag.count > 0 && onNavigate && (
                   <button type="button" onClick={e => { e.stopPropagation(); showPayments(tag) }}
-                    style={{ alignSelf: 'flex-start', padding: 0, border: 'none', background: 'transparent', color: 'var(--aurora-violet-text)', fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
+                    style={{ alignSelf: 'flex-start', padding: 0, border: 'none', background: 'transparent', color: 'var(--aurora-violet-text)', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
                     {t.tags.showPayments}
                   </button>
                 )}

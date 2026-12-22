@@ -33,6 +33,8 @@ const createSchema = z.object({
   isFixed: z.boolean().optional().default(false),
   // Trip / project tag (N7), one per row
   tagId: z.guid().nullable().optional(),
+  // Transfer inside the household (A5). No default, for the reason below.
+  isTransfer: z.boolean().optional(),
 });
 
 // isFixed must NOT carry the create default here: zod 4 applies a default inside
@@ -141,6 +143,7 @@ export async function listTransactions(req: AuthRequest, res: Response): Promise
         tagId: transactions.tagId,
         tagName: tags.name,
         splitGroup: transactions.splitGroup,
+        isTransfer: transactions.isTransfer,
       })
       .from(transactions)
       .leftJoin(categories, eq(transactions.categoryId, categories.id))
@@ -200,6 +203,11 @@ export async function createTransaction(req: AuthRequest, res: Response): Promis
   }
 
   const { amount, categoryId, ...rest } = body.data;
+  // A transfer is one-off and belongs to no category or trip
+  if (rest.isTransfer && rest.isFixed) {
+    res.status(400).json(apiError("INVALID_REQUEST"));
+    return;
+  }
   if (rest.isFixed && await clashesWithRunningSeries(req.userId!, rest.type, rest.description ?? null, rest.date)) {
     res.status(409).json(apiError("RECURRING_NAME_EXISTS"));
     return;
@@ -211,8 +219,8 @@ export async function createTransaction(req: AuthRequest, res: Response): Promis
     .values({
       ...rest,
       amount: String(amount),
-      categoryId: categoryId ?? null,
-      tagId: rest.tagId ?? null,
+      categoryId: rest.isTransfer ? null : categoryId ?? null,
+      tagId: rest.isTransfer ? null : rest.tagId ?? null,
       userId: req.userId!,
       createdBy: req.userId!,
       householdId: userCtx?.householdEnabled && userCtx?.householdId ? userCtx.householdId : null,
@@ -243,7 +251,7 @@ export async function createTransaction(req: AuthRequest, res: Response): Promis
 }
 
 const bulkSchema = z.object({
-  items: z.array(createSchema.omit({ isFixed: true, tagId: true })).min(1).max(500),
+  items: z.array(createSchema.omit({ isFixed: true, tagId: true, isTransfer: true })).min(1).max(500),
 });
 
 // CSV import: one insert and one streak/achievement pass instead of a request
@@ -340,7 +348,7 @@ export async function bulkSetTransactionCategory(req: AuthRequest, res: Response
   const updated = await db
     .update(transactions)
     .set({ categoryId: body.data.categoryId })
-    .where(and(inArray(transactions.id, body.data.ids), eq(transactions.userId, req.userId!), eq(transactions.isFixed, false)))
+    .where(and(inArray(transactions.id, body.data.ids), eq(transactions.userId, req.userId!), eq(transactions.isFixed, false), eq(transactions.isTransfer, false)))
     .returning({ id: transactions.id });
   res.json({ updated: updated.length });
 }
@@ -362,7 +370,7 @@ export async function updateTransaction(req: AuthRequest, res: Response): Promis
   const id = req.params["id"] as string;
 
   const [existing] = await db
-    .select({ userId: transactions.userId, categoryId: transactions.categoryId, isFixed: transactions.isFixed, type: transactions.type, description: transactions.description, date: transactions.date })
+    .select({ userId: transactions.userId, categoryId: transactions.categoryId, isFixed: transactions.isFixed, isTransfer: transactions.isTransfer, type: transactions.type, description: transactions.description, date: transactions.date })
     .from(transactions)
     .where(eq(transactions.id, id))
     .limit(1);
@@ -391,6 +399,11 @@ export async function updateTransaction(req: AuthRequest, res: Response): Promis
   }
 
   const { amount, categoryId, ...rest } = body.data;
+  const willBeTransfer = rest.isTransfer ?? existing.isTransfer;
+  if (willBeTransfer && (rest.isFixed ?? existing.isFixed)) {
+    res.status(400).json(apiError("INVALID_REQUEST"));
+    return;
+  }
   // Renaming a recurring item onto another running one (or turning a one-off row
   // into a recurring one with a taken name) would merge the two series.
   {
@@ -407,6 +420,7 @@ export async function updateTransaction(req: AuthRequest, res: Response): Promis
   const patch: Record<string, unknown> = { ...rest, updatedAt: new Date() };
   if (amount !== undefined) patch.amount = String(amount);
   if (categoryId !== undefined) patch.categoryId = categoryId;
+  if (willBeTransfer) { patch.categoryId = null; patch.tagId = null; }
 
   // Renaming or recategorising a recurring item applies to its whole series —
   // otherwise the older rows would be left behind as a separate item. The amount

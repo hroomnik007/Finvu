@@ -116,7 +116,7 @@ export function CommandPalette({ open, onClose, onNavigate, onAdd, onToggleTheme
   if (!open) return null
 
   const sectionTitle = (label: string) => (
-    <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text3)', padding: '10px 16px 4px' }}>{label}</div>
+    <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text3)', padding: '10px 16px 4px' }}>{label}</div>
   )
 
   let curSection: string | null = null
@@ -169,8 +169,8 @@ export function CommandPalette({ open, onClose, onNavigate, onAdd, onToggleTheme
         >
           <span style={{ fontSize: 15, width: 22, display: 'flex', justifyContent: 'center' }}>{isIncome ? '💰' : '🧾'}</span>
           <span style={{ flex: 1, fontSize: 13.5, color: 'var(--text)', fontWeight: sel ? 500 : 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{txnItem.label}</span>
-          <span style={{ fontSize: 12, fontFamily: "'DM Mono',monospace", color: 'var(--text3)', flexShrink: 0 }}>{amtStr}</span>
-          <span style={{ fontSize: 12, color: 'var(--text3)', fontFamily: "'DM Mono',monospace", flexShrink: 0 }}>{dateStr}</span>
+          <span style={{ fontSize: 13, fontFamily: "'DM Mono',monospace", color: 'var(--text3)', flexShrink: 0 }}>{amtStr}</span>
+          <span style={{ fontSize: 13, color: 'var(--text3)', fontFamily: "'DM Mono',monospace", flexShrink: 0 }}>{dateStr}</span>
           {sel && <KbdKey label="↵" />}
         </div>
       )
@@ -237,7 +237,7 @@ export function CommandPalette({ open, onClose, onNavigate, onAdd, onToggleTheme
             </div>
           )}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 16px', borderTop: '1px solid var(--border)', background: 'var(--bg)', fontSize: 12, color: 'var(--text3)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 16px', borderTop: '1px solid var(--border)', background: 'var(--bg)', fontSize: 13, color: 'var(--text3)' }}>
           <div style={{ display: 'flex', gap: 14 }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><KbdKey label="↑↓" /> {t.palette.moveHint}</span>
             <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><KbdKey label="↵" /> {t.palette.selectHint}</span>
@@ -253,7 +253,7 @@ function KbdKey({ label }: { label: string }) {
   return (
     <span style={{
       display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-      padding: '1px 5px', borderRadius: 4, fontSize: 12, fontFamily: "'DM Mono', monospace",
+      padding: '1px 5px', borderRadius: 4, fontSize: 13, fontFamily: "'DM Mono', monospace",
       background: 'var(--bg3)', border: '1px solid var(--border2)', color: 'var(--text3)',
     }}>{label}</span>
   )

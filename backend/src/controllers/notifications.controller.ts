@@ -68,7 +68,7 @@ export async function getFeed(req: AuthRequest, res: Response): Promise<void> {
       .orderBy(transactions.date),
     db.select({ id: transactions.id, amount: transactions.amount, description: transactions.description, date: transactions.date })
       .from(transactions)
-      .where(and(eq(transactions.userId, userId), eq(transactions.type, "income")))
+      .where(and(eq(transactions.userId, userId), eq(transactions.type, "income"), eq(transactions.isTransfer, false)))
       .orderBy(desc(transactions.date))
       .limit(1),
     db.select()

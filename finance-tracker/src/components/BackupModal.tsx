@@ -30,7 +30,7 @@ const primaryBtn = (disabled: boolean): React.CSSProperties => ({
   width: '100%', height: 48, borderRadius: 14, border: 'none', background: GRADIENT, color: '#fff',
   fontSize: 15, fontWeight: 600, cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.5 : 1, fontFamily: 'inherit',
 })
-const labelStyle: React.CSSProperties = { display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--aurora-lo)', margin: '0 0 6px', fontFamily: "'Manrope', sans-serif" }
+const labelStyle: React.CSSProperties = { display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--aurora-lo)', margin: '0 0 6px', fontFamily: "'Manrope', sans-serif" }
 const errorStyle: React.CSSProperties = { fontSize: 13, color: 'var(--aurora-rose)', margin: '8px 0 0', fontFamily: "'Manrope', sans-serif" }
 
 function downloadText(text: string, name: string, type: string) {
@@ -221,7 +221,7 @@ export function BackupModal({ open, mode, onClose }: BackupModalProps) {
                     <input id="backup-pw" type="password" autoComplete="new-password" value={pw} onChange={e => setPw(e.target.value)} style={inputStyle} autoFocus />
                     <label style={{ ...labelStyle, marginTop: 12 }} htmlFor="backup-pw2">{b.passwordRepeat}</label>
                     <input id="backup-pw2" type="password" autoComplete="new-password" value={pw2} onChange={e => setPw2(e.target.value)} style={inputStyle} />
-                    <p style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 12, color: 'var(--aurora-faint)', margin: '10px 0 0', fontFamily: "'Manrope', sans-serif" }}>
+                    <p style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 13, color: 'var(--aurora-faint)', margin: '10px 0 0', fontFamily: "'Manrope', sans-serif" }}>
                       <ShieldCheck size={14} style={{ flexShrink: 0, marginTop: 1 }} />{b.passwordHint}
                     </p>
                   </>
@@ -263,19 +263,19 @@ export function BackupModal({ open, mode, onClose }: BackupModalProps) {
                 <button type="button" onClick={() => fileRef.current?.click()} style={{ width: '100%', padding: '26px 16px', borderRadius: 16, border: '1.5px dashed var(--aurora-gline)', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', cursor: 'pointer', fontFamily: 'inherit', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
                   <Upload size={24} color="var(--aurora-violet)" />
                   <span style={{ fontSize: 14, fontWeight: 600 }}>{b.pickFile}</span>
-                  <span style={{ fontSize: 12, color: 'var(--aurora-faint)' }}>{b.pickFileHint}</span>
+                  <span style={{ fontSize: 13, color: 'var(--aurora-faint)' }}>{b.pickFileHint}</span>
                 </button>
               ) : (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '10px 12px', borderRadius: 12, background: 'var(--aurora-glass)', border: '1px solid transparent', fontSize: 13, color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif" }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 6, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {encrypted && <Lock size={14} color="var(--aurora-violet)" />}{fileName}
                   </span>
-                  <button type="button" disabled={busy} onClick={() => fileRef.current?.click()} style={{ background: 'none', border: 'none', color: 'var(--aurora-violet)', fontSize: 12, fontWeight: 600, cursor: 'pointer', flexShrink: 0, fontFamily: 'inherit' }}>{b.otherFile}</button>
+                  <button type="button" disabled={busy} onClick={() => fileRef.current?.click()} style={{ background: 'none', border: 'none', color: 'var(--aurora-violet)', fontSize: 13, fontWeight: 600, cursor: 'pointer', flexShrink: 0, fontFamily: 'inherit' }}>{b.otherFile}</button>
                 </div>
               )}
 
               {fileText && !encrypted && counts && (
-                <p style={{ display: 'flex', gap: 6, fontSize: 12, color: 'var(--aurora-rose)', margin: '8px 0 0', fontFamily: "'Manrope', sans-serif" }}><AlertTriangle size={14} />{b.plainFile}</p>
+                <p style={{ display: 'flex', gap: 6, fontSize: 13, color: 'var(--aurora-rose)', margin: '8px 0 0', fontFamily: "'Manrope', sans-serif" }}><AlertTriangle size={14} />{b.plainFile}</p>
               )}
 
               {fileText && encrypted && !counts && (
@@ -310,7 +310,7 @@ export function BackupModal({ open, mode, onClose }: BackupModalProps) {
                             background: active ? (danger ? 'rgba(251,113,133,0.12)' : 'color-mix(in srgb, var(--aurora-violet) 14%, transparent)') : 'var(--aurora-glass)',
                             border: `1.5px solid ${active ? (danger ? 'var(--aurora-rose)' : 'var(--aurora-violet)') : 'var(--aurora-gline)'}` }}>
                           <div style={{ fontSize: 14, fontWeight: 700, color: danger && active ? 'var(--aurora-rose)' : 'var(--aurora-hi)' }}>{m === 'merge' ? b.modeMerge : b.modeReplace}</div>
-                          <div style={{ fontSize: 12, color: 'var(--aurora-lo)', marginTop: 2, fontFamily: "'Manrope', sans-serif" }}>{m === 'merge' ? b.modeMergeSub : b.modeReplaceSub}</div>
+                          <div style={{ fontSize: 13, color: 'var(--aurora-lo)', marginTop: 2, fontFamily: "'Manrope', sans-serif" }}>{m === 'merge' ? b.modeMergeSub : b.modeReplaceSub}</div>
                         </button>
                       )
                     })}

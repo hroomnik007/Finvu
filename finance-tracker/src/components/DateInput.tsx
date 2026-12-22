@@ -57,7 +57,7 @@ export function DateInput({ value, onChange, compact, quick }: DateInputProps) {
         onClick={() => onChange(iso)}
         style={{
           flexShrink: 0, padding: '8px 11px', borderRadius: 12, cursor: 'pointer',
-          fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap',
+          fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap',
           ...chipColors(value === iso),
         }}
       >{label}</button>
@@ -98,7 +98,7 @@ export function DateInput({ value, onChange, compact, quick }: DateInputProps) {
         }}
       >
         <Calendar size={13} color="var(--aurora-lo)" style={{ flexShrink: 0 }} />
-        <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, color: 'var(--aurora-hi)', userSelect: 'none', whiteSpace: 'nowrap' }}>
+        <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-hi)', userSelect: 'none', whiteSpace: 'nowrap' }}>
           {displayValue || 'DD.MM.RRRR'}
         </span>
         <input

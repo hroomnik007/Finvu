@@ -25,6 +25,8 @@ export interface Income {
   label: string
   date: string
   recurring: boolean
+  /** Transfer between household members: moves the balance, counts in no total (A5). */
+  transfer?: boolean
   endedOn?: string | null
   created_by?: string | null
   /** Set while the row is only in the offline queue (not yet on the server). */
@@ -83,6 +85,8 @@ export interface VariableExpense {
   tagName?: string | null
   /** Rows of one split payment share this id (N6). */
   splitGroup?: string | null
+  /** Transfer between household members: moves the balance, counts in no total (A5). */
+  transfer?: boolean
   /** Set while the row is only in the offline queue (not yet on the server). */
   pending?: 'pending' | 'failed'
 }
@@ -202,6 +206,7 @@ export interface ApiTransaction {
   tagId?: string | null
   tagName?: string | null
   splitGroup?: string | null
+  isTransfer?: boolean
   /** Recurring rows: first day of the first month the series no longer applies. */
   endedOn?: string | null
 }

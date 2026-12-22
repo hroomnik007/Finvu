@@ -32,6 +32,8 @@ export interface TransactionPayload {
   date: string
   isFixed?: boolean
   tagId?: string | null
+  /** Transfer between household members (one-off, no category, no tag) */
+  isTransfer?: boolean
 }
 
 export async function getTransactions(

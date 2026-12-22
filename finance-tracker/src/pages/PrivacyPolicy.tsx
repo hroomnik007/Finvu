@@ -66,7 +66,7 @@ export function PrivacyPolicyPage() {
         <h1 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 26, fontWeight: 700, color: 'var(--aurora-hi)', margin: '0 0 8px' }}>
           Zásady ochrany súkromia — Finvu
         </h1>
-        <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', margin: '0 0 28px' }}>
+        <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: '0 0 28px' }}>
           Platné od: 1. januára 2025
         </p>
 

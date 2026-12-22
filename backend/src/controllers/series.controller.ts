@@ -58,6 +58,7 @@ export async function getMonthlySeries(req: AuthRequest, res: Response): Promise
     .from(transactions)
     .where(and(
       inArray(transactions.userId, ids),
+      eq(transactions.isTransfer, false),
       or(
         and(eq(transactions.isFixed, false), gte(transactions.date, `${from}-01`), lt(transactions.date, end)),
         and(eq(transactions.isFixed, true), lt(transactions.date, end)),

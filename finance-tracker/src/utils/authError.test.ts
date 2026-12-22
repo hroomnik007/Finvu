@@ -71,8 +71,8 @@ describe('translations', () => {
     }
   })
   it('Slovak and Czech use informal ty', () => {
-    expect(sk.auth.accountDeactivated).toMatch(/Tvoj .*kontaktuj/)
-    expect(cs.auth.accountDeactivated).toMatch(/Tvůj .*kontaktuj/)
+    expect(sk.auth.accountDeactivated).toMatch(/Tvoj .*obnovou/)
+    expect(cs.auth.accountDeactivated).toMatch(/Tvůj .*obnovou/)
   })
 })
 

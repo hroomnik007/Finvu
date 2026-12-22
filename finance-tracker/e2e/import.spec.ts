@@ -23,7 +23,7 @@ test('import a Revolut CSV statement and find its rows among the expenses', asyn
   await login(page)
   await openFromSidebar(page, 'Nastavenia')
   await page.getByRole('button', { name: 'Dáta', exact: true }).first().click()
-  await page.getByRole('button', { name: /Importovať výpis/ }).click()
+  await page.getByRole('button', { name: 'Importovať', exact: true }).click()
 
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByText('Import výpisu')).toBeVisible()
@@ -38,7 +38,7 @@ test('import a Revolut CSV statement and find its rows among the expenses', asyn
   // The same statement again: both rows are flagged as possible duplicates and left unselected
   const file = { name: 'revolut.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) }
   await dialog.getByRole('button', { name: /Zavrieť|Hotovo|Zatvoriť/ }).first().click()
-  await page.getByRole('button', { name: /Importovať výpis/ }).click()
+  await page.getByRole('button', { name: 'Importovať', exact: true }).click()
   await dialog.locator('input[type=file]').setInputFiles(file)
   await expect(dialog.getByText(/2 možné duplikáty/)).toBeVisible()
   await expect(dialog.getByRole('button', { name: /^Importovať \(0\)/ })).toBeDisabled()

@@ -62,6 +62,7 @@ export async function getSummary(req: AuthRequest, res: Response): Promise<void>
     .where(
       and(
         baseFilter,
+        eq(transactions.isTransfer, false),
         gte(transactions.date, start),
         lt(transactions.date, end)
       )
@@ -273,6 +274,8 @@ export async function getSummaryCards(req: AuthRequest, res: Response): Promise<
       gte(transactions.date, monthStart),
       lt(transactions.date, monthEnd),
       eq(transactions.isFixed, false),
+      // Transfers between members are in the balance only
+      eq(transactions.isTransfer, false),
     ))
     .groupBy(transactions.type);
 

@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect, useCallback } from 'react'
 import { usePageAdd } from '../hooks/usePageAdd'
 import { EmptyStateAction } from '../components/EmptyStateAction'
 import {
-  Pencil, Trash2, Calendar, List as ListIcon, CheckCircle2, Tag, Repeat,
+  Pencil, Trash2, Calendar, List as ListIcon, Check, Tag, Repeat,
 } from 'lucide-react'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
 import { useSaveFeedback } from '../hooks/useSaveFeedback'
@@ -30,6 +30,8 @@ import { PendingBadge } from '../components/OfflineStatus'
 import { rowActions } from '../utils/queuedRows'
 import { showToast as notify } from '../lib/toastStore'
 import { SwipeableRow } from '../components/SwipeableRow'
+import { pluralText } from '../utils/plural'
+import { ownCategory } from '../utils/ownCategory'
 import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
 import { CategoryPicker } from '../components/CategoryPicker'
 import React from 'react'
@@ -54,7 +56,7 @@ function catBg(color: string) {
 
 const pillStyle = (active: boolean): React.CSSProperties => ({
   display: 'inline-flex', alignItems: 'center', gap: 6,
-  padding: '8px 14px', borderRadius: 14, fontSize: 12,
+  padding: '8px 14px', borderRadius: 14, fontSize: 13,
   fontWeight: 600, cursor: 'pointer',
   ...chipColors(active),
   fontFamily: "'Manrope', sans-serif", transition: 'all 0.15s', whiteSpace: 'nowrap',
@@ -78,7 +80,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
   const endedExpenses = useMemo(() => allFixed.filter(e => isEndedInMonth(e.endedOn, nowYM)), [allFixed, nowYM])
   const { variableExpenses } = useVariableExpenses(month, year, scope)
   const { categories } = useCategories()
-  const { formatAmount, formatAmountParts, formatDate, formatPercent } = useFormatters()
+  const { formatAmount, formatAmountParts, formatDate, formatLongDate, formatPercent } = useFormatters()
   const { t, locale } = useTranslation()
   const offline = useOffline()
   const feedback = useSaveFeedback()
@@ -96,8 +98,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
   // Lists show the stored category whatever its type; only the picker is limited.
   // Another member's bill carries the id of their own category: use its name / icon / colour
   const catOfRow = useCallback((e: FixedExpense): Pick<Category, 'name' | 'icon' | 'color'> | null =>
-    categories.find(c => c.id === e.categoryId)
-    ?? (e.categoryName ? { name: e.categoryName, icon: e.categoryIcon ?? '', color: e.categoryColor ?? FALLBACK_COLOR } : null),
+    ownCategory(categories, e, FALLBACK_COLOR),
   [categories])
   // Filters and totals group by category name, so the family view puts a
   // member's "Bývanie" together with yours (their rows carry their own ids)
@@ -216,6 +217,13 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
   const nextDueDay = calendarToday === -1 ? null
     : monthItems.filter(e => !paidItems.includes(e)).reduce<number | null>((min, e) => min === null || e.dayOfMonth < min ? e.dayOfMonth : min, null)
   const nextDue = nextDueDay === null ? null : countdownBadge(nextDueDay - calendarToday)
+  // A future month has no countdown: say the date of its first payment. With
+  // everything paid the cell says so (next month's payment never shows here).
+  const firstFutureDay = calendarToday === -1 && !isPastMonth
+    ? monthItems.reduce<number | null>((min, e) => (min === null || e.dayOfMonth < min ? e.dayOfMonth : min), null) : null
+  const nextText = nextDue ? nextDue.text
+    : firstFutureDay !== null ? formatLongDate(`${year}-${String(month).padStart(2, '0')}-${String(Math.min(firstFutureDay, daysInCurrentMonth)).padStart(2, '0')}`, { day: 'numeric', month: 'long' })
+    : monthItems.length > 0 ? t.expenses.fixed.allPaid : '—'
 
   function openAdd() {
     setEditing(null)
@@ -325,7 +333,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
           </div>
         )
       })}
-      <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 10, marginTop: 2, borderTop: '1px solid var(--aurora-gline)', fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 10, marginTop: 2, borderTop: '1px solid var(--aurora-gline)', fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }}>
         <span>{t.annual.total}</span>
         <span style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, color: 'var(--aurora-hi)' }}>{formatAmount(total * periodFactor)}</span>
       </div>
@@ -351,7 +359,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
               </Pie>
               <Tooltip
                 formatter={(v) => [formatAmount(Number(v))]}
-                contentStyle={{ background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', borderRadius: 8, fontSize: 12, fontFamily: "'Manrope', sans-serif", color: 'var(--aurora-hi)' }}
+                contentStyle={{ background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', borderRadius: 8, fontSize: 13, fontFamily: "'Manrope', sans-serif", color: 'var(--aurora-hi)' }}
               />
             </PieChart>
           </ResponsiveContainer>
@@ -361,19 +369,19 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
           <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--aurora-amber)', flexShrink: 0 }} />
           <div>
-            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)' }}>{t.nav.fixed}</div>
+            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }}>{t.nav.fixed}</div>
             <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-hi)' }}>{formatAmount(total)}</div>
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--aurora-violet)', flexShrink: 0 }} />
           <div>
-            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)' }}>{t.nav.variable}</div>
+            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }}>{t.nav.variable}</div>
             <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-hi)' }}>{formatAmount(variableTotal)}</div>
           </div>
         </div>
         {(total + variableTotal) > 0 && (
-          <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-amber)', fontWeight: 700, marginTop: 8 }}>
+          <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-amber)', fontWeight: 700, marginTop: 8 }}>
             {t.nav.fixed} {formatPercent((total / (total + variableTotal)) * 100)}
           </div>
         )}
@@ -397,7 +405,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
 
           {/* Hero wallet card */}
           <HeroCard variant="fixed" compact>
-            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 6 }}>
+            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 6 }}>
               {t.expenses.fixed.title} · {t.expenses.fixed.recurringMonthly}
             </div>
             {/* Hero (HM, phone and desktop): the bar is the viewed month, paid against still to come */}
@@ -411,7 +419,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
               cells={[
                 { key: 'paid', label: t.expenses.fixed.heroPaid, value: formatAmount(paidSum), dot: 'var(--aurora-amber)' },
                 { key: 'due', label: t.expenses.fixed.heroDue, value: formatAmount(monthSum - paidSum), dot: 'var(--aurora-gline)' },
-                { key: 'next', label: t.expenses.fixed.nextPayment, value: nextDue ? nextDue.text : '—', color: nextDue && nextDue.tone !== 'neutral' ? nextDue.color : undefined },
+                { key: 'next', label: t.expenses.fixed.nextPayment, value: nextText, color: nextDue && nextDue.tone !== 'neutral' ? nextDue.color : undefined },
               ]}
             />
           </HeroCard>
@@ -430,7 +438,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
                     onClick={() => setMobileView(v)}
                     style={{
                       flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '9px 0',
-                      borderRadius: 12, fontSize: 12.5, fontWeight: 600, border: 'none', cursor: 'pointer',
+                      borderRadius: 12, fontSize: 13, fontWeight: 600, border: 'none', cursor: 'pointer',
                       transition: 'all 0.15s',
                       background: isActive ? 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))' : 'transparent',
                       color: isActive ? '#fff' : 'var(--aurora-lo)',
@@ -453,7 +461,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
               <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', marginBottom: 10 }}>{t.expenses.fixed.monthCalendar}</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 3, marginBottom: 4 }}>
                 {t.daysShort.map(d => (
-                  <div key={d} style={{ textAlign: 'center', fontFamily: "'Manrope', sans-serif", fontSize: 11, fontWeight: 600, color: 'var(--aurora-faint)' }}>{d}</div>
+                  <div key={d} style={{ textAlign: 'center', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-faint)' }}>{d}</div>
                 ))}
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 3 }}>
@@ -480,7 +488,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
                         border: 'none',
                         boxShadow: isSelected ? 'inset 0 0 0 1.5px var(--aurora-hi)' : isToday ? 'inset 0 0 0 1.5px var(--aurora-violet)' : 'none',
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        fontSize: 12.5, fontWeight: hasPayment || isToday ? 700 : 500, fontFamily: "'Outfit', sans-serif",
+                        fontSize: 13, fontWeight: hasPayment || isToday ? 700 : 500, fontFamily: "'Outfit', sans-serif",
                         color: hasPayment ? heatInk(heatLevel(sum)) : isToday ? 'var(--aurora-violet-text)' : isPast ? 'var(--aurora-faint)' : 'var(--aurora-lo)',
                         filter: hasPayment && isPast ? 'saturate(0.5)' : undefined,
                         opacity: hasPayment && isPast ? 0.75 : 1,
@@ -513,7 +521,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
                         </div>
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 500, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.label}</div>
-                          <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)' }}>{cat?.name ?? '—'}</div>
+                          <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }}>{cat?.name ?? '—'}</div>
                         </div>
                         <span style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 13, color: 'var(--aurora-amber)', flexShrink: 0 }}>{formatAmount(e.amount)}</span>
                       </div>
@@ -547,7 +555,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
                         ? heatBg(heatLevel(sum))
                         : 'var(--aurora-glass)',
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: 12, fontWeight: 600, fontFamily: "'Outfit', sans-serif",
+                      fontSize: 13, fontWeight: 600, fontFamily: "'Outfit', sans-serif",
                       color: hasPayment ? heatInk(heatLevel(sum)) : isToday ? 'var(--aurora-violet-text)' : 'var(--aurora-faint)',
                       border: isToday ? '1.5px solid var(--aurora-violet)' : '1px solid transparent',
                       filter: isPast ? 'saturate(0.5)' : undefined,
@@ -562,7 +570,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
                 )
               })}
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', marginTop: 6, flexWrap: 'wrap' as const }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', marginTop: 6, flexWrap: 'wrap' as const }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 9, height: 9, borderRadius: 3, background: heatBg(1), display: 'inline-block' }} />{t.dashboard.heatmapSmall}</span>
               <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 9, height: 9, borderRadius: 3, background: heatBg(2), display: 'inline-block' }} />{t.dashboard.heatmapMedium}</span>
               <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 9, height: 9, borderRadius: 3, background: heatBg(3), display: 'inline-block' }} />{t.dashboard.heatmapLarge.replace('{amount}', formatAmount(HEAT_LARGE_FROM))}</span>
@@ -626,12 +634,18 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
               const owner = ownerOf(expense.ownerId)
               const Icon = CATEGORY_ICON_MAP[cat?.icon ?? ''] ?? Tag
               const color = cat?.color ?? FALLBACK_COLOR
-              const daysUntil = ((expense.dayOfMonth - (calendarToday > 0 ? calendarToday : new Date().getDate()) + 31) % 31)
-              const badge = countdownBadge(daysUntil)
+              // Real days to the payment in the viewed month (January's payment is not "today" in December)
+              const now = new Date()
+              const daysUntil = Math.round((Date.UTC(year, month - 1, Math.min(expense.dayOfMonth, daysInCurrentMonth)) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86_400_000)
+              const countdown = countdownBadge(daysUntil)
+              // Today's payment is already in the paid total above
+              const badge = expense.dayOfMonth === calendarToday
+                ? { ...countdown, tone: 'neutral' as const, text: t.dashboard.paidToday, color: 'var(--aurora-emerald)', bg: 'color-mix(in srgb, var(--aurora-emerald) 15%, transparent)' }
+                : countdown
               const monthAbbr = MONTHS_SK[month - 1] ?? ''
               return (
                 <SwipeableRow key={expense.id} radius={0} disabled={!rowActions(expense, offline, isMine(expense.ownerId)).canDelete} onDelete={() => setDeleteId(expense.id!)} isOpen={openSwipeId === expense.id} onOpen={() => setOpenSwipeId(expense.id!)}>
-                  <DenseRow onClick={() => openEdit(expense)} className="expense-row" style={{ opacity: isPast ? 0.65 : 1 }}>
+                  <DenseRow onClick={() => openEdit(expense)} className="expense-row">
                     {/* Date tile */}
                     <div style={{
                       width: 46, height: 46, borderRadius: 12, flexShrink: 0,
@@ -639,30 +653,26 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
                       border: '1px solid transparent',
                       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1,
                     }}>
-                      <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 17, fontWeight: 700, color: isPast ? 'var(--aurora-faint)' : badge.tone === 'neutral' ? 'var(--aurora-hi)' : badge.color, lineHeight: 1 }}>{expense.dayOfMonth}</span>
-                      <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, color: 'var(--aurora-faint)' }}>{monthAbbr}</span>
+                      <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 17, fontWeight: 700, color: badge.tone === 'neutral' ? 'var(--aurora-hi)' : badge.color, lineHeight: 1 }}>{expense.dayOfMonth}</span>
+                      <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-faint)' }}>{monthAbbr}</span>
                     </div>
                     {/* Category icon */}
                     <div style={{ width: 34, height: 34, borderRadius: 10, background: catBg(color), display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                       <Icon size={15} color={color} strokeWidth={1.8} />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 500, color: isPast ? 'var(--aurora-lo)' : 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{expense.label}</div>
-                      <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', marginTop: 2 }}>{cat?.name ?? '—'}{expense.period === 12 ? ` · ${t.expenses.fixed.periodYearly}` : expense.period === 3 ? ` · ${t.expenses.fixed.periodQuarterly}` : ''}</div>
+                      <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 500, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{expense.label}</div>
+                      <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', marginTop: 2 }}>{cat?.name ?? '—'}{expense.period === 12 ? ` · ${t.expenses.fixed.periodYearly}` : expense.period === 3 ? ` · ${t.expenses.fixed.periodQuarterly}` : ''}</div>
                       <PendingBadge state={expense.pending} />
                     </div>
                     <div className="row-end" style={{ flexShrink: 0 }}>
                     <div className="row-amount" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
                       <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                         {owner && <span title={owner.name} style={{ display: 'flex' }}><MemberAvatar userId={owner.id} userName={owner.name} size={20} avatarUrl={owner.avatar_url} /></span>}
-                        <span style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 14, color: isPast ? 'var(--aurora-faint)' : 'var(--aurora-expense)' }}>{formatAmount(expense.amount)}</span>
+                        <span style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 14, color: isPast ? 'var(--aurora-hi)' : 'var(--aurora-expense)' }}>{formatAmount(expense.amount)}</span>
+                        {isPast && <Check size={15} color="var(--aurora-emerald)" strokeWidth={2.4} role="img" aria-label={t.expenses.paid} />}
                       </span>
-                      {!isPast && <span style={{ fontSize: 12, fontWeight: 600, color: badge.color, background: badge.bg, padding: '2px 7px', borderRadius: 20 }}>{badge.text}</span>}
-                      {isPast && (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 600, color: 'var(--aurora-emerald)', background: 'rgba(52,211,153,0.15)', border: '1px solid rgba(52,211,153,0.3)', padding: '2px 8px', borderRadius: 20 }}>
-                          <CheckCircle2 size={11} /> {t.expenses.paid}
-                        </span>
-                      )}
+                      {!isPast && <span style={{ fontSize: 13, fontWeight: 600, color: badge.color, background: badge.bg, padding: '2px 7px', borderRadius: 20 }}>{badge.text}</span>}
                     </div>
                     {isMine(expense.ownerId) && <div className="expense-actions hidden lg:flex" style={{ alignItems: 'center', gap: 2 }} onClick={ev => ev.stopPropagation()}>
                       <button type="button" className="hit-44" onClick={() => openEdit(expense)} disabled={!rowActions(expense, offline, isMine(expense.ownerId)).canEdit} aria-label={t.common.edit} title={t.common.edit} style={{ width: 30, height: 30, borderRadius: 8, background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--aurora-faint)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Pencil size={13} /></button>
@@ -688,8 +698,9 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
                 )}
                 {pastList.length > 0 && (
                   <>
-                    <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', marginBottom: 2, marginTop: 8 }}>
-                      {t.expenses.paidThisMonth}
+                    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '2px 8px', flexWrap: 'wrap', marginBottom: 2, marginTop: 8 }}>
+                      <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)' }}>{t.expenses.paidThisMonth.replace('{month}', t.dashboard.monthsIn[month - 1])}</span>
+                      <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', fontVariantNumeric: 'tabular-nums' }}>{pluralText(pastList.length, t.tags.payments, locale)} · {formatAmount(pastList.reduce((s, e) => s + e.amount, 0))}</span>
                     </div>
                     <DenseCard>{pastList.map(e => renderCard(e, true))}</DenseCard>
                   </>
@@ -704,7 +715,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
                         <GlassCard key={e.id} radius={14} onClick={() => openEdit(e)} style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13.5, fontWeight: 500, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.label}</div>
-                            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', marginTop: 2 }}>
+                            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', marginTop: 2 }}>
                               {e.period === 12 ? t.expenses.fixed.periodYearly : t.expenses.fixed.periodQuarterly} · {t.expenses.fixed.nextCharge.replace('{month}', t.months[nextChargeMonth(e) - 1])}
                             </div>
                           </div>
@@ -721,7 +732,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
 
           {endedExpenses.length > 0 && (
             <details>
-              <summary style={{ cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 12.5, color: 'var(--aurora-faint)' }}>
+              <summary style={{ cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }}>
                 {t.expenses.fixed.endedSection.replace('{n}', String(endedExpenses.length))}
               </summary>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
@@ -729,7 +740,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
                   <GlassCard key={e.id} radius={14} onClick={() => openEdit(e)} style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', opacity: 0.75 }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13.5, fontWeight: 500, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.label}</div>
-                      <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', marginTop: 2 }}>
+                      <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', marginTop: 2 }}>
                         {t.expenses.fixed.endedBadge.replace('{month}', e.endedOn ? `${e.endedOn.slice(5, 7)}/${e.endedOn.slice(0, 4)}` : '')}
                       </div>
                     </div>
@@ -755,28 +766,6 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
 
         {/* Right panel — desktop only */}
         <div className="hidden lg:flex" style={{ width: 280, flexShrink: 0, padding: '20px 20px 20px 0', flexDirection: 'column', gap: 16 }}>
-          {/* U8: the month's status: paid so far and what is still to come */}
-          {monthItems.length > 0 && (
-            <GlassCard radius={16}>
-              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
-                <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }}>{t.months[month - 1]}</p>
-                <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', whiteSpace: 'nowrap' }}>
-                  {t.expenses.fixed.statusCount.replace('{paid}', String(paidItems.length)).replace('{total}', String(monthItems.length))}
-                </span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-                <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)' }}>
-                  <b style={{ fontFamily: "'Outfit', sans-serif", fontSize: 20, fontWeight: 700, color: 'var(--aurora-hi)' }}>{formatAmount(paidSum)}</b> {t.expenses.fixed.statusPaid}
-                </span>
-                <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)' }}>
-                  {t.expenses.fixed.statusLeft} <b style={{ color: 'var(--aurora-hi)' }}>{formatAmount(monthSum - paidSum)}</b>
-                </span>
-              </div>
-              <div style={{ height: 7, borderRadius: 99, background: 'var(--aurora-gline)', overflow: 'hidden', marginTop: 10 }}>
-                <div style={{ height: '100%', borderRadius: 99, width: `${monthSum > 0 ? Math.min(100, (paidSum / monthSum) * 100) : 0}%`, background: 'var(--aurora-emerald)' }} />
-              </div>
-            </GlassCard>
-          )}
           {/* Quarterly / yearly bills: how much to put aside a month, and the next three */}
           {(() => {
             const reserve = monthlyReserve(fixedExpenses)
@@ -787,18 +776,18 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
                 <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: '0 0 10px' }}>{t.expenses.fixed.reserveTitle}</p>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
                   <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 20, fontWeight: 700, color: 'var(--aurora-hi)' }}>{formatAmount(reserve)}</span>
-                  <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12.5, color: 'var(--aurora-lo)' }}>{t.expenses.fixed.reservePerMonth}</span>
+                  <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)' }}>{t.expenses.fixed.reservePerMonth}</span>
                 </div>
-                <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 11.5, color: 'var(--aurora-faint)', margin: '4px 0 0' }}>{t.expenses.fixed.reserveHint}</p>
+                <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: '4px 0 0' }}>{t.expenses.fixed.reserveHint}</p>
                 {next.length > 0 && (
                   <>
-                    <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 700, color: 'var(--aurora-faint)', margin: '12px 0 6px' }}>{t.expenses.fixed.upcoming}</p>
+                    <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-faint)', margin: '12px 0 6px' }}>{t.expenses.fixed.upcoming}</p>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
                       {next.map(c => (
                         <div key={`${c.item.id}-${c.year}-${c.month}`} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                           <div style={{ flex: 1, minWidth: 0, fontFamily: "'Manrope', sans-serif" }}>
                             <div style={{ fontSize: 13, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.item.label}</div>
-                            <div style={{ fontSize: 11.5, color: 'var(--aurora-faint)' }}>{new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', ...(c.year !== new Date().getFullYear() ? { year: 'numeric' } : {}) }).format(new Date(c.year, c.month - 1, Math.min(c.item.dayOfMonth, new Date(c.year, c.month, 0).getDate())))}</div>
+                            <div style={{ fontSize: 13, color: 'var(--aurora-faint)' }}>{new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', ...(c.year !== new Date().getFullYear() ? { year: 'numeric' } : {}) }).format(new Date(c.year, c.month - 1, Math.min(c.item.dayOfMonth, new Date(c.year, c.month, 0).getDate())))}</div>
                           </div>
                           <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-hi)', flexShrink: 0 }}>{formatAmount(c.item.amount)}</span>
                         </div>
@@ -815,7 +804,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
               <div role="group" aria-label={t.expenses.fixed.byCategory} style={{ display: 'inline-flex', background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 10, padding: 2 }}>
                 {(['month', 'year'] as const).map(p => (
                   <button key={p} type="button" aria-pressed={catPeriod === p} onClick={() => setCatPeriod(p)}
-                    style={{ padding: '3px 7px', borderRadius: 8, border: 'none', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 11, fontWeight: 600, background: catPeriod === p ? 'var(--aurora-hover)' : 'transparent', color: catPeriod === p ? 'var(--aurora-hi)' : 'var(--aurora-faint)' }}>
+                    style={{ padding: '3px 5px', borderRadius: 8, border: 'none', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, background: catPeriod === p ? 'var(--aurora-hover)' : 'transparent', color: catPeriod === p ? 'var(--aurora-hi)' : 'var(--aurora-faint)' }}>
                     {p === 'month' ? t.expenses.fixed.monthlyLabel : t.expenses.fixed.yearlyLabel}
                   </button>
                 ))}
@@ -872,7 +861,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
               type="button"
               aria-pressed={period === value}
               onClick={() => setPeriod(value)}
-              style={{ padding: '7px 12px', borderRadius: 99, fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, cursor: 'pointer', ...chipColors(period === value) }}
+              style={{ padding: '7px 12px', borderRadius: 99, fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, cursor: 'pointer', ...chipColors(period === value) }}
             >{text}</button>
           ))}
           {period !== 1 && (
@@ -880,7 +869,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
               aria-label={t.expenses.fixed.anchorLabel}
               value={anchorMonth}
               onChange={e => setAnchorMonth(Number(e.target.value))}
-              style={{ padding: '7px 10px', borderRadius: 12, border: '1px solid transparent', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 12, colorScheme: 'var(--aurora-color-scheme)' }}
+              style={{ padding: '7px 10px', borderRadius: 12, border: '1px solid transparent', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 13, colorScheme: 'var(--aurora-color-scheme)' }}
             >
               {t.months.map((name, i) => <option key={name} value={i + 1}>{t.expenses.fixed.anchorLabel}: {name}</option>)}
             </select>
@@ -895,7 +884,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
               onClick={() => setDayOfMonth(d => String(Math.max(1, parseInt(d || '1') - 1)))}
               style={{ width: 22, height: 22, borderRadius: '50%', background: 'var(--aurora-gline)', border: 'none', color: 'var(--aurora-hi)', fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
             >−</button>
-            <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-lo)', fontWeight: 600 }}>{t.expenses.fixed.dayShort}</span>
+            <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', fontWeight: 600 }}>{t.expenses.fixed.dayShort}</span>
             <input
               type="text"
               inputMode="numeric"
@@ -914,7 +903,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
               style={{ width: 22, height: 22, borderRadius: '50%', background: 'var(--aurora-gline)', border: 'none', color: 'var(--aurora-hi)', fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
             >+</button>
           </div>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'linear-gradient(135deg,#FBBF24,#f59e0b)', border: '1px solid transparent', borderRadius: 12, padding: '8px 11px', fontSize: 12, color: '#fff', fontWeight: 600, fontFamily: "'Manrope', sans-serif" }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'linear-gradient(135deg,#FBBF24,#f59e0b)', border: '1px solid transparent', borderRadius: 12, padding: '8px 11px', fontSize: 13, color: '#fff', fontWeight: 600, fontFamily: "'Manrope', sans-serif" }}>
             <Repeat size={12} aria-hidden="true" /> {period === 12 ? t.expenses.fixed.periodYearly : period === 3 ? t.expenses.fixed.periodQuarterly : t.expenses.fixed.recurringShort}
           </div>
         </div>
@@ -932,7 +921,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
         {!editing && suggestedStart && (
           <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 14, padding: '10px 14px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-lo)', fontWeight: 600 }}>{t.subscriptions.startLabel}</span>
+              <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', fontWeight: 600 }}>{t.subscriptions.startLabel}</span>
               <input
                 type="month"
                 aria-label={t.subscriptions.startLabel}
@@ -941,7 +930,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
                 style={{ background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', borderRadius: 10, padding: '6px 10px', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 13 }}
               />
             </div>
-            <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', margin: '6px 0 0', lineHeight: 1.5 }}>
+            <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: '6px 0 0', lineHeight: 1.5 }}>
               {t.subscriptions.startHint.replace('{date}', formatDate(suggestedStart))}
             </p>
           </div>
@@ -951,7 +940,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
           const newAmount = (parseAmountInput(amount) ?? NaN)
           const priceChanged = Number.isFinite(newAmount) && newAmount > 0 && newAmount !== editing.amount
           const box: React.CSSProperties = { background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 14, padding: '10px 14px' }
-          const small: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', margin: 0, lineHeight: 1.5 }
+          const small: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0, lineHeight: 1.5 }
           const monthInput: React.CSSProperties = { background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', borderRadius: 10, padding: '6px 10px', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 13 }
           const ended = isEndedInMonth(editing.endedOn, nowYM)
           return (
@@ -988,7 +977,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
               {ended ? (
                 <div style={box}>
                   <p style={small}>{t.expenses.fixed.endedBadge.replace('{month}', editing.endedOn ? `${editing.endedOn.slice(5, 7)}/${editing.endedOn.slice(0, 4)}` : '')}</p>
-                  <button type="button" onClick={async () => { await endFixedExpense(editing.id!, null); closeSheet() }} style={{ marginTop: 8, padding: '7px 14px', borderRadius: 10, border: '1px solid var(--aurora-violet)', background: 'transparent', color: 'var(--aurora-violet-text)', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 12.5, fontWeight: 600 }}>
+                  <button type="button" onClick={async () => { await endFixedExpense(editing.id!, null); closeSheet() }} style={{ marginTop: 8, padding: '7px 14px', borderRadius: 10, border: '1px solid var(--aurora-violet)', background: 'transparent', color: 'var(--aurora-violet-text)', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600 }}>
                     {t.expenses.fixed.restore}
                   </button>
                 </div>
@@ -999,12 +988,12 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
                     <input type="month" value={endMonth} onChange={e => e.target.value && setEndMonth(e.target.value)} style={monthInput} />
                   </div>
                   <p style={{ ...small, marginTop: 6 }}>{t.expenses.fixed.endHint}</p>
-                  <button type="button" onClick={async () => { await endFixedExpense(editing.id!, endMonth); closeSheet() }} style={{ marginTop: 8, padding: '7px 14px', borderRadius: 10, border: 'none', background: 'linear-gradient(135deg,#FBBF24,#f59e0b)', color: '#fff', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 12.5, fontWeight: 700 }}>
+                  <button type="button" onClick={async () => { await endFixedExpense(editing.id!, endMonth); closeSheet() }} style={{ marginTop: 8, padding: '7px 14px', borderRadius: 10, border: 'none', background: 'linear-gradient(135deg,#FBBF24,#f59e0b)', color: '#fff', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700 }}>
                     {t.expenses.fixed.endConfirm}
                   </button>
                 </div>
               ) : (
-                <button type="button" onClick={() => setEndOpen(true)} style={{ alignSelf: 'flex-start', padding: '8px 12px', borderRadius: 12, background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', border: '1px solid transparent', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600 }}>
+                <button type="button" onClick={() => setEndOpen(true)} style={{ alignSelf: 'flex-start', padding: '8px 12px', borderRadius: 12, background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', border: '1px solid transparent', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600 }}>
                   {t.expenses.fixed.endTitle}
                 </button>
               )}

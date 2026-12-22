@@ -12,6 +12,10 @@ import { useIncomes } from '../hooks/useIncomes'
 import { useVariableExpenses } from '../hooks/useVariableExpenses'
 import { useFixedExpenses } from '../hooks/useFixedExpenses'
 import { useCategories } from '../hooks/useCategories'
+import { useSharedBudgets, withTyped } from '../hooks/useSharedBudgets'
+import { useTransfers } from '../hooks/useTransfers'
+import { TransferToggle } from './Transfer'
+import { useFormatters } from '../hooks/useFormatters'
 import { useBudgetStatus } from '../hooks/useBudgetStatus'
 import { useSavings } from '../hooks/useSavings'
 import { useTranslation } from '../i18n'
@@ -69,7 +73,7 @@ function pillChipStyle(active: boolean, accent: string, accent2: string): React.
     background: active ? `linear-gradient(135deg,${accent},${accent2})` : 'var(--aurora-glass)',
     border: active ? '1px solid transparent' : '1px solid var(--aurora-gline)',
     borderRadius: 12, padding: '8px 11px',
-    fontSize: 12, color: active ? '#fff' : 'var(--aurora-hi)', fontWeight: 600,
+    fontSize: 13, color: active ? '#fff' : 'var(--aurora-hi)', fontWeight: 600,
     fontFamily: "'Manrope', sans-serif", cursor: 'pointer', flexShrink: 0,
   }
 }
@@ -111,9 +115,13 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
   const { addIncome, deleteIncome } = useIncomes(month, year)
   const { addVariableExpense, deleteVariableExpense, variableExpenses } = useVariableExpenses(month, year)
   const { addFixedExpense } = useFixedExpenses()
+  const { fixedExpenses } = useFixedExpenses(month, year)
   const { categories, addCategory } = useCategories()
   const quickCategories = useCategoriesByUsage(categories)
-  const budgetStatuses = useBudgetStatus({ categories, variableExpenses })
+  const budgetStatuses = useBudgetStatus({ categories, variableExpenses, fixedExpenses, month, year })
+  const { sharedBudgetOf } = useSharedBudgets(categories, month, year)
+  const { canTransfer } = useTransfers()
+  const { formatAmount } = useFormatters()
   const { addGoal } = useSavings()
   const { t } = useTranslation()
   const { user } = useAuth()
@@ -125,6 +133,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
   const [incLabel, setIncLabel] = useState('')
   const [incDate, setIncDate] = useState(() => defaultEntryDate(month, year))
   const [incRecurring, setIncRecurring] = useState(false)
+  const [incTransfer, setIncTransfer] = useState(false)
 
   // ── Variable expense form state ───────────────────────────────────────────
   const [varAmt, setVarAmt] = useState('')
@@ -132,6 +141,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
   const [varNote, setVarNote] = useState('')
   const [varDate, setVarDate] = useState(() => defaultEntryDate(month, year))
   const [varTagId, setVarTagId] = useState('')
+  const [varTransfer, setVarTransfer] = useState(false)
   const { tags } = useTags()
   const [varNewCatMode, setVarNewCatMode] = useState(false)
   const [varNewCatName, setVarNewCatName] = useState('')
@@ -172,10 +182,10 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
   // ── Open / close helpers ──────────────────────────────────────────────────
   function resetForm(type: ModalType, prefill?: { amount?: string; note?: string }) {
       if (type === 'income') {
-        setIncAmt(prefill?.amount ?? ''); setIncLabel(prefill?.note ?? ''); setIncDate(defaultEntryDate(month, year)); setIncRecurring(false)
+        setIncAmt(prefill?.amount ?? ''); setIncLabel(prefill?.note ?? ''); setIncDate(defaultEntryDate(month, year)); setIncRecurring(false); setIncTransfer(false)
       } else if (type === 'variable') {
         setVarAmt(prefill?.amount ?? ''); setVarCatId(''); setVarNote(prefill?.note ?? ''); setVarDate(defaultEntryDate(month, year))
-        setVarNewCatMode(false); setVarNewCatName(''); setVarTagId('')
+        setVarNewCatMode(false); setVarNewCatName(''); setVarTagId(''); setVarTransfer(false)
       } else if (type === 'fixed') {
         setFixLabel(''); setFixAmt(prefill?.amount ?? ''); setFixDay('1'); setFixCatId(''); setFixPeriod(1); setFixAnchor(new Date().getMonth() + 1)
       } else if (type === 'category') {
@@ -224,7 +234,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
     const amt = (parseAmountInput(incAmt) ?? NaN)
     if (!incLabel.trim() || isNaN(amt) || amt <= 0) return
     try {
-      const id = await addIncome({ amount: amt, label: incLabel.trim(), date: incDate, recurring: incRecurring })
+      const id = await addIncome({ amount: amt, label: incLabel.trim(), date: incDate, recurring: incRecurring, transfer: incTransfer })
       closeModal()
       // Deleting a recurring income removes its whole series (matched by name),
       // so undo is offered only for one-off incomes.
@@ -237,24 +247,28 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
   async function saveVariable() {
     const amt = (parseAmountInput(varAmt) ?? NaN)
     if (isNaN(amt) || amt <= 0) return
-    if (varNewCatMode ? !varNewCatName.trim() : !varCatId) return
+    if (!varTransfer && (varNewCatMode ? !varNewCatName.trim() : !varCatId)) return
     try {
       let catId: string
-      if (varNewCatMode) {
+      if (varTransfer) {
+        catId = ''
+      } else if (varNewCatMode) {
         catId = await addCategory({ name: varNewCatName.trim(), color: '#64748b', icon: '📦', type: 'expense' })
         // If the expense itself fails, a retry must not create the category again.
         setVarCatId(catId); setVarNewCatMode(false); setVarNewCatName('')
       } else {
         catId = varCatId
-        const bs = budgetStatuses.find(b => b.categoryId === catId)
+        const own = budgetStatuses.find(b => b.categoryId === catId)
+        // A shared limit counts everyone's spending
+        const bs = own && { ...own, ...sharedBudgetOf(catId) }
         if (bs) {
           const newSpent = bs.spent + amt
           const newPct = (newSpent / bs.limit) * 100
-          if (newPct >= 100 && bs.percentage < 100) showToast(t.expenses.categories.limitExceededToast.replace('{name}', bs.categoryName))
+          if (newPct > 100 && bs.percentage <= 100) showToast(t.expenses.categories.limitExceededToast.replace('{name}', bs.categoryName).replace('{amount}', formatAmount(newSpent - bs.limit)))
           else if (newPct >= 90 && bs.percentage < 90) showToast(t.expenses.categories.nearLimitToast.replace('{name}', bs.categoryName))
         }
       }
-      const id = await addVariableExpense({ amount: amt, categoryId: catId, note: varNote, date: varDate, tagId: varTagId || null })
+      const id = await addVariableExpense({ amount: amt, categoryId: catId, note: varNote, date: varDate, tagId: varTransfer ? null : varTagId || null, transfer: varTransfer })
       closeModal()
       feedback.saved(() => deleteVariableExpense(id))
     } catch (err) {
@@ -313,10 +327,11 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
   }
 
   // ── Live budget preview (variable expense) ────────────────────────────────
-  const liveBudget = varCatId ? budgetStatuses.find(b => b.categoryId === varCatId) : null
+  const liveBudget = varCatId && !varTransfer ? budgetStatuses.find(b => b.categoryId === varCatId) : null
   const liveVarAmt = parseAmountInput(varAmt) ?? 0
   const liveSpent = liveBudget ? liveBudget.spent + liveVarAmt : 0
   const liveLimit = liveBudget?.limit
+  const sharedNow = liveBudget ? sharedBudgetOf(varCatId) : undefined
 
   const typeOptions: { type: ModalType; label: string }[] = [
     { type: 'variable', label: t.fab.expenseLabel },
@@ -337,7 +352,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
             onClick={() => switchType(o.type)}
             style={{
               flex: 1, minWidth: 0, padding: '7px 6px', borderRadius: 9, border: 'none', cursor: 'pointer',
-              fontFamily: "'Manrope', sans-serif", fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+              fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
               background: on ? 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))' : 'transparent',
               color: on ? '#fff' : 'var(--aurora-lo)',
             }}
@@ -373,6 +388,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
             onClick={() => {
               const next = !incRecurring
               setIncRecurring(next)
+              if (next) setIncTransfer(false)
               setIncDate(d => dateForRecurringToggle(d, next, month, year))
             }}
             style={pillChipStyle(incRecurring, '#34D399', '#22D3EE')}
@@ -381,6 +397,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
           </button>
         </div>
         {incRecurring && <ValidFromHint date={incDate} />}
+        {canTransfer && !incRecurring && <TransferToggle value={incTransfer} onChange={setIncTransfer} />}
       </CompactModal>
 
       {/* ── ADD VARIABLE EXPENSE modal ────────────────────────────────────── */}
@@ -390,7 +407,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
         title={t.expenses.variable.addTitle}
         submitLabel={t.fab.saveExpense}
         onSubmit={saveVariable}
-        submitDisabled={varNewCatMode ? !varNewCatName.trim() || !varAmt : !varCatId || !varAmt}
+        submitDisabled={varTransfer ? !varAmt : varNewCatMode ? !varNewCatName.trim() || !varAmt : !varCatId || !varAmt}
         submitHint={!varAmt ? t.common.needAmount : varNewCatMode ? t.common.needName : t.common.needCategory}
         autoFocusAmount
       >
@@ -399,7 +416,9 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
         <NameField label={t.expenses.variable.nameLabel} placeholder={t.expenses.variable.namePlaceholderShort} value={varNote} onChange={setVarNote} />
         <SuggestedCategoryHint name={categoryName(varSuggestion.suggestedId)} />
 
-        {!varNewCatMode ? (
+        {canTransfer && <TransferToggle value={varTransfer} onChange={setVarTransfer} />}
+
+        {varTransfer ? null : !varNewCatMode ? (
           <CategoryPicker
             categories={quickCategories} selectedId={varCatId} gradient
             onPick={id => { varSuggestion.pickedManually(); setVarCatId(id) }}
@@ -424,11 +443,11 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
         )}
 
         {liveLimit != null && liveLimit > 0 && (
-          <BudgetPreview name={liveBudget?.categoryName ?? ''} spent={liveSpent} limit={liveLimit} showAfter={liveVarAmt > 0} />
+          <BudgetPreview name={liveBudget?.categoryName ?? ''} spent={liveSpent} limit={liveLimit} showAfter={liveVarAmt > 0} shared={sharedNow && withTyped(sharedNow, liveVarAmt)} />
         )}
 
         <DateInput compact quick value={varDate} onChange={setVarDate} />
-        <TagPicker tags={tags} value={varTagId} onChange={setVarTagId} />
+        {!varTransfer && <TagPicker tags={tags} value={varTagId} onChange={setVarTagId} />}
       </CompactModal>
 
       {/* ── ADD FIXED EXPENSE modal ───────────────────────────────────────── */}
@@ -466,7 +485,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
               type="button"
               aria-pressed={fixPeriod === value}
               onClick={() => setFixPeriod(value)}
-              style={{ padding: '7px 12px', borderRadius: 99, fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, cursor: 'pointer', ...chipColors(fixPeriod === value) }}
+              style={{ padding: '7px 12px', borderRadius: 99, fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, cursor: 'pointer', ...chipColors(fixPeriod === value) }}
             >{text}</button>
           ))}
           {fixPeriod !== 1 && (
@@ -474,7 +493,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
               aria-label={t.expenses.fixed.anchorLabel}
               value={fixAnchor}
               onChange={e => setFixAnchor(Number(e.target.value))}
-              style={{ padding: '7px 10px', borderRadius: 12, border: '1px solid transparent', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 12, colorScheme: 'var(--aurora-color-scheme)' }}
+              style={{ padding: '7px 10px', borderRadius: 12, border: '1px solid transparent', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 13, colorScheme: 'var(--aurora-color-scheme)' }}
             >
               {t.months.map((name, i) => <option key={name} value={i + 1}>{t.expenses.fixed.anchorLabel}: {name}</option>)}
             </select>
@@ -489,7 +508,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
               onClick={() => setFixDay(d => String(Math.max(1, parseInt(d || '1') - 1)))}
               style={{ width: 22, height: 22, borderRadius: '50%', background: 'var(--aurora-gline)', border: 'none', color: 'var(--aurora-hi)', fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
             >−</button>
-            <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-lo)', fontWeight: 600 }}>{t.expenses.fixed.dayShort}</span>
+            <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', fontWeight: 600 }}>{t.expenses.fixed.dayShort}</span>
             <input
               type="text"
               inputMode="numeric"
@@ -557,7 +576,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 12, color: 'var(--aurora-faint)', fontWeight: 700, fontFamily: "'Manrope', sans-serif", marginRight: 2 }}>{t.expenses.categories.colorLabel}</span>
+          <span style={{ fontSize: 13, color: 'var(--aurora-faint)', fontWeight: 700, fontFamily: "'Manrope', sans-serif", marginRight: 2 }}>{t.expenses.categories.colorLabel}</span>
           {PRESET_COLORS.map(c => (
             <button
               key={c}

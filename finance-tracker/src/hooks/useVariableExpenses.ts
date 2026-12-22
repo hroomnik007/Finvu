@@ -24,6 +24,7 @@ function toVariableExpense(t: ApiTransaction): VariableExpense {
     tagId: t.tagId ?? null,
     tagName: t.tagName ?? null,
     splitGroup: t.splitGroup ?? null,
+    transfer: !!t.isTransfer,
   }
 }
 
@@ -59,11 +60,15 @@ export function useVariableExpenses(month?: number, year?: number, scope: DataSc
   // Offline adds waiting to be sent show up first, marked `pending` (personal view only).
   const queue = useOfflineQueue()
   const monthKey = variableExpenseQueryKey(month, year)[1]
-  const variableExpenses = useMemo(
+  const rows = useMemo(
     () => [...(scope === 'personal' ? queuedVariableRows(queue, monthKey) : []), ...(variableExpensesAll ?? [])]
       .filter(r => !r.id || !hidden.has(r.id)),
     [variableExpensesAll, hidden, queue, monthKey, scope],
   )
+  // Transfers between members are no spending: they come apart, so no total,
+  // budget, chart or forecast built on `variableExpenses` can count them.
+  const variableExpenses = useMemo(() => rows.filter(r => !r.transfer), [rows])
+  const transfers = useMemo(() => rows.filter(r => r.transfer), [rows])
 
 
   const invalidate = useCallback(() => Promise.all([
@@ -82,6 +87,7 @@ export function useVariableExpenses(month?: number, year?: number, scope: DataSc
       date: expense.date,
       isFixed: false,
       ...(expense.tagId ? { tagId: expense.tagId } : {}),
+      ...(expense.transfer ? { isTransfer: true } : {}),
     }, createTransaction)
     if (!queued) await invalidate()
     return id
@@ -90,10 +96,11 @@ export function useVariableExpenses(month?: number, year?: number, scope: DataSc
   const updateVariableExpense = useCallback(async (id: string, changes: Partial<VariableExpense>): Promise<void> => {
     await updateTransaction(id, {
       amount: changes.amount,
-      categoryId: changes.categoryId ?? null,
+      categoryId: changes.categoryId || null,
       description: changes.note,
       date: changes.date,
       ...(changes.tagId !== undefined ? { tagId: changes.tagId } : {}),
+      ...(changes.transfer !== undefined ? { isTransfer: changes.transfer } : {}),
     })
     await invalidate()
   }, [invalidate])
@@ -104,5 +111,5 @@ export function useVariableExpenses(month?: number, year?: number, scope: DataSc
     await invalidate()
   }, [invalidate])
 
-  return { variableExpenses, isLoading, isError, refetch, addVariableExpense, updateVariableExpense, deleteVariableExpense }
+  return { variableExpenses, transfers, isLoading, isError, refetch, addVariableExpense, updateVariableExpense, deleteVariableExpense }
 }

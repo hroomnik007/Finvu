@@ -11,7 +11,7 @@ import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
 import type { Page } from '../App'
 
 const cardTitle: React.CSSProperties = { fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: '0 0 12px' }
-const tileLabel: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 700, color: 'var(--aurora-faint)', marginBottom: 4 }
+const tileLabel: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-faint)', marginBottom: 4 }
 const tileValue: React.CSSProperties = { fontFamily: "'Outfit', sans-serif", fontSize: 'clamp(14px, 4.2vw, 19px)', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }
 
 /**
@@ -49,7 +49,7 @@ export function MonthClosePage({ onNavigate, onMonthChange }: {
             {t.notifications.monthCloseTitle.replace('{month}', monthTitle)}
           </h1>
           <button type="button" onClick={openMonth}
-            style={{ height: 34, padding: '0 14px', borderRadius: 20, border: '1px solid transparent', background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
+            style={{ height: 34, padding: '0 14px', borderRadius: 20, border: '1px solid transparent', background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
             {t.notifications.mcOpenMonth}
           </button>
         </div>
@@ -88,7 +88,7 @@ export function MonthClosePage({ onNavigate, onMonthChange }: {
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.categoryName}</div>
-                      <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)' }}>{formatAmount(s.spent)} / {formatAmount(s.limit)}</div>
+                      <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }}>{formatAmount(s.spent)} / {formatAmount(s.limit)}</div>
                     </div>
                     <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: BUDGET_LEVEL_COLOR.over, whiteSpace: 'nowrap' }}>
                       {t.expenses.categories.overBy.replace('{amount}', formatAmount(s.spent - s.limit))}
@@ -112,13 +112,13 @@ export function MonthClosePage({ onNavigate, onMonthChange }: {
                 <div key={e.id} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                   <div style={{ flex: '1 1 160px', minWidth: 0 }}>
                     <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.note || t.annual.noCategory}</div>
-                    <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)' }}>{formatDate(e.date)} · {formatAmount(e.amount)}</div>
+                    <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }}>{formatDate(e.date)} · {formatAmount(e.amount)}</div>
                   </div>
                   <select
                     defaultValue=""
                     aria-label={`${t.notifications.mcAssign}: ${e.note || formatAmount(e.amount)}`}
                     onChange={ev => void assign(e.id!, ev.target.value)}
-                    style={{ height: 34, padding: '0 10px', borderRadius: 10, border: '1px solid var(--aurora-violet)', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 12.5, fontWeight: 600, cursor: 'pointer', colorScheme: 'var(--aurora-color-scheme)', maxWidth: '100%' }}
+                    style={{ height: 34, padding: '0 10px', borderRadius: 10, border: '1px solid var(--aurora-violet)', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, cursor: 'pointer', colorScheme: 'var(--aurora-color-scheme)', maxWidth: '100%' }}
                   >
                     <option value="" disabled>{t.notifications.mcAssign}</option>
                     {expenseCategories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -135,8 +135,8 @@ export function MonthClosePage({ onNavigate, onMonthChange }: {
             <h2 style={cardTitle}>{t.notifications.mcCompare}</h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto auto', columnGap: 16, rowGap: 8, alignItems: 'baseline', fontFamily: "'Manrope', sans-serif", fontSize: 13 }}>
               <span />
-              <span style={{ fontSize: 11.5, color: 'var(--aurora-faint)', textAlign: 'right' }}>{t.notifications.mcPrevMonth}</span>
-              <span style={{ fontSize: 11.5, color: 'var(--aurora-faint)', textAlign: 'right' }}>{t.months[month - 1]}</span>
+              <span style={{ fontSize: 13, color: 'var(--aurora-faint)', textAlign: 'right' }}>{t.notifications.mcPrevMonth}</span>
+              <span style={{ fontSize: 13, color: 'var(--aurora-faint)', textAlign: 'right' }}>{t.months[month - 1]}</span>
               {([
                 [t.dashboard.income, prev.income, income],
                 [t.dashboard.expenses, prev.expense, expense],

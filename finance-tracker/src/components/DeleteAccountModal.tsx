@@ -10,7 +10,7 @@ import type { DeleteAccountProof } from '../api/auth'
 type Method = 'password' | 'pin' | 'google'
 
 const inputStyle = { height: 44, width: '100%', background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)', borderRadius: 10, color: 'var(--aurora-hi)', fontSize: 14, padding: '0 14px', outline: 'none', fontFamily: "'Manrope', sans-serif", boxSizing: 'border-box' } as const
-const labelStyle = { fontSize: 12, fontWeight: 600, color: 'var(--aurora-rose)' } as const
+const labelStyle = { fontSize: 13, fontWeight: 600, color: 'var(--aurora-rose)' } as const
 
 /**
  * Account deletion (and deactivation, `mode="deactivate"`) needs a fresh proof of identity, not just the session:
@@ -164,7 +164,7 @@ export function DeleteAccountModal({ onClose, mode = 'delete' }: { onClose: () =
             style={inputStyle}
           />
         </div>
-        {error && <p role="alert" style={{ fontSize: 12, color: 'var(--aurora-rose)', marginBottom: 8 }}>{error}</p>}
+        {error && <p role="alert" style={{ fontSize: 13, color: 'var(--aurora-rose)', marginBottom: 8 }}>{error}</p>}
         <div className="flex gap-3">
           <button onClick={onClose} className="flex-1 py-2.5 rounded-xl text-sm font-medium bg-white/5 border border-white/10 text-[color:var(--aurora-faint)] hover:bg-white/10 transition-colors cursor-pointer">
             {t.common.cancel}

@@ -152,7 +152,7 @@ export function LoginPage({ onNavigateRegister, onNavigateForgotPassword }: Logi
     background: 'var(--aurora-glass)', border: '1px solid var(--aurora-gline)',
     borderRadius: 14, padding: '12px 8px',
     color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif",
-    fontWeight: 600, fontSize: 12.5, cursor: 'pointer',
+    fontWeight: 600, fontSize: 13, cursor: 'pointer',
   }
 
   const pinOverlay = (
@@ -172,7 +172,7 @@ export function LoginPage({ onNavigateRegister, onNavigateForgotPassword }: Logi
             <div style={{ display: 'flex', alignItems: 'center', width: '100%', marginBottom: 20 }}>
               <div style={{ flex: 1, textAlign: 'center' }}>
                 <h2 id={pinModalTitleId} tabIndex={-1} style={{ outline: 'none', fontFamily: "'Outfit', sans-serif", fontSize: 16, fontWeight: 700, color: 'var(--aurora-hi)', margin: 0 }}>{t.auth.enterPinTitle}</h2>
-                <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-lo)', margin: '4px 0 0' }}>{t.auth.pin4Digit}</p>
+                <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', margin: '4px 0 0' }}>{t.auth.pin4Digit}</p>
               </div>
               <button
                 type="button"
@@ -206,7 +206,7 @@ export function LoginPage({ onNavigateRegister, onNavigateForgotPassword }: Logi
             ) : (
               <>
                 <PinKeypad length={4} digits={pinValue.length} disabled={pinLoading || pinDeviceRegistered === null} onKey={handlePinKey} />
-                {pinError && <p style={{ textAlign: 'center', fontSize: 12, color: 'var(--aurora-rose)', margin: '16px 0 0', fontFamily: "'Manrope', sans-serif" }}>{pinError}</p>}
+                {pinError && <p style={{ textAlign: 'center', fontSize: 13, color: 'var(--aurora-rose)', margin: '16px 0 0', fontFamily: "'Manrope', sans-serif" }}>{pinError}</p>}
               </>
             )}
           </div>
@@ -266,7 +266,7 @@ export function LoginPage({ onNavigateRegister, onNavigateForgotPassword }: Logi
             <button
               type="button"
               onClick={onNavigateForgotPassword}
-              style={{ fontSize: 12, color: 'var(--aurora-violet-text)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", padding: 0 }}
+              style={{ fontSize: 13, color: 'var(--aurora-violet-text)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", padding: 0 }}
             >
               {t.auth.forgotPasswordLink}
             </button>
@@ -313,7 +313,7 @@ export function LoginPage({ onNavigateRegister, onNavigateForgotPassword }: Logi
         </button>
 
         {/* Alt sign-in methods */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '22px 0', fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '22px 0', fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }}>
           <span style={{ flex: 1, height: 1, background: 'var(--aurora-gline)' }} />{t.auth.orLabel}<span style={{ flex: 1, height: 1, background: 'var(--aurora-gline)' }} />
         </div>
 

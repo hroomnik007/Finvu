@@ -102,7 +102,7 @@ export function PendingBadge({ state }: { state: 'pending' | 'failed' | undefine
   if (!state) return null
   const failed = state === 'failed'
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 3, padding: '1px 7px', borderRadius: 999, fontSize: 11, fontWeight: 600, fontFamily: "'Manrope', sans-serif", background: failed ? 'rgba(244,63,94,0.15)' : 'var(--aurora-glass)', color: failed ? 'var(--aurora-rose)' : 'var(--aurora-lo)', border: '1px solid transparent', whiteSpace: 'nowrap' }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 3, padding: '1px 7px', borderRadius: 999, fontSize: 13, fontWeight: 600, fontFamily: "'Manrope', sans-serif", background: failed ? 'rgba(244,63,94,0.15)' : 'var(--aurora-glass)', color: failed ? 'var(--aurora-rose)' : 'var(--aurora-lo)', border: '1px solid transparent', whiteSpace: 'nowrap' }}>
       <CloudOff size={11} aria-hidden="true" />
       {failed ? t.offline.failedBadge : t.offline.pendingBadge}
     </span>

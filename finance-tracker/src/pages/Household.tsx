@@ -27,6 +27,7 @@ import type { HouseholdData, MonthlyStats, ActivityItem } from '../api/household
 import { parseDescription } from '../hooks/useFixedExpenses'
 import { DenseCard, DenseRow } from '../components/DenseList'
 import { limitIsFixedOnly } from '../utils/budgetLevel'
+import { useTransfers } from '../hooks/useTransfers'
 import { chipColors } from '../utils/chip'
 
 const CAT_COLORS = ['#10B981', '#3B82F6', '#F59E0B', '#EC4899', '#A78BFA', '#F97316']
@@ -45,6 +46,8 @@ function timeAgo(iso: string, ht: { timeJustNow: string; timeMinutes: string; ti
 
 /** Rows per request of the activity feed; the next page loads on scroll. */
 const ACTIVITY_PAGE = 50
+/** Days of the feed a phone shows before "Staršie dni" (the page was 8000 px tall). */
+const PHONE_DAYS = 7
 
 interface HouseholdPageProps {
   month: number
@@ -58,6 +61,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
   const { categories, reload: reloadCategories } = useCategories()
   const { t, locale } = useTranslation()
   const { household: ht } = t
+  const { transferNote } = useTransfers()
 
   const [householdData, setHouseholdData] = useState<HouseholdData | null>(null)
   const [stats, setStats] = useState<MonthlyStats | null>(null)
@@ -70,6 +74,10 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
   const [loading, setLoading] = useState(true)
   const [copied, setCopied] = useState(false)
   const [shareConfirmId, setShareConfirmId] = useState<string | null>(null)
+  const [unshareId, setUnshareId] = useState<string | null>(null)
+  // B10: phones start with the seven latest days, the rest on request (per month)
+  const [olderOpenFor, setOlderOpenFor] = useState<string | null>(null)
+  const [isPhone] = useState(() => typeof window !== 'undefined' && !window.matchMedia?.('(min-width: 1024px)').matches)
   const toggleShare = async (id: string, shared: boolean) => {
     try {
       await shareCategories([id], shared)
@@ -178,6 +186,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
     } catch { setActivityMore(false) }
     setActivityBusy(false)
   }, [householdId, activityBusy, activityMore, month, year, activityFeed.length])
+  const monthKey = `${year}-${month}`
   const activityEnd = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = activityEnd.current
@@ -198,6 +207,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
     }
     return groups
   }, [shownActivity])
+  const foldOlder = isPhone && olderOpenFor !== monthKey && activityGroups.length > PHONE_DAYS
   const dayTitle = (date: string) => {
     const d = formatLongDate(date, { day: 'numeric', month: 'long' })
     return date === todayKey ? `${ht.today} · ${d}` : d
@@ -308,13 +318,13 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
             </div>
           ))}
           {memberCount > 4 && (
-            <div style={{ marginLeft: -10, width: 34, height: 34, borderRadius: '50%', background: 'color-mix(in srgb, var(--aurora-violet) 25%, transparent)', border: '2px solid var(--aurora-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Outfit', sans-serif", fontSize: 12, fontWeight: 700, color: 'white', zIndex: 5 }}>
+            <div style={{ marginLeft: -10, width: 34, height: 34, borderRadius: '50%', background: 'color-mix(in srgb, var(--aurora-violet) 25%, transparent)', border: '2px solid var(--aurora-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'white', zIndex: 5 }}>
               +{memberCount - 4}
             </div>
           )}
         </div>
 
-        <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 8 }}>
+        <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 8 }}>
           Rodina {householdData?.name ?? ''} · {t.dashboard.heroMonthChange.replace('{month}', t.dashboard.monthsIn[month - 1])}
         </div>
         {/* Hero (HM, phone and desktop): the bar is what of the income is left (green) and spent (rose) */}
@@ -339,15 +349,15 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
         {householdData && (
           leavePending ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)' }}>{ht.confirmLeave}</span>
+              <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }}>{ht.confirmLeave}</span>
               <button
                 onClick={() => setLeavePending(false)}
-                style={{ padding: '5px 12px', borderRadius: 10, border: '1px solid var(--aurora-gline)', background: 'transparent', color: 'var(--aurora-lo)', fontSize: 12, cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
+                style={{ padding: '5px 12px', borderRadius: 10, border: '1px solid var(--aurora-gline)', background: 'transparent', color: 'var(--aurora-lo)', fontSize: 13, cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
               >{t.common.cancel}</button>
               <button
                 onClick={handleLeaveHousehold}
                 disabled={leaveLoading}
-                style={{ padding: '5px 12px', borderRadius: 10, border: '1px solid rgba(251,113,133,0.3)', background: 'rgba(251,113,133,0.1)', color: 'var(--aurora-rose)', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: "'Manrope', sans-serif", opacity: leaveLoading ? 0.6 : 1 }}
+                style={{ padding: '5px 12px', borderRadius: 10, border: '1px solid rgba(251,113,133,0.3)', background: 'rgba(251,113,133,0.1)', color: 'var(--aurora-rose)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: "'Manrope', sans-serif", opacity: leaveLoading ? 0.6 : 1 }}
               >{leaveLoading ? '...' : ht.confirmBtn}</button>
             </div>
           ) : (
@@ -365,14 +375,14 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
                 <button
                   type="button"
                   onClick={() => setLeavePending(true)}
-                  style={{ padding: '5px 11px', borderRadius: 10, border: '1px solid var(--aurora-rose)', background: 'transparent', color: 'var(--aurora-rose)', fontSize: 12, fontWeight: 500, whiteSpace: 'nowrap', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
+                  style={{ padding: '5px 11px', borderRadius: 10, border: '1px solid var(--aurora-rose)', background: 'transparent', color: 'var(--aurora-rose)', fontSize: 13, fontWeight: 500, whiteSpace: 'nowrap', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
                 >{ht.leaveHousehold}</button>
               )}
               <button
                 type="button"
                 aria-pressed={manage}
                 onClick={() => setManage(v => !v)}
-                style={{ padding: '5px 11px', borderRadius: 10, border: '1px solid var(--aurora-gline)', background: manage ? 'var(--aurora-hover)' : 'transparent', color: 'var(--aurora-lo)', fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
+                style={{ padding: '5px 11px', borderRadius: 10, border: '1px solid var(--aurora-gline)', background: manage ? 'var(--aurora-hover)' : 'transparent', color: 'var(--aurora-lo)', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
               >{manage ? ht.manageDone : ht.manage}</button>
             </div>
           )
@@ -403,11 +413,11 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
                     <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 15, fontWeight: 600, color: 'var(--aurora-hi)', marginBottom: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</p>
                     <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                       {m.is_owner ? (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 600, padding: '2px 7px', borderRadius: 99, background: 'color-mix(in srgb, var(--aurora-violet) 13%, transparent)', color: 'var(--aurora-violet-text)', border: '1px solid color-mix(in srgb, var(--aurora-violet) 20%, transparent)' }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 13, fontWeight: 600, padding: '2px 7px', borderRadius: 99, background: 'color-mix(in srgb, var(--aurora-violet) 13%, transparent)', color: 'var(--aurora-violet-text)', border: '1px solid color-mix(in srgb, var(--aurora-violet) 20%, transparent)' }}>
                           <Crown size={9} /> {ht.owner}
                         </span>
                       ) : (
-                        <span style={{ fontSize: 12, fontWeight: 500, padding: '2px 7px', borderRadius: 99, background: 'var(--aurora-glass)', color: 'var(--aurora-faint)', border: '1px solid transparent' }}>
+                        <span style={{ fontSize: 13, fontWeight: 500, padding: '2px 7px', borderRadius: 99, background: 'var(--aurora-glass)', color: 'var(--aurora-faint)', border: '1px solid transparent' }}>
                           {ht.member}
                         </span>
                       )}
@@ -417,10 +427,10 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
                   {manage && isOwner && m.id !== user?.id && (
                     removePendingId === m.id ? (
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4, flexShrink: 0 }}>
-                        <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)' }}>{ht.confirmRemoveMember}</span>
+                        <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }}>{ht.confirmRemoveMember}</span>
                         <div style={{ display: 'flex', gap: 6 }}>
-                          <button onClick={() => handleRemoveMember(m.id)} style={{ fontSize: 12, fontWeight: 600, padding: '4px 10px', borderRadius: 8, border: '1px solid rgba(251,113,133,0.4)', background: 'rgba(251,113,133,0.12)', color: 'var(--aurora-rose)', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}>{ht.confirmBtn}</button>
-                          <button type="button" className="hit-44" aria-label={t.common.cancel} title={t.common.cancel} onClick={() => setRemovePendingId(null)} style={{ fontSize: 12, padding: '4px 10px', borderRadius: 8, border: '1px solid var(--aurora-gline)', background: 'transparent', color: 'var(--aurora-lo)', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}>✕</button>
+                          <button onClick={() => handleRemoveMember(m.id)} style={{ fontSize: 13, fontWeight: 600, padding: '4px 10px', borderRadius: 8, border: '1px solid rgba(251,113,133,0.4)', background: 'rgba(251,113,133,0.12)', color: 'var(--aurora-rose)', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}>{ht.confirmBtn}</button>
+                          <button type="button" className="hit-44" aria-label={t.common.cancel} title={t.common.cancel} onClick={() => setRemovePendingId(null)} style={{ fontSize: 13, padding: '4px 10px', borderRadius: 8, border: '1px solid var(--aurora-gline)', background: 'transparent', color: 'var(--aurora-lo)', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}>✕</button>
                         </div>
                       </div>
                     ) : (
@@ -428,7 +438,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
                         onClick={() => setRemovePendingId(m.id)}
                         title={ht.removeMember}
                         aria-label={ht.removeMember}
-                        style={{ flexShrink: 0, fontSize: 12, fontWeight: 600, padding: '4px 10px', borderRadius: 8, border: '1px solid var(--aurora-gline)', background: 'transparent', color: 'var(--aurora-faint)', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
+                        style={{ flexShrink: 0, fontSize: 13, fontWeight: 600, padding: '4px 10px', borderRadius: 8, border: '1px solid var(--aurora-gline)', background: 'transparent', color: 'var(--aurora-faint)', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
                       >{ht.removeMember}</button>
                     )
                   )}
@@ -437,15 +447,15 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
                 {/* 3-col mini stats */}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 14 }}>
                   <div style={{ textAlign: 'center', padding: '8px 6px', background: 'rgba(52,211,153,0.08)', borderRadius: 10 }}>
-                    <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, color: 'var(--aurora-faint)', marginBottom: 2 }}>{ht.incomeStat}</p>
+                    <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-faint)', marginBottom: 2 }}>{ht.incomeStat}</p>
                     <p style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 13, color: 'var(--aurora-emerald)' }}>{signFor(inc, '+')}{formatAmount(inc)}</p>
                   </div>
                   <div style={{ textAlign: 'center', padding: '8px 6px', background: 'rgba(251,113,133,0.08)', borderRadius: 10 }}>
-                    <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, color: 'var(--aurora-faint)', marginBottom: 2 }}>{ht.expensesStat}</p>
+                    <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-faint)', marginBottom: 2 }}>{ht.expensesStat}</p>
                     <p style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 13, color: 'var(--aurora-expense)' }}>{signFor(exp, '−')}{formatAmount(exp)}</p>
                   </div>
                   <div style={{ textAlign: 'center', padding: '8px 6px', background: 'color-mix(in srgb, var(--aurora-violet) 8%, transparent)', borderRadius: 10 }}>
-                    <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, color: 'var(--aurora-faint)', marginBottom: 2 }}>{ht.balanceStat}</p>
+                    <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-faint)', marginBottom: 2 }}>{ht.balanceStat}</p>
                     <p style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 13, color: bal >= 0 ? 'var(--aurora-violet-text)' : 'var(--aurora-rose)' }}>
                       {bal >= 0 ? '+' : '−'}{formatAmount(Math.abs(bal))}
                     </p>
@@ -459,11 +469,11 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
                   const open = breakdownOpen.has(m.id)
                   return (
                     <>
-                      <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, color: 'var(--aurora-faint)', marginBottom: 8 }}>{ht.expenseBreakdown}</p>
+                      <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-faint)', marginBottom: 8 }}>{ht.expenseBreakdown}</p>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
                         {(open ? catBreakdown : catBreakdown.slice(0, 3)).map(c => (
                           <div key={c.name}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-lo)', marginBottom: 3 }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', marginBottom: 3 }}>
                               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name}</span>
                               <span style={{ fontFamily: "'Outfit', sans-serif", color: 'var(--aurora-hi)', whiteSpace: 'nowrap' }}>{formatAmount(c.val)} <span style={{ color: 'var(--aurora-faint)' }}>{formatPercent(catTotal > 0 ? (c.val / catTotal) * 100 : 0)}</span></span>
                             </div>
@@ -478,7 +488,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
                             type="button"
                             onClick={() => toggleBreakdown(m.id)}
                             aria-expanded={open}
-                            style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 5, minHeight: 32, padding: '0 2px', background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, color: 'var(--aurora-violet-text)' }}
+                            style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 5, minHeight: 32, padding: '0 2px', background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-violet-text)' }}
                           >
                             {open
                               ? ht.showLess
@@ -499,13 +509,13 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
               <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: '0 0 12px' }}>{ht.whoPaysTitle}</p>
               {([['shared', ht.sharedSpend, whoPays.sharedTotal], ['income', ht.incomeShare, whoPays.incomeTotal]] as const).map(([kind, label, total]) => (
                 <div key={kind} style={{ marginBottom: kind === 'shared' ? 14 : 0 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', marginBottom: 6 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', marginBottom: 6 }}>
                     <span>{label}</span><span style={{ fontFamily: "'Outfit', sans-serif", color: 'var(--aurora-lo)' }}>{formatAmount(total)}</span>
                   </div>
                   <div style={{ display: 'flex', height: 10, borderRadius: 6, overflow: 'hidden', background: 'var(--aurora-gline)', opacity: kind === 'income' ? 0.75 : 1 }}>
                     {whoPays.rows.map(r => <div key={r.id} style={{ width: `${kind === 'shared' ? r.sharedPct : r.incomePct}%`, background: r.color }} />)}
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', marginTop: 6, fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', marginTop: 6, fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }}>
                     {whoPays.rows.map(r => (
                       <span key={r.id} style={{ whiteSpace: 'nowrap' }}>
                         <b style={{ color: r.color }}>{r.name}</b> {formatAmount(kind === 'shared' ? r.shared : r.income)} · {formatPercent(kind === 'shared' ? r.sharedPct : r.incomePct)}
@@ -524,24 +534,19 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
         <SharedCategoriesCard
           tiles={categoryTiles}
           onShare={id => setShareConfirmId(id)}
-          onUnshare={id => void toggleShare(id, false)}
+          onUnshare={id => setUnshareId(id)}
+          manage={manage}
         />
       )}
 
       {/* ── N5: shared savings goals, only when one exists ── */}
       <SharedGoalsCard goals={savingsGoals} colorOf={memberColorOf} />
 
-      {/* ── Activity: one timeline by payment date (U9) + member filter (V4);
-          desktop keeps the month's totals per member beside it ── */}
+      {/* ── Activity: one timeline by payment date (U9) + member filter (V4) ── */}
       {activityFeed.length > 0 && (
-        <div className="household-activity">
-          <div style={{ minWidth: 0 }}>
+        <div style={{ minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
               <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }}>{ht.activityLabel}</p>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 700, padding: '3px 9px', borderRadius: 99, background: 'rgba(52,211,153,0.13)', color: 'var(--aurora-emerald)' }}>
-                <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--aurora-emerald)', animation: 'pulse-glow 1.5s ease-in-out infinite', display: 'inline-block' }} />
-                Live
-              </span>
             </div>
             {householdData && householdData.members.length > 1 && (
               <div role="group" aria-label={ht.activityFilter} style={{ display: 'flex', gap: 8, overflowX: 'auto', marginBottom: 12 }}>
@@ -549,7 +554,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
                   const on = activityMember === m.id
                   return (
                     <button key={m.id} type="button" aria-pressed={on} onClick={() => setActivityMember(m.id)}
-                      style={{ flexShrink: 0, padding: '7px 14px', borderRadius: 99, cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap',
+                      style={{ flexShrink: 0, padding: '7px 14px', borderRadius: 99, cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap',
                         ...chipColors(on) }}>
                       {m.name}
                     </button>
@@ -557,32 +562,33 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
                 })}
               </div>
             )}
-            {activityGroups.map(group => {
-              const net = group.items.reduce((n, x) => n + (x.type === 'income' ? x.amount : -x.amount), 0)
+            {(foldOlder ? activityGroups.slice(0, PHONE_DAYS) : activityGroups).map(group => {
+              const counted = group.items.filter(x => !x.is_transfer)
+              const net = counted.reduce((n, x) => n + (x.type === 'income' ? x.amount : -x.amount), 0)
               return (
                 <div key={group.date} style={{ marginBottom: 14 }}>
                   <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, padding: '6px 14px 8px' }}>
                     <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, color: 'var(--aurora-hi)' }}>{dayTitle(group.date)}</span>
-                    <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', whiteSpace: 'nowrap' }}>{net >= 0 ? '+' : '−'}{formatAmount(Math.abs(net))}</span>
+                    <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', whiteSpace: 'nowrap' }}>{counted.length > 1 ? `${net >= 0 ? '+' : '−'}${formatAmount(Math.abs(net))}` : ''}</span>
                   </div>
                   <DenseCard>
                     {group.items.map(a => {
                       const member = householdData?.members.find(m => m.id === a.created_by)
                       const name = a.created_by_name ?? member?.name ?? '?'
                       const isIncome = a.type === 'income'
-                      const description = parseDescription(a.description, 1).label || '—'
+                      const description = parseDescription(a.description, 1).label || (a.is_transfer ? ht.transfer : '—')
                       // The time it was entered only for rows entered today
                       const enteredToday = new Date(a.created_at).toDateString() === new Date().toDateString()
-                      const meta = [name, a.category_name?.trim() || (isIncome ? ht.income : t.annual.noCategory), enteredToday ? timeAgo(a.created_at, ht, locale) : ''].filter(Boolean).join(' · ')
+                      const meta = [name, a.is_transfer ? transferNote(a.type, a.created_by) : a.category_name?.trim() || (isIncome ? ht.income : t.annual.noCategory), enteredToday ? timeAgo(a.created_at, ht, locale) : ''].filter(Boolean).join(' · ')
                       return (
                         <DenseRow key={a.id}>
                           <MemberAvatar userId={a.created_by ?? 'unknown'} userName={name} size={34} avatarUrl={member?.avatar_url ?? null} />
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{description}</div>
-                            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{meta}</div>
+                            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{meta}</div>
                           </div>
-                          <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 15, fontWeight: 700, color: isIncome ? 'var(--aurora-emerald)' : 'var(--aurora-expense)', flexShrink: 0 }}>
-                            {isIncome ? '+' : '−'}{formatAmount(a.amount)}
+                          <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 15, fontWeight: 700, color: a.is_transfer ? 'var(--aurora-lo)' : isIncome ? 'var(--aurora-emerald)' : 'var(--aurora-expense)', flexShrink: 0 }}>
+                            {a.is_transfer ? '' : isIncome ? '+' : '−'}{formatAmount(a.amount)}
                           </span>
                         </DenseRow>
                       )
@@ -591,30 +597,32 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
                 </div>
               )
             })}
-            <div ref={activityEnd} aria-hidden style={{ height: 1 }} />
-            {activityBusy && <ListSkeleton />}
-          </div>
-
-          {/* Desktop: the month per member, stays in view while the feed scrolls */}
-          {stats && stats.per_member.length > 0 && (
-            <div className="hidden lg:block" style={{ position: 'sticky', top: 16, alignSelf: 'start' }}>
-              <GlassCard radius={16}>
-                <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: '0 0 6px' }}>{t.months[month - 1]}</p>
-                {stats.per_member.map(m => (
-                  <div key={m.user_id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderTop: '1px solid var(--aurora-gline)' }}>
-                    <MemberAvatar userId={m.user_id} userName={m.name} size={26} avatarUrl={householdData?.members.find(x => x.id === m.user_id)?.avatar_url ?? null} />
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</div>
-                      <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 11.5, color: 'var(--aurora-faint)' }}>{ht.memberExpenses}</div>
-                    </div>
-                    <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, color: 'var(--aurora-hi)', whiteSpace: 'nowrap' }}>{formatAmount(m.expenses)}</span>
-                  </div>
-                ))}
-              </GlassCard>
-            </div>
-          )}
+            {foldOlder ? (
+              <button
+                type="button"
+                onClick={() => setOlderOpenFor(monthKey)}
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, width: '100%', minHeight: 44, borderRadius: 14, border: '1px solid transparent', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600 }}
+              >
+                {ht.olderDays.replace('{month}', t.dashboard.monthsLower[month - 1])} <ChevronDown size={15} aria-hidden />
+              </button>
+            ) : (
+              <>
+                <div ref={activityEnd} aria-hidden style={{ height: 1 }} />
+                {activityBusy && <ListSkeleton />}
+              </>
+            )}
         </div>
       )}
+
+      <ConfirmDialog
+        open={unshareId !== null}
+        message={ht.sharedStopTitle.replace('{name}', categories.find(c => c.id === unshareId)?.name ?? '')}
+        detail={ht.sharedStopDetail}
+        confirmLabel={ht.sharedStop}
+        cancelLabel={ht.keep}
+        onConfirm={() => { const id = unshareId; setUnshareId(null); if (id) void toggleShare(id, false) }}
+        onCancel={() => setUnshareId(null)}
+      />
 
       <ConfirmDialog
         open={shareConfirmId !== null}
@@ -636,7 +644,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
             </div>
           )}
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 700, color: 'var(--aurora-faint)', marginBottom: 6 }}>
+            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-faint)', marginBottom: 6 }}>
               {ht.inviteCode}
             </div>
             <code style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, color: 'var(--aurora-violet-text)', letterSpacing: '3px', fontSize: 18 }}>
@@ -652,7 +660,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
           {isOwner && (
             regeneratePending ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%', alignItems: 'center' }}>
-                <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', textAlign: 'center' }}>{ht.confirmRegenerateCode}</span>
+                <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', textAlign: 'center' }}>{ht.confirmRegenerateCode}</span>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button onClick={handleRegenerateCode} style={{ fontSize: 13, fontWeight: 600, padding: '8px 18px', borderRadius: 10, border: '1px solid rgba(251,113,133,0.4)', background: 'rgba(251,113,133,0.12)', color: 'var(--aurora-rose)', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}>{ht.confirmBtn}</button>
                   <button type="button" aria-label={t.common.cancel} title={t.common.cancel} onClick={() => setRegeneratePending(false)} style={{ fontSize: 13, padding: '8px 18px', borderRadius: 10, border: '1px solid var(--aurora-gline)', background: 'transparent', color: 'var(--aurora-lo)', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}>✕</button>

@@ -54,15 +54,15 @@ export function DevicesModal({ open, onClose, hasPin, devices }: {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                       <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 500, color: 'var(--aurora-hi)', margin: 0 }}>{session.deviceName ?? t.common.unknownDevice}</p>
                       {isCurrent && (
-                        <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 12, fontWeight: 700, padding: '2px 6px', borderRadius: 99, background: 'rgba(52,211,153,0.15)', color: 'var(--aurora-emerald)', letterSpacing: '0.05em' }}>
+                        <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, padding: '2px 6px', borderRadius: 99, background: 'rgba(52,211,153,0.15)', color: 'var(--aurora-emerald)', letterSpacing: '0.05em' }}>
                           {t.settings.currentSessionBadge}
                         </span>
                       )}
                     </div>
-                    <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', margin: 0 }}>
+                    <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0 }}>
                       {session.browser ?? ''}{session.location ? ` · ${session.location}` : ''}{session.ip ? ` · ${session.ip}` : ''}
                     </p>
-                    <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', margin: 0 }}>
+                    <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0 }}>
                       {formatDateLocale(session.createdAt, locale, { day: 'numeric', month: 'short', year: 'numeric' })}
                     </p>
                   </div>
@@ -70,7 +70,7 @@ export function DevicesModal({ open, onClose, hasPin, devices }: {
                     <button
                       onClick={() => handleDeleteSession(session.id)}
                       disabled={sessionDeletingId === session.id}
-                      style={{ flexShrink: 0, background: 'rgba(251,113,133,0.1)', border: '1px solid rgba(251,113,133,0.25)', color: 'var(--aurora-rose)', borderRadius: 8, padding: '6px 12px', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
+                      style={{ flexShrink: 0, background: 'rgba(251,113,133,0.1)', border: '1px solid rgba(251,113,133,0.25)', color: 'var(--aurora-rose)', borderRadius: 8, padding: '6px 12px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
                     >
                       {t.settings.logoutSession}
                     </button>
@@ -108,25 +108,25 @@ export function DevicesModal({ open, onClose, hasPin, devices }: {
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                           <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 500, color: 'var(--aurora-hi)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{device.label ? deviceName : t.common.unknownDevice}</p>
                           {device.isCurrentDevice && (
-                            <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 12, fontWeight: 700, padding: '2px 6px', borderRadius: 99, background: 'rgba(52,211,153,0.15)', color: 'var(--aurora-emerald)', letterSpacing: '0.05em', flexShrink: 0 }}>
+                            <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, padding: '2px 6px', borderRadius: 99, background: 'rgba(52,211,153,0.15)', color: 'var(--aurora-emerald)', letterSpacing: '0.05em', flexShrink: 0 }}>
                               {t.settings.pinDeviceCurrentBadge}
                             </span>
                           )}
                         </div>
-                        <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', margin: 0 }}>
+                        <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0 }}>
                           {device.label ? browser : ''}
                         </p>
-                        <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', margin: 0 }}>
+                        <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0 }}>
                           {t.settings.pinDeviceLastUsed}: {formatDateLocale(device.lastUsedAt, locale, { day: 'numeric', month: 'short', year: 'numeric' })}
                         </p>
-                        <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', margin: 0 }}>
+                        <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0 }}>
                           {t.settings.pinDeviceExpires}: {formatDateLocale(device.expiresAt, locale, { day: 'numeric', month: 'short', year: 'numeric' })}
                         </p>
                       </div>
                       <button
                         onClick={() => requestRevokePinDevice(device)}
                         disabled={pinDeviceDeletingId === device.id}
-                        style={{ flexShrink: 0, background: 'rgba(251,113,133,0.1)', border: '1px solid rgba(251,113,133,0.25)', color: 'var(--aurora-rose)', borderRadius: 8, padding: '6px 12px', fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
+                        style={{ flexShrink: 0, background: 'rgba(251,113,133,0.1)', border: '1px solid rgba(251,113,133,0.25)', color: 'var(--aurora-rose)', borderRadius: 8, padding: '6px 12px', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
                       >
                         {t.settings.pinDeviceRevoke}
                       </button>

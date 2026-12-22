@@ -15,6 +15,11 @@ const queue: QueuedCreate[] = [
 ]
 
 describe('queued rows', () => {
+  it('a queued transfer between members stays one', () => {
+    const queue = [q('t', { type: 'expense', amount: 200, date: '2026-09-02', isTransfer: true })]
+    expect(queuedVariableRows(queue, '2026-09')[0].transfer).toBe(true)
+  })
+
   it('variable expenses of the viewed month, with queued ids and state', () => {
     expect(queuedVariableRows(queue, '2026-11')).toEqual([
       { id: 'queued:k1', amount: 5, categoryId: 'c1', note: 'Káva', date: '2026-11-02', pending: 'pending' },

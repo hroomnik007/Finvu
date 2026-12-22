@@ -227,7 +227,7 @@ export function NotificationCenter({ onNavigate }: NotificationCenterProps) {
             minWidth: 16, height: 16, borderRadius: 99,
             background: '#DC2626', border: '2px solid var(--bg)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 12, fontWeight: 700, color: 'white',
+            fontSize: 13, fontWeight: 700, color: 'white',
             fontFamily: "'DM Mono', monospace",
             animation: 'pulseRing 2s ease-in-out infinite',
           }}>
@@ -257,15 +257,15 @@ export function NotificationCenter({ onNavigate }: NotificationCenterProps) {
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-hi)' }}>{t.notifications.title}</span>
               {unreadCount > 0 && (
-                <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 700, padding: '2px 7px', borderRadius: 99, background: 'color-mix(in srgb, var(--aurora-violet) 16%, transparent)', color: 'var(--aurora-violet-text)' }}>
+                <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, padding: '2px 7px', borderRadius: 99, background: 'color-mix(in srgb, var(--aurora-violet) 16%, transparent)', color: 'var(--aurora-violet-text)' }}>
                   {pluralText(unreadCount, t.notifications.newBadge, locale)}
                 </span>
               )}
             </div>
             {notifications.length > 0 && (
               unreadCount > 0
-                ? <button onClick={markAllRead} style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-violet-text)', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600 }}>{t.notifications.markAll}</button>
-                : <button onClick={clearAll} style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 500 }}>{t.notifications.clear}</button>
+                ? <button onClick={markAllRead} style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-violet-text)', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600 }}>{t.notifications.markAll}</button>
+                : <button onClick={clearAll} style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 500 }}>{t.notifications.clear}</button>
             )}
           </div>
 
@@ -273,7 +273,7 @@ export function NotificationCenter({ onNavigate }: NotificationCenterProps) {
           {loading ? (
             <div style={{ padding: '32px 16px', textAlign: 'center' }}>
               <div style={{ width: 24, height: 24, borderRadius: '50%', border: '2px solid var(--aurora-gline)', borderTopColor: 'var(--aurora-violet)', animation: 'spin 0.8s linear infinite', margin: '0 auto 8px' }} />
-              <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)' }}>{t.notifications.loading}</div>
+              <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }}>{t.notifications.loading}</div>
             </div>
           ) : notifications.length === 0 ? (
             <div style={{ padding: '28px 16px', textAlign: 'center' }}>
@@ -324,10 +324,10 @@ export function NotificationCenter({ onNavigate }: NotificationCenterProps) {
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginBottom: 2 }}>
                       <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: n.read ? 500 : 700, color: 'var(--aurora-hi)', letterSpacing: '-0.1px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{n.title}</p>
-                      <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', flexShrink: 0, whiteSpace: 'nowrap' }}>{n.time}</p>
+                      <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', flexShrink: 0, whiteSpace: 'nowrap' }}>{n.time}</p>
                     </div>
                     {(n.amount || n.desc) && (
-                      <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-lo)', lineHeight: 1.45, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', lineHeight: 1.45, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {n.amount && <span style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, color: n.color }}>{n.amount}</span>}
                         {n.amount && n.desc && ' · '}
                         {n.desc}

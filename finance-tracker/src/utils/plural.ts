@@ -25,3 +25,10 @@ export function pluralCount(n: number, forms: PluralForms, locale: string): stri
 export function pluralText(n: number, forms: PluralForms, locale: string): string {
   return pluralForm(n, forms, locale).replace('{n}', new Intl.NumberFormat(locale).format(n))
 }
+
+/** "5 zo 14" / "5 z 20": Slovak and Czech vocalize the preposition by how the number is read. */
+export function ofPreposition(total: number, locale: string): string {
+  const vocal = /^(4|6|7|1[467]|[467]\d|1\d\d)$/.test(String(total))
+  const lang = locale.slice(0, 2)
+  return !vocal ? 'z' : lang === 'sk' ? 'zo' : lang === 'cs' ? 'ze' : 'z'
+}

@@ -136,7 +136,7 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
         <X size={16} />
       </button>
     </div>
-    <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', margin: 0 }}>{t.savings.depositHint}</p>
+    <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0 }}>{t.savings.depositHint}</p>
     </div>
   )
 
@@ -158,26 +158,26 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
   const personName = (userId: string) => people.find(p => p!.userId === userId)?.name ?? ''
 
   const depositsEl = deposits.length === 0 ? (
-    <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12.5, color: 'var(--aurora-lo)', margin: '4px 0', textAlign: 'center' }}>{t.savings.noDeposits}</p>
+    <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', margin: '4px 0', textAlign: 'center' }}>{t.savings.noDeposits}</p>
   ) : (
     <div>
       {deposits.slice(0, 10).map((d, i) => (
         <div key={d.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '11px 0', borderTop: i > 0 ? '1px solid var(--aurora-gline)' : 'none' }}>
-          <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', flex: 1 }}>
+          <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', flex: 1 }}>
             {formatDateLocale(d.date, locale, { day: 'numeric', month: 'short', year: 'numeric' })}
           </span>
           {isShared && d.userId && (
-            <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-lo)', whiteSpace: 'nowrap' }}>{personName(d.userId)}</span>
+            <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', whiteSpace: 'nowrap' }}>{personName(d.userId)}</span>
           )}
           {confirmDeleteId === d.id ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)' }}>{t.savings.deleteDepositConfirm.replace('{amount}', formatAmount(d.amount))}</span>
+              <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }}>{t.savings.deleteDepositConfirm.replace('{amount}', formatAmount(d.amount))}</span>
               <button onClick={async () => { if (!onDeleteDeposit) return; setDeleting(true); try { await onDeleteDeposit(d.id) } finally { setDeleting(false); setConfirmDeleteId(null) } }} disabled={deleting}
-                style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 700, color: 'var(--aurora-rose)', background: 'rgba(251,113,133,0.12)', border: '1px solid rgba(251,113,133,0.3)', borderRadius: 8, padding: '3px 8px', cursor: 'pointer', opacity: deleting ? 0.6 : 1 }}>
+                style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-rose)', background: 'rgba(251,113,133,0.12)', border: '1px solid rgba(251,113,133,0.3)', borderRadius: 8, padding: '3px 8px', cursor: 'pointer', opacity: deleting ? 0.6 : 1 }}>
                 {t.common.yes}
               </button>
               <button onClick={() => setConfirmDeleteId(null)}
-                style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-lo)', background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 8, padding: '3px 8px', cursor: 'pointer' }}>
+                style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 8, padding: '3px 8px', cursor: 'pointer' }}>
                 {t.common.no}
               </button>
             </div>
@@ -226,9 +226,9 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
               <h2 id={titleId} tabIndex={-1} style={{ margin: 0, outline: 'none', fontFamily: "'Outfit', sans-serif", fontSize: 16, fontWeight: 700, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{goal.name}</h2>
-              {goal.paused && <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 11.5, fontWeight: 700, padding: '2px 8px', borderRadius: 99, background: 'color-mix(in srgb, var(--aurora-amber) 15%, transparent)', color: 'var(--aurora-amber)', flexShrink: 0 }}>{t.savings.pausedChip}</span>}
+              {goal.paused && <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, padding: '2px 8px', borderRadius: 99, background: 'color-mix(in srgb, var(--aurora-amber) 15%, transparent)', color: 'var(--aurora-amber)', flexShrink: 0 }}>{t.savings.pausedChip}</span>}
             </div>
-            <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: passed ? 'var(--aurora-amber)' : 'var(--aurora-lo)', margin: '2px 0 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: passed ? 'var(--aurora-amber)' : 'var(--aurora-lo)', margin: '2px 0 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {goal.deadline
                 ? passed ? t.savings.deadlinePassedLong.replace('{date}', longDate(goal.deadline)) : `${t.savings.goalUntil} ${longDate(goal.deadline)}`
                 : goal.note ?? ''}
@@ -239,7 +239,7 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
             <X size={16} />
           </button>
         </div>
-        {goal.note && goal.deadline && <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12.5, color: 'var(--aurora-lo)', margin: '-6px 0 14px' }}>{goal.note}</p>}
+        {goal.note && goal.deadline && <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', margin: '-6px 0 14px' }}>{goal.note}</p>}
 
         {/* Saved of the target, bar, percent and what is left */}
         <div style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 26, color: 'var(--aurora-hi)', letterSpacing: '-0.5px' }}>
@@ -248,7 +248,7 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
         <div role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} style={{ height: 8, borderRadius: 99, background: 'var(--aurora-gline)', overflow: 'hidden', margin: '8px 0 6px' }}>
           <div style={{ height: '100%', width: `${displayPct}%`, background: isCompleted ? 'var(--aurora-emerald)' : accent, borderRadius: 99, transition: 'width 1s cubic-bezier(0.4,0,0.2,1)' }} />
         </div>
-        <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-lo)', marginBottom: 16 }}>
+        <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', marginBottom: 16 }}>
           {isCompleted ? `🎉 ${t.savings.completed}` : t.savings.pctRemaining.replace('{pct}', formatPercent(Math.floor(pct))).replace('{amount}', formatAmount(remaining))}
         </div>
 
@@ -287,7 +287,7 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-hi)' }}>{r.label}</div>
-                  {r.sub && <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: r.subColor || 'var(--aurora-lo)', marginTop: 1 }}>{r.sub}</div>}
+                  {r.sub && <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: r.subColor || 'var(--aurora-lo)', marginTop: 1 }}>{r.sub}</div>}
                 </div>
                 <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13.5, fontWeight: 700, color: r.val === '—' ? 'var(--aurora-faint)' : 'var(--aurora-hi)', flexShrink: 0, whiteSpace: 'nowrap' }}>{r.val}</div>
               </div>

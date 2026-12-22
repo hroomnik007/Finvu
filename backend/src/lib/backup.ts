@@ -54,6 +54,7 @@ const transactionSchema = z.object({
   // Absent in backups made before tags and split payments existed
   tagId: ref.nullable().optional(),
   splitGroup: ref.nullable().optional(),
+  isTransfer: z.boolean().optional(),
   type: z.enum(["income", "expense"]),
   amount: money,
   description: z.string().max(500).nullable(),
@@ -161,6 +162,7 @@ export async function buildBackup(userId: string, now = new Date()): Promise<Bac
         isFixed: t.isFixed, endedOn: t.endedOn,
         tagId: t.tagId && ownTags.has(t.tagId) ? t.tagId : null,
         splitGroup: t.splitGroup,
+        isTransfer: t.isTransfer,
       })),
       savingsGoals: goals.map(g => ({
         id: g.id, name: g.name, targetAmount: g.targetAmount, savedAmount: g.savedAmount, deadline: g.deadline,
@@ -304,6 +306,7 @@ export async function restoreBackup(userId: string, backup: Backup, mode: "repla
         type: t.type, amount: t.amount, description: t.description, date: t.date, isFixed: t.isFixed, endedOn: t.endedOn,
         tagId: t.tagId ? tagMap.get(t.tagId) ?? null : null,
         splitGroup: splitGroupOf(t.splitGroup),
+        isTransfer: t.isTransfer ?? false,
       });
     }
     for (const part of chunks(txRows)) {

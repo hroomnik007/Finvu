@@ -53,6 +53,16 @@ Detail k `finance-tracker/CLAUDE.md`. Čítaj pri práci na danom module.
 - Ak používateľ nastaví manuálny limit na kategórii s `auto_limit = true`, dostane varovanie
 - **Spoločná kategória (`shared`)** s fixnými výdavkami ktoréhokoľvek člena: limit = súčet aktívnych fixných výdavkov domácnosti + spoločná rezerva (`limit_reserve`, pri úprave sa prepíše na všetkých zdieľaných kópiách). API vracia pri zdieľaných kategóriách `sharedFixedTotal` (len súčet) a `sharedReserve`; UI vtedy namiesto limitu upravuje rezervu. Bez fixných výdavkov platí ručný limit (najvyšší z limitov členov)
 
+- **Limit spoločnej kategórie je rodinný všade** (2026-12-22): Prehľad, Variabilné, Fixné, Kategórie, Domácnosť aj formulár výdavku rátajú výdavky všetkých členov (`hooks/useSharedBudgets.ts`), pod pásom je podiel členov (`SplitBar`, `MemberSplit`). Vlastné kategórie ostávajú len tvoje
+- Kategória partnera sa zobrazuje tvojou ikonou a farbou, ak máš rovnomennú (`utils/ownCategory.ts`)
+
+## Prevod v domácnosti (migrácia 044)
+
+- `transactions.is_transfer`: peniaze medzi členmi domácnosti. Každý si svoju stranu zapíše (alebo označí) sám. **Mení len zostatok** toho, kto ju má; neráta sa do príjmov, výdavkov, rozpočtov, grafov, mesačných e-mailov, úspechov ani návrhov predplatného
+- Prevod nemá kategóriu ani štítok (server ich vynuluje), nemôže byť opakovaný (`400`), hromadná zmena kategórie ho preskočí. Záloha ho prenáša (`isTransfer`)
+- Nový súčet nad `transactions` musí mať `is_transfer = false`, okrem zostatku. Kontroluje `backend/src/test/transfer.int.test.ts`
+- UI: `components/Transfer.tsx`, `hooks/useTransfers.ts`; prepínač vo formulári vidí len ten, kto má v domácnosti ďalšieho člena
+
 ## Opakované položky a zostatok (pravidlá výpočtu)
 
 - **Séria** = používateľ + typ + `description` (fixný výdavok má v popise JSON `{l,n,d}`, opakovaný príjem čistý názov). Druhú bežiacu položku s rovnakým popisom server odmietne (`409 RECURRING_NAME_EXISTS`); po ukončení série sa dá založiť znova až od mesiaca, v ktorom už neplatí
@@ -86,7 +96,7 @@ Detail k `finance-tracker/CLAUDE.md`. Čítaj pri práci na danom module.
 - Hlavička: avatar, meno, e-mail, „sleduješ od …“ (+ „Rodina …“ s domácnosťou). Ceruzka pri avatare ukáže „Nahrať fotku“ a farby monogramu, inak sú skryté
 - Štatistiky: transakcie, dni sledovania, úspechy X z Y (žiadne Úspory ani Séria)
 - Meno sa upravuje priamo v riadku a ukladá hneď cez `PATCH /api/auth/settings` `{ name }` (2–100 znakov, inak `400 INVALID_NAME`)
-- Bezpečnosť a Dáta sú len odkazy do Nastavení (`settings_open_section`), nie kópie. Predvolená stránka je v Nastavenia → Vzhľad (ukladá sa hneď; server prijíma aj `savings`)
+- Bezpečnosť a Dáta sú len odkazy do Nastavení (`settings_open_section`), nie kópie. Jazyk, formát dátumu a predvolená stránka sú v Nastavenia → Všeobecné (ukladá sa hneď; server prijíma aj `savings`)
 - **Krajina**: SK, CZ, HU, PL, GB; stĺpec `users.country` (migrácia 041, null = ešte nevybraná, appka ukáže SK), ukladá sa hneď cez `PATCH /api/auth/settings` `{ country }` (iná hodnota sa ignoruje). Predtým sa neukladala vôbec
 - **Telefón**: pole bolo odstránené z UI aj save logiky
 - **Jazyk**: zmena jazyka v Settings ukladá preferenciu do DB (`users.language`)

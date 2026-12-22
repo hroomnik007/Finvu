@@ -265,6 +265,7 @@ describe("backup round trip", () => {
     await db.insert(transactions).values([
       { userId: ivan.id, createdBy: ivan.id, categoryId: cat.id, type: "expense", amount: "12.00", description: "Shell", date: "2026-07-03", tagId: trip.id, splitGroup: orig.id },
       { userId: ivan.id, createdBy: ivan.id, categoryId: cat.id, type: "expense", amount: "5.00", description: "Káva", date: "2026-07-04" },
+      { userId: ivan.id, createdBy: ivan.id, type: "expense", amount: "200.00", description: "Prevod", date: "2026-07-05", isTransfer: true },
     ]);
 
     const backup = await (await get(ivan.token)).json();
@@ -280,11 +281,13 @@ describe("backup round trip", () => {
     expect(shell[0].splitGroup).toBeTruthy();
     expect(shell[0].splitGroup).toBe(shell[1].splitGroup);
     expect(shell[0].splitGroup).not.toBe(orig.id);
-    expect(rows.find(r => r.description === "Káva")).toMatchObject({ tagId: null, splitGroup: null });
+    expect(rows.find(r => r.description === "Káva")).toMatchObject({ tagId: null, splitGroup: null, isTransfer: false });
+    // a transfer between members stays one (else it would count as spending)
+    expect(rows.find(r => r.description === "Prevod")).toMatchObject({ isTransfer: true, categoryId: null });
 
     // merge into an account that has a tag with the same name reuses it
     const res = await restore(jana.token, { mode: "merge", backup });
-    expect((await res.json()).data).toMatchObject({ transactions: 0, skippedTransactions: 3 });
+    expect((await res.json()).data).toMatchObject({ transactions: 0, skippedTransactions: 4 });
     expect(await db.select().from(tags).where(eq(tags.userId, jana.id))).toHaveLength(1);
 
     // a file made before tags existed still restores

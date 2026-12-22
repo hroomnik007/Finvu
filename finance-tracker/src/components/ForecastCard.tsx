@@ -32,7 +32,7 @@ export function ForecastCard({ title, note, rows, resultLabel, resultText, resul
     <GlassCard radius={16}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
         <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }}>{title}</p>
-        {note && <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', whiteSpace: 'nowrap' }}>{note}</span>}
+        {note && <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', whiteSpace: 'nowrap' }}>{note}</span>}
       </div>
       {rows.map(r => (
         <div
@@ -47,7 +47,7 @@ export function ForecastCard({ title, note, rows, resultLabel, resultText, resul
         >
           <div style={{ minWidth: 0 }}>
             <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }}>{r.label}</p>
-            {r.sub && <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 11.5, color: 'var(--aurora-faint)', margin: '2px 0 0' }}>{r.sub}</p>}
+            {r.sub && <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: '2px 0 0' }}>{r.sub}</p>}
           </div>
           <span style={{
             fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0, fontVariantNumeric: 'tabular-nums',
@@ -60,7 +60,7 @@ export function ForecastCard({ title, note, rows, resultLabel, resultText, resul
         <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 24, fontWeight: 700, color: resultColor, letterSpacing: '-0.3px', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{resultText}</span>
       </div>
       {end && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 6, fontFamily: "'Manrope', sans-serif", fontSize: 12 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 6, fontFamily: "'Manrope', sans-serif", fontSize: 13 }}>
           <span style={{ color: 'var(--aurora-faint)' }}>{end.label}</span>
           <span style={{ color: 'var(--aurora-hi)', fontWeight: 700, whiteSpace: 'nowrap' }}>{end.text}</span>
         </div>

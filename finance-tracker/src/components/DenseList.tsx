@@ -1,17 +1,17 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { useLongPress } from '../hooks/useLongPress'
 
-/** Day header for grouped lists: "18 Nedeľa" left, "2 transakcie · −35,60 €" right; the same side padding as the rows, so the day total lines up with the amounts. */
-export function DayHeader({ dayNum, weekday, full, summary, action }: { dayNum: number; weekday: string; full: string; summary: string; action?: ReactNode }) {
+/** Day header for grouped lists: "18 Nedeľa" left, "2 transakcie · −35,60 €" right (from two transactions on: with one it would repeat the row under it); the same side padding as the rows, so the day total lines up with the amounts. */
+export function DayHeader({ dayNum, weekday, full, summary, action }: { dayNum: number; weekday: string; full: string; summary?: string; action?: ReactNode }) {
   return (
     <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, padding: '10px 14px 8px' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, position: 'relative' }} title={full}>
         <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 17, fontWeight: 700, color: 'var(--aurora-hi)' }}>{dayNum}</span>
-        <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)' }}>{weekday}</span>
+        <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }}>{weekday}</span>
         <span className="sr-only">{full}</span>
       </div>
       <span style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
-        <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', whiteSpace: 'nowrap' }}>{summary}</span>
+        {summary && <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', whiteSpace: 'nowrap' }}>{summary}</span>}
         {action}
       </span>
     </div>

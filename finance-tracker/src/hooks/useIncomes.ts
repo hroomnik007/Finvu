@@ -25,6 +25,7 @@ function toIncome(t: ApiTransaction): Income {
     label: t.description ?? '',
     date: t.date,
     recurring: t.isFixed,
+    transfer: !!t.isTransfer,
     endedOn: t.endedOn ?? null,
     created_by: t.created_by ?? null,
   }
@@ -104,11 +105,14 @@ export function useIncomes(month?: number, year?: number, scope: DataScope = 'pe
   // Offline adds waiting to be sent show up first, marked `pending` (personal view only).
   const queue = useOfflineQueue()
   const monthKey = month !== undefined && year !== undefined ? `${year}-${String(month).padStart(2, '0')}` : null
-  const incomes = useMemo(
+  const rows = useMemo(
     () => [...(scope === 'personal' ? queuedIncomeRows(queue, monthKey) : []), ...(incomesAll ?? [])]
       .filter(r => !r.id || !hidden.has(r.id)),
     [incomesAll, hidden, queue, monthKey, scope],
   )
+  // Transfers between members are no income (see useVariableExpenses)
+  const incomes = useMemo(() => rows.filter(r => !r.transfer), [rows])
+  const transfers = useMemo(() => rows.filter(r => r.transfer), [rows])
 
 
   const invalidate = useCallback(() => Promise.all([
@@ -125,6 +129,7 @@ export function useIncomes(month?: number, year?: number, scope: DataScope = 'pe
       description: income.label,
       date: income.date,
       isFixed: income.recurring,
+      ...(income.transfer ? { isTransfer: true } : {}),
     }, createTransaction)
     if (!queued) await invalidate()
     return id
@@ -136,6 +141,7 @@ export function useIncomes(month?: number, year?: number, scope: DataScope = 'pe
       description: changes.label,
       date: changes.date,
       isFixed: changes.recurring,
+      ...(changes.transfer !== undefined ? { isTransfer: changes.transfer } : {}),
     })
     await invalidate()
   }, [invalidate])
@@ -156,5 +162,5 @@ export function useIncomes(month?: number, year?: number, scope: DataScope = 'pe
     await invalidate()
   }, [invalidate])
 
-  return { incomes, isLoading, isError, refetch, addIncome, updateIncome, deleteIncome, changeIncomePrice, endIncome }
+  return { incomes, transfers, isLoading, isError, refetch, addIncome, updateIncome, deleteIncome, changeIncomePrice, endIncome }
 }

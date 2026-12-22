@@ -9,7 +9,7 @@ export function ValidFromHint({ date }: { date: string | Date }) {
   return (
     <p
       data-testid="valid-from-hint"
-      style={{ margin: '-2px 2px 0', fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-lo)' }}
+      style={{ margin: '-2px 2px 0', fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)' }}
     >
       {t.common.validFrom.replace('{month}', month)}
     </p>

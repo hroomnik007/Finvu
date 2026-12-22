@@ -153,7 +153,7 @@ export function CompactModal({
             </button>
           )}
           {submitDisabled && !busy && submitHint && (
-            <span style={{ marginLeft: 'auto', fontFamily: "'Manrope', sans-serif", fontSize: 12.5, color: 'var(--aurora-faint)', textAlign: 'right' }}>{submitHint}</span>
+            <span style={{ marginLeft: 'auto', fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', textAlign: 'right' }}>{submitHint}</span>
           )}
           <button
             type="button"

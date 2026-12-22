@@ -11,7 +11,7 @@ export function NameField({ label, placeholder, value, onChange }: {
 }) {
   return (
     <label className="name-field" style={{ display: 'block', background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 14, padding: '8px 14px 9px', cursor: 'text' }}>
-      <span style={{ display: 'block', fontFamily: "'Manrope', sans-serif", fontSize: 11.5, color: 'var(--aurora-faint)', marginBottom: 2 }}>{label}</span>
+      <span style={{ display: 'block', fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', marginBottom: 2 }}>{label}</span>
       <input
         type="text"
         value={value}

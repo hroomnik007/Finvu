@@ -15,11 +15,11 @@ import { recapYear } from '../utils/yearRecap'
 import { trackingStartOf } from '../utils/trackingStart'
 import { useAuth } from '../context/AuthContext'
 
-const th: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 700, color: 'var(--aurora-faint)', padding: '6px 6px', textAlign: 'right' }
+const th: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-faint)', padding: '6px 6px', textAlign: 'right' }
 const td: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', padding: '7px 6px', textAlign: 'right', whiteSpace: 'nowrap' }
 // The card is translucent glass like the other cards, so the first column can't be sticky (it would show the scrolled cells through it).
 const stickyCol: React.CSSProperties = { textAlign: 'left' }
-const statLabel: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 700, color: 'var(--aurora-faint)', marginBottom: 4 }
+const statLabel: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-faint)', marginBottom: 4 }
 const sectionTitle: React.CSSProperties = { fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }
 
 function downloadCsv(content: string, filename: string) {
@@ -160,7 +160,7 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
               disabled={months.length === 0 || pdfBusy}
               aria-haspopup="menu"
               aria-expanded={exportOpen}
-              style={{ opacity: months.length === 0 ? 0.45 : 1, display: 'inline-flex', alignItems: 'center', gap: 6, height: 34, padding: '0 12px', borderRadius: 20, border: '1px solid transparent', background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', fontWeight: 600, fontSize: 12, cursor: months.length === 0 ? 'default' : 'pointer', fontFamily: "'Manrope', sans-serif", whiteSpace: 'nowrap' }}
+              style={{ opacity: months.length === 0 ? 0.45 : 1, display: 'inline-flex', alignItems: 'center', gap: 6, height: 34, padding: '0 12px', borderRadius: 20, border: '1px solid transparent', background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', fontWeight: 600, fontSize: 13, cursor: months.length === 0 ? 'default' : 'pointer', fontFamily: "'Manrope', sans-serif", whiteSpace: 'nowrap' }}
             >
               <Download size={14} /> {t.annual.export} <ChevronDown size={13} />
             </button>
@@ -174,7 +174,7 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
                     onClick={() => { setExportOpen(false); run() }}
                     style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', borderRadius: 10, border: 'none', background: 'transparent', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}>
                     <span style={{ display: 'block', fontSize: 13, fontWeight: 700, color: 'var(--aurora-hi)' }}>{title}</span>
-                    <span style={{ display: 'block', fontSize: 12, color: 'var(--aurora-faint)' }}>{sub}</span>
+                    <span style={{ display: 'block', fontSize: 13, color: 'var(--aurora-faint)' }}>{sub}</span>
                   </button>
                 ))}
               </div>
@@ -186,7 +186,7 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
               onMouseEnter={e => { e.currentTarget.style.background = 'var(--aurora-hover)' }}
               onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}
             ><ChevronLeft size={14} /></button>
-            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", whiteSpace: 'nowrap', padding: '0 8px', minWidth: 96, textAlign: 'center' }}>{year}</span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", whiteSpace: 'nowrap', padding: '0 8px', minWidth: 96, textAlign: 'center' }}>{year}</span>
             <button type="button" className="hit-44" aria-label={t.common.nextYear} title={t.common.nextYear} onClick={() => setYear(y => y + 1)} disabled={year >= currentYear}
               style={yearBtn(year >= currentYear ? 'var(--aurora-faint)' : 'var(--aurora-lo)', year < currentYear)}
               onMouseEnter={e => { if (year < currentYear) e.currentTarget.style.background = 'var(--aurora-hover)' }}
@@ -218,7 +218,7 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
           <GlassCard radius={18} style={{ padding: '14px 16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, marginBottom: 12 }}>
             <h2 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 15, fontWeight: 700, color: 'var(--aurora-hi)', margin: 0 }}>{t.annual.yearTitle.replace('{year}', String(year))}</h2>
-            {yearRange && <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-lo)', whiteSpace: 'nowrap' }}>{yearRange}</span>}
+            {yearRange && <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', whiteSpace: 'nowrap' }}>{yearRange}</span>}
           </div>
           <div className="annual-stats">
             {([
@@ -241,7 +241,7 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
               <div>
                 <p id="annual-chart-title" style={sectionTitle}>{t.annual.chartTitle}</p>
                 {/* The picked month in words; the bars alone did not show what was chosen */}
-                <p aria-live="polite" style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-lo)', margin: '4px 0 0', minHeight: 17 }}>
+                <p aria-live="polite" style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', margin: '4px 0 0', minHeight: 17 }}>
                   {pickedRow && <>
                     <b style={{ color: 'var(--aurora-hi)' }}>{t.months[pickedRow.index]}</b>
                     {' · '}{t.annual.pickIncome} <b style={{ color: 'var(--aurora-emerald)' }}>{formatAmount(pickedRow.income)}</b>
@@ -278,14 +278,14 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
                           </>
                         )}
                       </div>
-                      <span aria-hidden="true" style={{ fontFamily: "'Manrope', sans-serif", fontSize: 11, color: r.empty ? 'var(--aurora-faint)' : on ? 'var(--aurora-hi)' : 'var(--aurora-lo)', fontWeight: on ? 700 : 400, opacity: r.empty ? 0.6 : 1, whiteSpace: 'nowrap', overflow: 'hidden', maxWidth: '100%' }}>{shortMonth(r.index)}</span>
+                      <span aria-hidden="true" style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: r.empty ? 'var(--aurora-faint)' : on ? 'var(--aurora-hi)' : 'var(--aurora-lo)', fontWeight: on ? 700 : 400, opacity: r.empty ? 0.6 : 1, whiteSpace: 'nowrap', overflow: 'hidden', maxWidth: '100%' }}>{shortMonth(r.index)}</span>
                       {/* The month's result under its bars (it was only in the table) */}
-                      <span aria-hidden="true" className="annual-bar-balance" style={{ fontFamily: "'Outfit', sans-serif", fontSize: 10.5, fontWeight: 700, color: r.empty ? 'transparent' : r.balance >= 0 ? 'var(--aurora-emerald)' : 'var(--aurora-rose)', whiteSpace: 'nowrap', overflow: 'hidden', maxWidth: '100%' }}>{r.empty ? '·' : compactSigned(r.balance)}</span>
+                      <span aria-hidden="true" className="annual-bar-balance" style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: r.empty ? 'transparent' : r.balance >= 0 ? 'var(--aurora-emerald)' : 'var(--aurora-rose)', whiteSpace: 'nowrap', overflow: 'hidden', maxWidth: '100%' }}>{r.empty ? '·' : compactSigned(r.balance)}</span>
                     </button>
                   )
                 })}
               </div>
-              <div aria-hidden="true" style={{ display: 'flex', gap: 16, fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-lo)' }}>
+              <div aria-hidden="true" style={{ display: 'flex', gap: 16, fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={{ width: 10, height: 10, borderRadius: 3, background: 'var(--aurora-emerald)' }} />{t.dashboard.income}</span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={{ width: 10, height: 10, borderRadius: 3, background: 'var(--aurora-expense-bar)' }} />{t.dashboard.expenses}</span>
               </div>

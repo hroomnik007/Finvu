@@ -3,7 +3,7 @@ import type { Page } from '../App'
 import { TagsSection } from '../components/TagsSection'
 import { usePageAdd } from '../hooks/usePageAdd'
 import { useModalA11y } from '../hooks/useModalA11y'
-import { Trash2, Tag } from 'lucide-react'
+import { Trash2, Tag, Users } from 'lucide-react'
 import { EmptyStateAction } from '../components/EmptyStateAction'
 import { DndContext, closestCenter, MouseSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy, rectSortingStrategy, arrayMove } from '@dnd-kit/sortable'
@@ -25,7 +25,7 @@ import { useCountUp } from '../hooks/useCountUp'
 import { useTranslation } from '../i18n'
 import { showErrorToast } from '../lib/toastStore'
 import { apiErrorMessage } from '../utils/apiError'
-import { pluralText } from '../utils/plural'
+import { ofPreposition, pluralText } from '../utils/plural'
 import { reorderCategories as reorderCategoriesApi, shareCategories } from '../api/categories'
 import { useAuth } from '../context/AuthContext'
 import type { Category } from '../types'
@@ -33,12 +33,11 @@ import AmountInput from '../components/AmountInput'
 import { decimalSeparator, formatAmountInput, parseAmountInput } from '../utils/amountInput'
 import { sharedFixedLimit, sharedLimitFor } from '../utils/sharedLimit'
 import { budgetLevel, budgetSeverity, compareBudget, limitIsFixedOnly, BUDGET_LEVEL_COLOR } from '../utils/budgetLevel'
-import { useHousehold } from '../hooks/useHousehold'
-import type { MemberShare } from '../components/CategoryBudget'
+import { useSharedBudgets } from '../hooks/useSharedBudgets'
 import { SortableGridCard, SortableListCard, SortableMobileCard, SortableMobileRow, type BudgetStatus } from '../components/categories/CategoryCards'
 
 const selectBtnStyle = (active: boolean): React.CSSProperties => ({
-  padding: '7px 14px', borderRadius: 12, fontSize: 12.5, fontWeight: 600, cursor: 'pointer',
+  padding: '7px 14px', borderRadius: 12, fontSize: 13, fontWeight: 600, cursor: 'pointer',
   fontFamily: "'Manrope', sans-serif",
   background: active ? 'color-mix(in srgb, var(--aurora-violet) 18%, transparent)' : 'var(--aurora-glass)',
   color: active ? 'var(--aurora-violet-text)' : 'var(--aurora-lo)',
@@ -57,6 +56,21 @@ const PRESET_ICONS = [
   '☕', '🎬', '🛻', '🏥', '🎓', '🌿', '🧴', '💰',
 ]
 
+const formInput: React.CSSProperties = {
+  width: '100%', padding: 0, background: 'transparent', border: 'none', outline: 'none',
+  color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 15, fontWeight: 600,
+}
+
+/** A field with its label always visible: a filled "300" alone says nothing. */
+function FormField({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="name-field" style={{ display: 'block', background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 14, padding: '8px 14px 9px', cursor: 'text' }}>
+      <span style={{ display: 'block', fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', marginBottom: 2 }}>{label}</span>
+      {children}
+    </label>
+  )
+}
+
 export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: string) => void; onNavigate?: (page: Page) => void }) {
   const { categories, isLoading: listLoading, isError: listError, refetch: listRetry, addCategory, updateCategory, deleteCategory, reload } = useCategories()
   const listFailed = listError && categories.length === 0
@@ -72,8 +86,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
 
   const { user } = useAuth()
   const sharingOn = !!user?.household_enabled
-  const { variableExpenses: familyVariable } = useVariableExpenses(now.getMonth() + 1, now.getFullYear(), 'family')
-  const { fixedExpenses: familyFixed } = useFixedExpenses(now.getMonth() + 1, now.getFullYear(), 'family')
+  const { familyStatuses, familySplit } = useSharedBudgets(categories, now.getMonth() + 1, now.getFullYear())
 
   // Deep link from the Variabilné budget panel: scroll to the category and flash it
   useEffect(() => {
@@ -95,37 +108,6 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
   // category's limit is common, so it also gets a family line: what the whole
   // family spent in it (the same figure the Dashboard shows in the family view).
   const budgetStatuses = useBudgetStatus({ categories, variableExpenses, fixedExpenses, month: now.getMonth() + 1, year: now.getFullYear() })
-  const sharedCategories = useMemo(() => (sharingOn ? categories.filter(c => c.shared) : []), [sharingOn, categories])
-  const familyStatuses = useBudgetStatus({ categories: sharedCategories, variableExpenses: familyVariable, fixedExpenses: familyFixed, month: now.getMonth() + 1, year: now.getFullYear(), family: true })
-
-  // Who spent how much in each shared category this month (rows paired by
-  // category name like the family statuses; a row without an owner is the user's).
-  const { members } = useHousehold()
-  const familySplit = useMemo(() => {
-    const key = (n?: string | null) => (n ?? '').trim().toLowerCase()
-    const byCat = new Map<string, Map<string, number>>()
-    const add = (cat: string | null | undefined, owner: string, amount: number) => {
-      const k = key(cat)
-      const m = byCat.get(k) ?? new Map<string, number>()
-      m.set(owner, (m.get(owner) ?? 0) + amount)
-      byCat.set(k, m)
-    }
-    const me = user?.id ?? ''
-    for (const v of familyVariable) add(v.categoryName, v.created_by ?? me, v.amount)
-    for (const f of familyFixed) {
-      if (isFixedExpenseDue(f.dayOfMonth, now.getMonth() + 1, now.getFullYear(), new Date())) add(f.categoryName, f.ownerId ?? me, f.amount)
-    }
-    const palette = ['#C084FC', '#34D399', '#FBBF24', '#F472B6']
-    const people = [...members].sort((a, b) => Number(b.id === me) - Number(a.id === me))
-    return (cat: Category): MemberShare[] => {
-      const m = byCat.get(key(cat.name))
-      return people.map((p, i) => ({
-        id: p.id, name: p.name, me: p.id === me, amount: m?.get(p.id) ?? 0,
-        color: p.id === me ? '#60A5FA' : palette[(i - 1 + palette.length) % palette.length],
-      }))
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `now` is today; the lists carry the month
-  }, [familyVariable, familyFixed, members, user?.id])
   // O9: the summary counts like the cards: a shared category with the whole
   // family's spend (its limit is common), an own category with yours
   const heroStatuses = useMemo(() =>
@@ -200,7 +182,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
     ...sortedCategories.filter(c => c.type === 'income'),
   ], [sortedCategories])
   const firstIncomeId = groupedCategories.find(c => c.type === 'income')?.id
-  const groupHeading: React.CSSProperties = { gridColumn: '1 / -1', margin: '10px 0 0', fontFamily: "'Manrope', sans-serif", fontSize: 12.5, fontWeight: 700, color: 'var(--aurora-lo)' }
+  const groupHeading: React.CSSProperties = { gridColumn: '1 / -1', margin: '10px 0 0', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-lo)' }
 
   const sensors = useSensors(
     useSensor(MouseSensor),
@@ -423,7 +405,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
                   {(['grid','list'] as const).map(v => (
                     <button key={v} onClick={() => set(v)} aria-pressed={current === v} style={{
                       display:'inline-flex',alignItems:'center',gap:6,padding:'7px 14px',
-                      borderRadius:10,fontSize:12.5,fontWeight:600,border:'none',cursor:'pointer',
+                      borderRadius:10,fontSize:13,fontWeight:600,border:'none',cursor:'pointer',
                       fontFamily: "'Manrope', sans-serif",
                       transition:'all 0.15s',background:current===v?'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))':'transparent',
                       color:current===v?'#fff':'var(--aurora-lo)',
@@ -448,7 +430,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
 
           {/* Hero wallet card */}
           <HeroCard variant="neutral" compact>
-            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 6 }}>
+            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 6 }}>
               {t.expenses.categories.title} · {t.expenses.activeCount.replace('{n}', String(heroCatCount))}
             </div>
             {/* The bar below already shows how much of the limit is used; the
@@ -468,7 +450,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
               </span>
             </div>
             {/* Says what the big number is: spent this month in categories that have a limit */}
-            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-lo)', marginTop: 6 }}>
+            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', marginTop: 6 }}>
               {t.expenses.categories.spentFromBudget} · {t.dashboard.budgetThisMonth}
             </div>
             </div>
@@ -480,17 +462,17 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
             )}
             <div className="hero-stats" style={{ display: 'flex', gap: 8, marginTop: 12 }}>
               <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '8px 12px', flex: 1, minWidth: 0 }}>
-                <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{t.expenses.categories.totalLimit}</div>
+                <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{t.expenses.categories.totalLimit}</div>
                 <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-hi)' }}>{formatAmount(heroTotalLimit)}</div>
               </div>
               <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '8px 12px', flex: 1, minWidth: 0 }}>
                 {/* Past the total limit say by how much, not "Zostáva 0,00 €" */}
-                <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{heroTotalSpent > heroTotalLimit ? t.expenses.categories.overLimit : t.expenses.categories.remaining}</div>
+                <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{heroTotalSpent > heroTotalLimit ? t.expenses.categories.overBudget : t.expenses.categories.remaining}</div>
                 <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: heroTotalSpent > heroTotalLimit ? 'var(--aurora-rose)' : 'var(--aurora-hi)' }}>{heroTotalSpent > heroTotalLimit ? `+${formatAmount(heroTotalSpent - heroTotalLimit)}` : formatAmount(heroTotalLimit - heroTotalSpent)}</div>
               </div>
               <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '8px 12px', flex: 1, minWidth: 0 }}>
-                <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{heroOverLimitCount > 0 ? t.expenses.categories.overLimit : t.expenses.categories.nearLimit}</div>
-                <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: heroOverLimitCount > 0 ? 'var(--aurora-rose)' : heroNearLimitCount > 0 ? 'var(--aurora-amber)' : 'var(--aurora-hi)' }}>{heroOverLimitCount === 1 ? `1 · ${heroStatuses.find(b => levelOfStatus(b) === 'over')?.categoryName ?? ''}` : heroOverLimitCount > 0 ? heroOverLimitCount : heroNearLimitCount}</div>
+                <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{heroOverLimitCount > 0 ? t.expenses.categories.exceeded : t.expenses.categories.nearLimit}</div>
+                <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: heroOverLimitCount > 0 ? 'var(--aurora-rose)' : heroNearLimitCount > 0 ? 'var(--aurora-amber)' : 'var(--aurora-hi)' }}>{heroOverLimitCount > 0 ? t.expenses.categories.exceededOf.replace('{n}', String(heroOverLimitCount)).replace('{z}', ofPreposition(heroStatuses.length, locale)).replace('{total}', String(heroStatuses.length)) : heroNearLimitCount}</div>
               </div>
             </div>
             </div>
@@ -633,7 +615,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
         submitDisabled={!bulkLimit && !bulkColor && bulkShared === 'keep'}
         submitting={bulkBusy}
       >
-        <p style={{ fontSize: 12, color: 'var(--aurora-faint)', fontFamily: "'Manrope', sans-serif", margin: 0, lineHeight: 1.4 }}>{t.expenses.categories.bulkHint}</p>
+        <p style={{ fontSize: 13, color: 'var(--aurora-faint)', fontFamily: "'Manrope', sans-serif", margin: 0, lineHeight: 1.4 }}>{t.expenses.categories.bulkHint}</p>
         <AmountInput
           placeholder={`${t.expenses.categories.limitLabel} · ${t.expenses.categories.bulkLimitHint}`}
           value={bulkLimit}
@@ -641,7 +623,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
           style={{ width: '100%', background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 14, padding: '11px 14px', color: 'var(--aurora-hi)', fontSize: 13, fontFamily: "'Manrope', sans-serif", outline: 'none', boxSizing: 'border-box' }}
         />
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 12, color: 'var(--aurora-faint)', fontWeight: 700, fontFamily: "'Manrope', sans-serif", marginRight: 2 }}>{t.expenses.categories.colorLabel}</span>
+          <span style={{ fontSize: 13, color: 'var(--aurora-faint)', fontWeight: 700, fontFamily: "'Manrope', sans-serif", marginRight: 2 }}>{t.expenses.categories.colorLabel}</span>
           {PRESET_COLORS.map(c => (
             <button
               key={c}
@@ -703,14 +685,16 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
         submitHint={t.common.needName}
         submitting={saveGuard.pending}
       >
-        <input
-          type="text"
-          placeholder={t.expenses.categories.namePlaceholder}
-          value={name}
-          onChange={e => setName(e.target.value)}
-          disabled={editing?.shared === true}
-          style={{ width: '100%', background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 14, padding: '11px 14px', color: 'var(--aurora-hi)', fontSize: 13, fontFamily: "'Manrope', sans-serif", outline: 'none', boxSizing: 'border-box' }}
-        />
+        <FormField label={t.expenses.categories.nameLabel}>
+          <input
+            type="text"
+            placeholder={t.expenses.categories.namePlaceholder}
+            value={name}
+            onChange={e => setName(e.target.value)}
+            disabled={editing?.shared === true}
+            style={formInput}
+          />
+        </FormField>
 
         {!editing && (
           <div className="hidden lg:flex" style={{ gap: 8 }}>
@@ -720,7 +704,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
                 type="button"
                 onClick={() => setCatType(type)}
                 style={{
-                  flex: 1, padding: '9px 0', borderRadius: 12, fontSize: 12.5, fontWeight: 600, cursor: 'pointer',
+                  flex: 1, padding: '9px 0', borderRadius: 12, fontSize: 13, fontWeight: 600, cursor: 'pointer',
                   fontFamily: "'Manrope', sans-serif", transition: 'all 0.15s',
                   background: catType === type ? (type === 'expense' ? '#EF444420' : '#10B98120') : 'var(--aurora-glass)',
                   color: catType === type ? (type === 'expense' ? '#EF4444' : '#10B981') : 'var(--aurora-lo)',
@@ -759,7 +743,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 12, color: 'var(--aurora-faint)', fontWeight: 700, fontFamily: "'Manrope', sans-serif", marginRight: 2 }}>{t.expenses.categories.colorLabel}</span>
+          <span style={{ fontSize: 13, color: 'var(--aurora-faint)', fontWeight: 700, fontFamily: "'Manrope', sans-serif", marginRight: 2 }}>{t.expenses.categories.colorLabel}</span>
           {PRESET_COLORS.map(c => (
             <button
               key={c}
@@ -778,7 +762,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
         <div>
           {editing?.hasFixedExpenses && !sharedFlag && (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-              <span style={{ fontSize: 12, color: autoLimit ? 'var(--aurora-violet-text)' : 'var(--aurora-lo)', fontWeight: 600, fontFamily: "'Manrope', sans-serif" }}>
+              <span style={{ fontSize: 13, color: autoLimit ? 'var(--aurora-violet-text)' : 'var(--aurora-lo)', fontWeight: 600, fontFamily: "'Manrope', sans-serif" }}>
                 {t.expenses.categories.autoLimit}
               </span>
               <button
@@ -804,57 +788,49 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
             <div style={{
               padding: '10px 14px', borderRadius: 12,
               background: 'color-mix(in srgb, var(--aurora-violet) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--aurora-violet) 20%, transparent)',
-              fontSize: 12, color: 'var(--aurora-violet-text)', fontFamily: "'Manrope', sans-serif", lineHeight: 1.4,
+              fontSize: 13, color: 'var(--aurora-violet-text)', fontFamily: "'Manrope', sans-serif", lineHeight: 1.4,
             }}>
               <div style={{ fontWeight: 600 }}>
-                👥 {t.expenses.categories.sharedFixedComputed
+                {t.expenses.categories.sharedFixedComputed
                   .replace('{amount}', formatAmount(sharedLimitFor(editingSharedFixed.fixedTotal, parseReserve(limitReserve))))
                   .replace('{fixed}', formatAmount(editingSharedFixed.fixedTotal))
                   .replace('{reserve}', formatAmount(parseReserve(limitReserve)))}
               </div>
               <div style={{ marginTop: 4, color: 'var(--aurora-lo)' }}>{t.expenses.categories.sharedFixedHint}</div>
             </div>
-            <AmountInput
-              placeholder={t.expenses.categories.limitReserveLabel}
-              aria-label={t.expenses.categories.limitReserveLabel}
-              value={limitReserve}
-              onValueChange={setLimitReserve}
-              style={{ width: '100%', marginTop: 8, background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 14, padding: '11px 14px', color: 'var(--aurora-hi)', fontSize: 13, fontFamily: "'Manrope', sans-serif", outline: 'none', boxSizing: 'border-box' }}
-            />
+            <div style={{ height: 8 }} />
+            <FormField label={t.expenses.categories.limitReserveLabel}>
+              <AmountInput placeholder="0" value={limitReserve} onValueChange={setLimitReserve} style={formInput} />
+            </FormField>
             </>
           ) : editing?.hasFixedExpenses && autoLimit && !sharedFlag ? (
             <>
             <div style={{
               padding: '10px 14px', borderRadius: 12,
               background: 'color-mix(in srgb, var(--aurora-violet) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--aurora-violet) 20%, transparent)',
-              fontSize: 12, color: 'var(--aurora-violet-text)', fontFamily: "'Manrope', sans-serif", lineHeight: 1.4,
+              fontSize: 13, color: 'var(--aurora-violet-text)', fontFamily: "'Manrope', sans-serif", lineHeight: 1.4,
             }}>
               {editing?.budgetLimit != null && editing.budgetLimit > 0
                 ? t.expenses.categories.autoLimitComputed.replace('{amount}', String(editing.budgetLimit))
                 : t.expenses.categories.autoLimitDesc}
             </div>
-            <AmountInput
-              placeholder={t.expenses.categories.limitReserveLabel}
-              value={limitReserve}
-              onValueChange={setLimitReserve}
-              style={{ width: '100%', marginTop: 8, background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 14, padding: '11px 14px', color: 'var(--aurora-hi)', fontSize: 13, fontFamily: "'Manrope', sans-serif", outline: 'none', boxSizing: 'border-box' }}
-            />
+            <div style={{ height: 8 }} />
+            <FormField label={t.expenses.categories.limitReserveLabel}>
+              <AmountInput placeholder="0" value={limitReserve} onValueChange={setLimitReserve} style={formInput} />
+            </FormField>
             </>
           ) : (
-            <AmountInput
-              placeholder={`${t.expenses.categories.limitLabel} · ${t.expenses.categories.limitOptional}`}
-              value={budgetLimit}
-              onValueChange={setBudgetLimit}
-              style={{ width: '100%', background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 14, padding: '11px 14px', color: 'var(--aurora-hi)', fontSize: 13, fontFamily: "'Manrope', sans-serif", outline: 'none', boxSizing: 'border-box' }}
-            />
+            <FormField label={sharedFlag ? t.expenses.categories.sharedMonthlyLimit : t.expenses.categories.limitLabel}>
+              <AmountInput placeholder={t.expenses.categories.limitOptional} value={budgetLimit} onValueChange={setBudgetLimit} style={formInput} />
+            </FormField>
           )}
         </div>
 
         {sharingOn && editing && catType === 'expense' && (
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ fontSize: 12, color: sharedFlag ? 'var(--aurora-violet-text)' : 'var(--aurora-lo)', fontWeight: 600, fontFamily: "'Manrope', sans-serif" }}>
-                👥 {t.expenses.categories.sharedLabel}
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: sharedFlag ? 'var(--aurora-violet-text)' : 'var(--aurora-lo)', fontWeight: 600, fontFamily: "'Manrope', sans-serif" }}>
+                <Users size={15} aria-hidden /> {t.expenses.categories.sharedLabel}
               </span>
               <button
                 type="button"
@@ -873,8 +849,9 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
                 }} />
               </button>
             </div>
-            <p style={{ fontSize: 12, color: 'var(--aurora-faint)', fontFamily: "'Manrope', sans-serif", lineHeight: 1.4, margin: '6px 0 0' }}>
-              {t.expenses.categories.sharedDesc}
+            <p style={{ fontSize: 13, color: 'var(--aurora-faint)', fontFamily: "'Manrope', sans-serif", lineHeight: 1.4, margin: '6px 0 0' }}>
+              {/* The rule with fixed payments only where the category has some */}
+              {sharedFlag || !editing.hasFixedExpenses ? t.expenses.categories.sharedLimitHint : t.expenses.categories.sharedDesc}
             </p>
           </div>
         )}
@@ -902,14 +879,14 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
               <button
                 type="button"
                 onClick={() => { setAutoLimitWarning(false); void saveGuard.run(() => doSave(false)) }}
-                style={{ flex: 1, height: 44, borderRadius: 14, background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', fontSize: 12.5, fontWeight: 600, border: '1px solid transparent', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
+                style={{ flex: 1, height: 44, borderRadius: 14, background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', fontSize: 13, fontWeight: 600, border: '1px solid transparent', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
               >
                 {t.expenses.overrideLimitKeep}
               </button>
               <button
                 type="button"
                 onClick={() => { setAutoLimitWarning(false); void saveGuard.run(() => doSave()) }}
-                style={{ flex: 1, height: 44, borderRadius: 14, background: 'linear-gradient(135deg, var(--aurora-violet), var(--aurora-fuchsia))', fontSize: 12.5, fontWeight: 700, color: 'white', border: 'none', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
+                style={{ flex: 1, height: 44, borderRadius: 14, background: 'linear-gradient(135deg, var(--aurora-violet), var(--aurora-fuchsia))', fontSize: 13, fontWeight: 700, color: 'white', border: 'none', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
               >
                 {t.expenses.overrideLimitReplace}
               </button>

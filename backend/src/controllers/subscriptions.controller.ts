@@ -25,7 +25,7 @@ export async function listSuggestions(req: AuthRequest, res: Response): Promise<
   const [variable, fixed, dismissed] = await Promise.all([
     db.select({ date: transactions.date, amount: transactions.amount, description: transactions.description, categoryId: transactions.categoryId })
       .from(transactions)
-      .where(and(eq(transactions.userId, userId), eq(transactions.type, "expense"), eq(transactions.isFixed, false), gte(transactions.date, lookbackStart(today)))),
+      .where(and(eq(transactions.userId, userId), eq(transactions.type, "expense"), eq(transactions.isFixed, false), eq(transactions.isTransfer, false), gte(transactions.date, lookbackStart(today)))),
     db.select({ date: transactions.date, amount: transactions.amount, description: transactions.description, endedOn: transactions.endedOn })
       .from(transactions)
       .where(and(eq(transactions.userId, userId), eq(transactions.type, "expense"), eq(transactions.isFixed, true))),

@@ -19,6 +19,14 @@ export function useFormatters() {
     return { ...p, main: withDisplayMinus(p.main) }
   }
 
+  // "579,26 / 300 €": two amounts with the currency once, whole limits without cents
+  const formatPair = (amount: number, limit: number): string => {
+    const bare = (n: number, digits: number) => withDisplayMinus(formatNumber(n, locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }))
+    const whole = Number.isInteger(limit)
+    const limitText = whole ? formatAmountWhole(limit) : formatAmount(limit)
+    return /\d$/.test(limitText) ? `${formatAmount(amount)} / ${bare(limit, whole ? 0 : 2)}` : `${bare(amount, 2)} / ${limitText}`
+  }
+
   const formatNum = (value: number, options?: Intl.NumberFormatOptions): string => formatNumber(value, locale, options)
   const formatPct = (value: number): string => formatPercent(value, locale)
 
@@ -45,5 +53,5 @@ export function useFormatters() {
   const formatLongDate = (value: string | Date, options?: Intl.DateTimeFormatOptions): string =>
     formatDateLocale(value, locale, options)
 
-  return { formatAmount, formatAmountWhole, formatAmountParts, formatNumber: formatNum, formatPercent: formatPct, formatDate, formatLongDate, locale, currency }
+  return { formatAmount, formatAmountWhole, formatAmountParts, formatPair, formatNumber: formatNum, formatPercent: formatPct, formatDate, formatLongDate, locale, currency }
 }

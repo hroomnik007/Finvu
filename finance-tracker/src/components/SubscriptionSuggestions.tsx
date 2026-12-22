@@ -67,14 +67,14 @@ export function SubscriptionSuggestions({ onAdd, onEditPrice, max = 3, className
               <button
                 type="button"
                 onClick={() => onEditPrice(c)}
-                style={{ minHeight: 34, padding: '0 13px', borderRadius: 10, border: `1px solid ${amberTint(45)}`, background: amberTint(16), color: 'var(--aurora-hi)', cursor: 'pointer', fontFamily: font, fontSize: 12.5, fontWeight: 700 }}
+                style={{ minHeight: 34, padding: '0 13px', borderRadius: 10, border: `1px solid ${amberTint(45)}`, background: amberTint(16), color: 'var(--aurora-hi)', cursor: 'pointer', fontFamily: font, fontSize: 13, fontWeight: 700 }}
               >
                 {s.editPrice}
               </button>
               <button
                 type="button"
                 onClick={() => dismiss(c.key)}
-                style={{ minHeight: 34, padding: '0 13px', borderRadius: 10, border: '1px solid var(--aurora-gline)', background: 'transparent', color: 'var(--aurora-lo)', cursor: 'pointer', fontFamily: font, fontSize: 12.5, fontWeight: 600 }}
+                style={{ minHeight: 34, padding: '0 13px', borderRadius: 10, border: '1px solid var(--aurora-gline)', background: 'transparent', color: 'var(--aurora-lo)', cursor: 'pointer', fontFamily: font, fontSize: 13, fontWeight: 600 }}
               >
                 {s.hide}
               </button>
@@ -92,7 +92,7 @@ export function SubscriptionSuggestions({ onAdd, onEditPrice, max = 3, className
                 <b style={{ color: 'var(--aurora-hi)' }}>{sub.name}</b>{' · '}
                 <b style={{ color: 'var(--aurora-hi)', whiteSpace: 'nowrap' }}>{formatAmount(sub.amount)}</b> {s.perMonth}
               </p>
-              <p style={{ margin: '2px 0 0', fontFamily: font, fontSize: 12, color: 'var(--aurora-faint)' }}>
+              <p style={{ margin: '2px 0 0', fontFamily: font, fontSize: 13, color: 'var(--aurora-faint)' }}>
                 {s.detail.replace('{n}', String(sub.occurrences)).replace('{day}', String(sub.dayOfMonth))}
               </p>
             </div>
@@ -100,14 +100,14 @@ export function SubscriptionSuggestions({ onAdd, onEditPrice, max = 3, className
               <button
                 type="button"
                 onClick={() => onAdd(sub)}
-                style={{ minHeight: 34, padding: '0 13px', borderRadius: 10, border: `1px solid ${amberTint(45)}`, background: amberTint(16), color: 'var(--aurora-hi)', cursor: 'pointer', fontFamily: font, fontSize: 12.5, fontWeight: 700 }}
+                style={{ minHeight: 34, padding: '0 13px', borderRadius: 10, border: `1px solid ${amberTint(45)}`, background: amberTint(16), color: 'var(--aurora-hi)', cursor: 'pointer', fontFamily: font, fontSize: 13, fontWeight: 700 }}
               >
                 {s.add}
               </button>
               <button
                 type="button"
                 onClick={() => dismiss(sub.key)}
-                style={{ minHeight: 34, padding: '0 13px', borderRadius: 10, border: '1px solid var(--aurora-gline)', background: 'transparent', color: 'var(--aurora-lo)', cursor: 'pointer', fontFamily: font, fontSize: 12.5, fontWeight: 600 }}
+                style={{ minHeight: 34, padding: '0 13px', borderRadius: 10, border: '1px solid var(--aurora-gline)', background: 'transparent', color: 'var(--aurora-lo)', cursor: 'pointer', fontFamily: font, fontSize: 13, fontWeight: 600 }}
               >
                 {s.hide}
               </button>

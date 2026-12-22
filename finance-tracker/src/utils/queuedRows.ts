@@ -15,6 +15,7 @@ export function queuedVariableRows(queue: readonly QueuedCreate[], monthStr: str
       categoryId: q.payload.categoryId ?? '',
       note: q.payload.description ?? '',
       date: q.payload.date,
+      ...(q.payload.isTransfer ? { transfer: true } : {}),
       pending: q.status,
     }))
 }
@@ -29,6 +30,7 @@ export function queuedIncomeRows(queue: readonly QueuedCreate[], monthStr: strin
       label: q.payload.description ?? '',
       date: q.payload.date,
       recurring: !!q.payload.isFixed,
+      ...(q.payload.isTransfer ? { transfer: true } : {}),
       pending: q.status,
     }))
 }

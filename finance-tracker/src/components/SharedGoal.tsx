@@ -64,10 +64,10 @@ export function GoalInvites({ onJoined }: { onJoined: (goalId: string) => void }
               <p style={{ margin: 0, fontFamily: "'Outfit', sans-serif", fontSize: 15, fontWeight: 650, color: 'var(--aurora-hi)' }}>
                 {t.savings.inviteCardTitle.replace('{name}', inv.fromName).replace('{goal}', inv.name)}
               </p>
-              <p style={{ margin: '3px 0 0', fontFamily: font, fontSize: 12.5, color: 'var(--aurora-lo)' }}>
+              <p style={{ margin: '3px 0 0', fontFamily: font, fontSize: 13, color: 'var(--aurora-lo)' }}>
                 {formatAmount(inv.savedAmount)} {t.savings.ofAmount.replace('{amount}', formatAmount(inv.targetAmount))}
               </p>
-              <p style={{ margin: '6px 0 0', fontFamily: font, fontSize: 12.5, color: 'var(--aurora-lo)', lineHeight: 1.45 }}>{t.savings.inviteCardDesc}</p>
+              <p style={{ margin: '6px 0 0', fontFamily: font, fontSize: 13, color: 'var(--aurora-lo)', lineHeight: 1.45 }}>{t.savings.inviteCardDesc}</p>
               <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
                 <button type="button" disabled={busy === inv.goalId} onClick={() => answer(inv.goalId, inv.name, true)} style={{ ...primaryBtn, opacity: busy === inv.goalId ? 0.6 : 1 }}>{t.savings.acceptInvite}</button>
                 <button type="button" disabled={busy === inv.goalId} onClick={() => answer(inv.goalId, inv.name, false)} style={quietBtn}>{t.savings.declineInvite}</button>
@@ -120,29 +120,29 @@ export function SharedGoalSection({ goal, onLeft }: { goal: SavingsGoal; onLeft:
   return (
     <div style={{ marginBottom: 16 }}>
       <p style={sectionLabel}>{t.savings.sharedTitle}</p>
-      {!members.length && <p style={{ fontFamily: font, fontSize: 12.5, color: 'var(--aurora-lo)', margin: '0 0 10px', lineHeight: 1.45 }}>{t.savings.sharedHint}</p>}
+      {!members.length && <p style={{ fontFamily: font, fontSize: 13, color: 'var(--aurora-lo)', margin: '0 0 10px', lineHeight: 1.45 }}>{t.savings.sharedHint}</p>}
       {people.map((p, i) => (
         <div key={p.userId} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderTop: i > 0 ? '1px solid var(--aurora-gline)' : 'none' }}>
           <MemberAvatar userId={p.userId} userName={p.name} avatarUrl={p.avatarUrl} size={32} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontFamily: font, fontSize: 13, fontWeight: 600, color: 'var(--aurora-hi)' }}>{p.name}</div>
-            <div style={{ fontFamily: font, fontSize: 12, color: p.status === 'pending' ? 'var(--aurora-amber)' : 'var(--aurora-lo)', marginTop: 1 }}>
+            <div style={{ fontFamily: font, fontSize: 13, color: p.status === 'pending' ? 'var(--aurora-amber)' : 'var(--aurora-lo)', marginTop: 1 }}>
               {p.status === 'owner' ? t.savings.ownerRole : p.status === 'pending' ? t.savings.invitePending : t.savings.memberRole}
             </div>
           </div>
           {p.status === 'pending' && isOwner ? (
-            <button type="button" disabled={busy} onClick={() => run(() => removeGoalMember(goal.id!, p.userId))} style={{ ...quietBtn, height: 30, fontSize: 12 }}>{t.savings.cancelInvite}</button>
+            <button type="button" disabled={busy} onClick={() => run(() => removeGoalMember(goal.id!, p.userId))} style={{ ...quietBtn, height: 30, fontSize: 13 }}>{t.savings.cancelInvite}</button>
           ) : p.status !== 'pending' && (
             <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13.5, fontWeight: 700, color: 'var(--aurora-hi)', whiteSpace: 'nowrap' }}>{formatAmount(contributed(p.userId))}</span>
           )}
           {isOwner && p.status === 'accepted' && (
-            <button type="button" disabled={busy} onClick={() => setConfirmRemove({ userId: p.userId, name: p.name })} style={{ ...quietBtn, height: 30, fontSize: 12 }}>{t.savings.removeMember}</button>
+            <button type="button" disabled={busy} onClick={() => setConfirmRemove({ userId: p.userId, name: p.name })} style={{ ...quietBtn, height: 30, fontSize: 13 }}>{t.savings.removeMember}</button>
           )}
         </div>
       ))}
       {confirmRemove && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-          <span style={{ fontFamily: font, fontSize: 12.5, color: 'var(--aurora-lo)', flex: '1 1 180px' }}>{t.savings.removeMemberConfirm.replace('{name}', confirmRemove.name)}</span>
+          <span style={{ fontFamily: font, fontSize: 13, color: 'var(--aurora-lo)', flex: '1 1 180px' }}>{t.savings.removeMemberConfirm.replace('{name}', confirmRemove.name)}</span>
           <button type="button" disabled={busy} onClick={() => run(async () => { await removeGoalMember(goal.id!, confirmRemove.userId); setConfirmRemove(null) })} style={{ ...quietBtn, color: 'var(--aurora-rose)' }}>{t.common.yes}</button>
           <button type="button" onClick={() => setConfirmRemove(null)} style={quietBtn}>{t.common.no}</button>
         </div>
@@ -163,7 +163,7 @@ export function SharedGoalSection({ goal, onLeft }: { goal: SavingsGoal; onLeft:
       {!isOwner && (
         confirmLeave ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-            <span style={{ fontFamily: font, fontSize: 12.5, color: 'var(--aurora-lo)', flex: '1 1 180px' }}>{t.savings.leaveConfirm}</span>
+            <span style={{ fontFamily: font, fontSize: 13, color: 'var(--aurora-lo)', flex: '1 1 180px' }}>{t.savings.leaveConfirm}</span>
             <button type="button" disabled={busy} onClick={() => run(async () => { await removeGoalMember(goal.id!, user.id); onLeft() })} style={{ ...quietBtn, color: 'var(--aurora-rose)' }}>{t.common.yes}</button>
             <button type="button" onClick={() => setConfirmLeave(false)} style={quietBtn}>{t.common.no}</button>
           </div>
@@ -203,12 +203,12 @@ export function SharedGoalsCard({ goals, colorOf }: { goals: SavingsGoal[]; colo
             </span>
             <span style={{ flex: 1, minWidth: 0, display: 'block' }}>
               <span style={{ display: 'block', fontFamily: font, fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)' }}>{g.name}</span>
-              <span style={{ display: 'block', fontFamily: font, fontSize: 12, color: 'var(--aurora-lo)', marginTop: 1 }}>{sub}</span>
+              <span style={{ display: 'block', fontFamily: font, fontSize: 13, color: 'var(--aurora-lo)', marginTop: 1 }}>{sub}</span>
               <span aria-hidden style={{ display: 'flex', gap: 2, height: 6, borderRadius: 9, overflow: 'hidden', background: 'var(--aurora-gline)', margin: '7px 0 5px' }}>
                 {parts.filter(p => p.amount > 0).map(p => <span key={p.userId} style={{ width: `${p.amount / scale * 100}%`, background: colorOf(p.userId) }} />)}
                 {other > 0 && <span style={{ width: `${other / scale * 100}%`, background: 'color-mix(in srgb, var(--aurora-hi) 30%, transparent)' }} />}
               </span>
-              <span style={{ display: 'flex', gap: 10, flexWrap: 'wrap', fontFamily: font, fontSize: 12, color: 'var(--aurora-lo)' }}>
+              <span style={{ display: 'flex', gap: 10, flexWrap: 'wrap', fontFamily: font, fontSize: 13, color: 'var(--aurora-lo)' }}>
                 {parts.map(p => <span key={p.userId} style={{ whiteSpace: 'nowrap' }}><b style={{ color: colorOf(p.userId) }}>{p.name}</b> {formatAmount(p.amount)}</span>)}
               </span>
             </span>

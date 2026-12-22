@@ -15,7 +15,7 @@ import { useSettingsContext } from '../context/SettingsContext'
 import { isPhotoUrl, avatarSrc, MONOGRAM_PREFIX, MONOGRAM_GRADIENTS, monogramGradientFor } from '../utils/avatar'
 import { useAuth } from '../context/AuthContext'
 
-const label: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)' }
+const label: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }
 const value: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
 const group: React.CSSProperties = { background: 'var(--aurora-glass)', borderRadius: 16, overflow: 'hidden' }
 const row: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', minHeight: 56 }
@@ -266,7 +266,7 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
             {avatarEdit && (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, margin: '6px 0 10px' }}>
                 <button type="button" onClick={handlePhotoUpload} disabled={photoUploading}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 14px', borderRadius: 99, border: 'none', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}>
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 14px', borderRadius: 99, border: 'none', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
                   <Camera size={14} /> {t.profile.uploadPhoto}
                 </button>
                 <div role="group" aria-label={t.profile.monogramColor} style={{ display: 'flex', gap: 8 }}>
@@ -280,7 +280,7 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
                           setPhotoUrl(null)
                           try { await updateAvatar(v); await refreshUser() } catch { /* non-critical */ }
                         }}
-                        style={{ width: 30, height: 30, borderRadius: '50%', cursor: 'pointer', background: `linear-gradient(135deg,${c1},${c2})`, border: 'none', boxShadow: active ? '0 0 0 2px var(--aurora-bg), 0 0 0 4px var(--aurora-hi)' : 'none', color: '#fff', fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 12 }}>
+                        style={{ width: 30, height: 30, borderRadius: '50%', cursor: 'pointer', background: `linear-gradient(135deg,${c1},${c2})`, border: 'none', boxShadow: active ? '0 0 0 2px var(--aurora-bg), 0 0 0 4px var(--aurora-hi)' : 'none', color: '#fff', fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 13 }}>
                         {initial}
                       </button>
                     )
@@ -293,7 +293,7 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
               {user?.name || ctxName || t.profile.defaultUser}
             </h2>
             <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', margin: 0, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}>{user?.email}</p>
-            {subline && <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', margin: 0 }}>{subline}</p>}
+            {subline && <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0 }}>{subline}</p>}
           </div>
 
           {/* ── Stats that hold for everyone ── */}
@@ -341,7 +341,7 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
                 <div style={label}>{t.auth.email}</div>
                 <div style={value}>{user?.email ?? '—'}</div>
               </div>
-              <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 700, padding: '3px 9px', borderRadius: 99, background: 'rgba(52,211,153,0.12)', color: 'var(--aurora-emerald)', flexShrink: 0 }}>{t.profile.verified}</span>
+              <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, padding: '3px 9px', borderRadius: 99, background: 'rgba(52,211,153,0.12)', color: 'var(--aurora-emerald)', flexShrink: 0 }}>{t.profile.verified}</span>
             </div>
             <label style={{ ...row, borderTop: divider, cursor: 'pointer', position: 'relative' }}>
               <div style={{ flex: 1, minWidth: 0 }}>
@@ -381,7 +381,7 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
               {achOpen && <div id="profile-achievements" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 {achievementsShown.map(a => (
                   <button key={a.key} type="button" onClick={() => setSelectedAch(achievements.indexOf(a))}
-                    style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 12px', borderRadius: 99, border: 'none', cursor: 'pointer', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', opacity: a.unlocked ? 1 : 0.45, fontFamily: "'Manrope', sans-serif", fontSize: 12.5, fontWeight: 600, whiteSpace: 'nowrap' }}>
+                    style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 12px', borderRadius: 99, border: 'none', cursor: 'pointer', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', opacity: a.unlocked ? 1 : 0.45, fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap' }}>
                     {a.unlocked ? <span aria-hidden>{a.emoji}</span> : <Lock size={13} aria-hidden />}{a.name}
                   </button>
                 ))}

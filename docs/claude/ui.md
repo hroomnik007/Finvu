@@ -25,12 +25,15 @@ Detail k `finance-tracker/CLAUDE.md`. Čítaj pri zmene UI alebo vzhľadu.
 ### Sidebar
 - Komponent `src/components/AppNav.tsx`; má rozbalený a zbalený stav, šírky idú cez CSS premenné `--sidebar-w` a `--sidebar-collapsed-w`. Tlačidlo zbaliť/rozbaliť je okrúhly 24 px gombík v strede pravej hrany panela (`.nav-edge`, vždy viditeľný; N1 2026-12-09 na želanie majiteľa, ako pred redizajnom). Je mimo `<aside>` v obale `.nav-shell`, lebo `overflow: hidden` panela ho kedysi orezal napoly. Nie pri logu, nie riadok dole, nie v hornej lište, nie vysúvanie po podržaní myši (všetko zamietnuté)
 
+### Veľkosť písma
+- Najmenej **13 px** (B7, 2026-12-22). Výnimky: popisky spodnej lišty, tabuľka v Ročnom na mobile, slogan pod logom a prepínač Mesačne / Ročne vo Fixných (12 px), iniciály v malých avataroch
+
 ### Farby a pozadie
 - **Pozadie (BG B2, 2026-12-10)**: `--aurora-bg-image` = jemné zrno (SVG `feTurbulence`, dlaždica 160 px, zahladí schodíky prechodu na OLED) + svetlo zhora v strede + zvislý prechod (tmavá: #071F3B → #00070F, svetlá: #EEF5FD → #D3E4F5). Statické, žiadny pohyb
 - Pozadie stránky a farby všeobecne: tokeny `--aurora-bg` / `--aurora-bg-image` a ostatné `--aurora-*` z `src/index.css` (dark aj light), nie hardcoded hex
 
 ### Dashboard — sekcie
-Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj pravdy je `src/pages/Dashboard.tsx`. Stručne: hero karta (`HeroCard`; tretie číslo je „Zmena v decembri“ = príjmy − výdavky mesiaca, D2 2026-12-09; posledný riadok odhadu sa volá „Koniec decembra (odhad)“, tvary mesiacov `t.dashboard.monthsIn` / `monthsEndOf`), karta denného rozpočtu, heatmapa výdavkov (`ExpenseHeatmap`) a donut graf (`CategoryDonutCard`), rozpočet na desktope pod heatmapou a grafom na celú šírku ľavého stĺpca (`BudgetAttentionCard wide`: limity vľavo, „Podľa plánu“ vpravo; D1 2026-12-09), pravý panel (karty bez spoločného rámu, 320 px): nadchádzajúce platby → odhad konca mesiaca (`ForecastCard`: riadky výpočtu príjmy − fixné = ostáva na bežné míňanie − variabilné doteraz − variabilné do konca odhadom → výsledok, + zostatok účtu na konci) → sporenie ak `savings_enabled`. Mobil: platby, odhad, rozpočet, sporenie pod hero. Farba „o X dní“ jedným pravidlom `utils/countdown.ts` (červená po termíne a dnes, oranžová zajtra, inak neutrálna). Mobil: jeden stĺpec; desktop (lg+): dva stĺpce.
+Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj pravdy je `src/pages/Dashboard.tsx`. Stručne: hero karta (`HeroCard`; tretie číslo je „Zmena v decembri“ = príjmy − výdavky mesiaca, D2 2026-12-09; posledný riadok odhadu sa volá „Koniec decembra (odhad)“, tvary mesiacov `t.dashboard.monthsIn` / `monthsLower`), karta denného rozpočtu, heatmapa výdavkov (`ExpenseHeatmap`) a donut graf (`CategoryDonutCard`: **každá kategória má vlastný dielik aj riadok, žiadne „Ďalšie“**, majiteľ 2026-12-22; podobné farby rozlíši `utils/distinctColors.ts`), rozpočet na desktope pod heatmapou a grafom na celú šírku ľavého stĺpca (`BudgetAttentionCard wide`: limity vľavo, „Podľa plánu“ vpravo; D1 2026-12-09), pravý panel (karty bez spoločného rámu, 320 px): nadchádzajúce platby → odhad konca mesiaca (`ForecastCard`: riadky výpočtu príjmy − fixné = ostáva na bežné míňanie − variabilné doteraz − variabilné do konca odhadom → výsledok, + zostatok účtu na konci) → sporenie ak `savings_enabled`. Mobil: platby, odhad, rozpočet, sporenie pod hero. Farba „o X dní“ jedným pravidlom `utils/countdown.ts` (červená po termíne a dnes, oranžová zajtra, inak neutrálna). Mobil: jeden stĺpec; desktop (lg+): dva stĺpce.
 
 ### Responsive pravidlo
 - Desktop (lg+): sidebar + 2-stĺpcový grid
@@ -76,6 +79,7 @@ Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj prav
 - Názov domácnosti sa zobrazuje s prefixom `"Rodina "` — napr. `"Rodina Bližňákovcov"`
 - Hero: „Rodina X · Zmena v decembri“, čísla Príjmy / Výdavky / Členovia; riadok „Od začiatku sledovania“ odstránený (2026-12-09, bol to Celkový zostatok pod iným názvom)
 - Default dashboard view: `family` keď `householdEnabled === true` a nie je uložená preferencia
+- Spoločné kategórie: karty s rozdelením medzi členov (`SharedCategoriesCard`); zapnúť / zrušiť zdieľanie len po „Spravovať“, zrušenie sa potvrdzuje
 - Aktivita: celý zvolený mesiac podľa dátumu platby (nie času zápisu), jeden stĺpec, ďalších 50 položiek sa načíta pri posune (`GET /api/households/:id/activity?limit&offset`, max 50); čas zápisu („pred 3 h“) len pri položkách zapísaných dnes. Čipy Všetci · člen filtrujú len zoznam, súčty nie. Desktop má vpravo lepkavú kartu mesiaca s výdavkami každého člena
 
 ### Uzávierka mesiaca

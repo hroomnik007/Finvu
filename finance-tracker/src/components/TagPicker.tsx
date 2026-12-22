@@ -16,7 +16,7 @@ export function TagPicker({ tags, value, onChange }: { tags: Tag[]; value: strin
       <button key={id || 'none'} type="button" aria-pressed={on} onClick={() => onChange(id)}
         style={{
           display: 'inline-flex', alignItems: 'center', gap: 4, padding: '5px 10px', borderRadius: 99, flexShrink: 0,
-          fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap',
+          fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap',
           ...chipColors(on),
         }}>
         {id && <Hash size={11} aria-hidden="true" />}{label}

@@ -31,9 +31,12 @@ export function periodToIsoRange(period: ExportPeriod): { fromISO: string; toISO
 
 // Shared by CSV/PDF/XLSX export so all three formats agree on what "the
 // selected period" means.
-async function fetchTransactionsInRange(fromISO: string, toISO: string): Promise<ApiTransaction[]> {
+// A transfer between household members has no category: the column names it.
+async function fetchTransactionsInRange(fromISO: string, toISO: string, transferLabel = 'Prevod v domácnosti'): Promise<ApiTransaction[]> {
   const all = await getAllTransactions({})
-  return all.filter(t => t.date >= fromISO && t.date <= toISO)
+  return all
+    .filter(t => t.date >= fromISO && t.date <= toISO)
+    .map(t => (t.isTransfer ? { ...t, categoryName: transferLabel } : t))
 }
 
 export function transactionsCsv(transactions: ApiTransaction[]): string {
@@ -55,7 +58,7 @@ export async function exportPdf(
   fromISO: string, toISO: string, period: ExportPeriod,
   { t, locale, currency }: { t: Translations; locale: string; currency: string },
 ) {
-  const transactions = await fetchTransactionsInRange(fromISO, toISO)
+  const transactions = await fetchTransactionsInRange(fromISO, toISO, t.household.transfer)
   const fromLabel = `${t.months[period.fromMonth - 1]} ${period.fromYear}`
   const toLabel = `${t.months[period.toMonth - 1]} ${period.toYear}`
   const rangeLabel = fromLabel === toLabel ? fromLabel : `${fromLabel} – ${toLabel}`

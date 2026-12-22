@@ -35,7 +35,7 @@ export function BudgetAttentionCard({ title, items, categories, empty, wide }: {
   wide?: boolean
 }) {
   const { t } = useTranslation()
-  const { formatAmount, formatPercent } = useFormatters()
+  const { formatAmount, formatPercent, formatPair } = useFormatters()
   const key = (n: string) => n.trim().toLowerCase()
   const catOf = (b: BudgetAttentionItem) => categories.find(c => c.id === b.categoryId) ?? categories.find(c => key(c.name) === key(b.categoryName))
   const levelOf = (b: BudgetAttentionItem) => budgetLevel(b.spent, b.limit, limitIsFixedOnly(catOf(b)))
@@ -60,7 +60,7 @@ export function BudgetAttentionCard({ title, items, categories, empty, wide }: {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 6 }}>
         <h3 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }}>{title}</h3>
         {overCount > 0 && (
-          <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 11, fontWeight: 700, color: 'var(--aurora-over)', background: 'color-mix(in srgb, var(--aurora-over) 14%, transparent)', padding: '2px 9px', borderRadius: 99, whiteSpace: 'nowrap' }}>
+          <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-over)', background: 'color-mix(in srgb, var(--aurora-over) 14%, transparent)', padding: '2px 9px', borderRadius: 99, whiteSpace: 'nowrap' }}>
             {t.dashboard.budgetOverCount.replace('{n}', String(overCount))}
           </span>
         )}
@@ -80,9 +80,9 @@ export function BudgetAttentionCard({ title, items, categories, empty, wide }: {
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, marginBottom: 5 }}>
                 <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{b.categoryName}</span>
-                <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 11.5, color: 'var(--aurora-faint)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+                <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
                   <b style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, color }}>{formatPercent(pct)}</b>
-                  {' · '}{formatAmount(b.spent)} / {formatAmount(b.limit)}
+                  {' · '}{formatPair(b.spent, b.limit)}
                 </span>
               </div>
               <div style={{ position: 'relative', height: 6, borderRadius: 9, background: 'var(--aurora-gline)', overflow: 'hidden', display: 'flex' }}>
@@ -103,12 +103,12 @@ export function BudgetAttentionCard({ title, items, categories, empty, wide }: {
 
       const plannedEl = planned.length > 0 && (
         <>
-          <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 11.5, color: 'var(--aurora-faint)', margin: rows.length > 0 && !split ? '10px 0 2px' : '7px 0 2px', paddingTop: rows.length > 0 && !split ? 10 : 0, borderTop: rows.length > 0 && !split ? '1px solid var(--aurora-gline)' : 'none' }}>{t.dashboard.budgetPlanned}</p>
+          <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: rows.length > 0 && !split ? '10px 0 2px' : '7px 0 2px', paddingTop: rows.length > 0 && !split ? 10 : 0, borderTop: rows.length > 0 && !split ? '1px solid var(--aurora-gline)' : 'none' }}>{t.dashboard.budgetPlanned}</p>
           {planned.map(b => (
             <div key={b.categoryId} title={cents(b.spent) < cents(b.limit) ? undefined : t.expenses.categories.paidAsPlanned} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0' }}>
               {iconTile(b)}
               <span style={{ flex: 1, minWidth: 0, fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.categoryName}</span>
-              <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 11, fontWeight: 700, color: 'var(--aurora-lo)', background: 'color-mix(in srgb, var(--aurora-lo) 16%, transparent)', padding: '2px 8px', borderRadius: 99, whiteSpace: 'nowrap', flexShrink: 0 }}>
+              <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-lo)', background: 'color-mix(in srgb, var(--aurora-lo) 16%, transparent)', padding: '2px 8px', borderRadius: 99, whiteSpace: 'nowrap', flexShrink: 0 }}>
                 {cents(b.spent) < cents(b.limit)
                   ? t.dashboard.fixedWaiting.replace('{amount}', formatAmount(b.limit - b.spent))
                   : `✓ ${t.expenses.fixed.statusPaid}`}

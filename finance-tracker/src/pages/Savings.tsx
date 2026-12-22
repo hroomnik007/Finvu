@@ -46,7 +46,7 @@ const inputStyle: React.CSSProperties = {
 }
 
 const labelStyle: React.CSSProperties = {
-  fontSize: 12,
+  fontSize: 13,
   fontWeight: 600,
   color: 'var(--text2)',
   marginBottom: 4,
@@ -54,9 +54,9 @@ const labelStyle: React.CSSProperties = {
 }
 
 const cardTitle: React.CSSProperties = { fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }
-const mutedText: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 12.5, color: 'var(--aurora-lo)', margin: '8px 0 0', lineHeight: 1.45 }
+const mutedText: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', margin: '8px 0 0', lineHeight: 1.45 }
 const rowName: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 13.5, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
-const rowSub: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-lo)', marginTop: 2 }
+const rowSub: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', marginTop: 2 }
 const rowAmount: React.CSSProperties = { fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, color: 'var(--aurora-hi)', whiteSpace: 'nowrap', flexShrink: 0 }
 const newGoalBtn: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 12px', borderRadius: 10, border: 'none', background: 'var(--aurora-violet)', color: '#fff', fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }
 
@@ -395,7 +395,7 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
         <GoalInvites onJoined={openJoined} />
         {/* Hero: saved of the target, the bar under the whole row (H1) */}
         <HeroCard variant="income">
-          <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 8 }}>
+          <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 8 }}>
             {t.savings.totalSavingsLabel} · {pluralText(goalCount, t.savings.activeGoals, locale)}
           </div>
           <div className="hero-split">
@@ -412,15 +412,15 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
                   {formatAmountParts(animatedTotalSaved).rest}
                 </span>
               </div>
-              {totalTarget > 0 && <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12.5, color: 'var(--aurora-lo)', marginTop: 4 }}>{t.savings.ofAmount.replace('{amount}', formatAmount(totalTarget))}</div>}
+              {totalTarget > 0 && <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', marginTop: 4 }}>{t.savings.ofAmount.replace('{amount}', formatAmount(totalTarget))}</div>}
             </div>
             <div className="hero-stats" style={{ display: 'flex', gap: 8, marginTop: 14 }}>
               <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '10px 12px', flex: 1, minWidth: 0 }}>
-                <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{recommendedTitle}</div>
+                <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{recommendedTitle}</div>
                 <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-hi)' }}>{formatAmount(recommendedTotal)}</div>
               </div>
               <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '10px 12px', flex: 1, minWidth: 0 }}>
-                <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{t.savings.remainingLabel}</div>
+                <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{t.savings.remainingLabel}</div>
                 <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-hi)' }}>{formatAmount(Math.max(0, totalTarget - totalSaved))}</div>
               </div>
             </div>
@@ -548,12 +548,12 @@ function GoalRow({ goal, onClick }: { goal: SavingsGoal; onClick: () => void }) 
   const Icon = SAVINGS_ICON_MAP[goal.icon ?? ''] ?? Target
   const short = (d: string) => formatDateLocale(d, locale, { day: 'numeric', month: 'numeric' })
   const chip = (text: string, color: string) => (
-    <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 11.5, fontWeight: 700, padding: '2px 8px', borderRadius: 99, background: `color-mix(in srgb, ${color} 15%, transparent)`, color, whiteSpace: 'nowrap', flexShrink: 0 }}>{text}</span>
+    <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, padding: '2px 8px', borderRadius: 99, background: `color-mix(in srgb, ${color} 15%, transparent)`, color, whiteSpace: 'nowrap', flexShrink: 0 }}>{text}</span>
   )
   const state = done ? chip(t.savings.doneChip, 'var(--aurora-emerald)')
     : goal.paused ? chip(t.savings.pausedChip, 'var(--aurora-amber)')
     : passed ? chip(t.savings.deadlinePassedOn.replace('{date}', short(goal.deadline!)), 'var(--aurora-amber)')
-    : goal.deadline ? <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-lo)', whiteSpace: 'nowrap' }}>{t.savings.dueOn.replace('{date}', short(goal.deadline))}</span>
+    : goal.deadline ? <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', whiteSpace: 'nowrap' }}>{t.savings.dueOn.replace('{date}', short(goal.deadline))}</span>
     : null
   const sub = [`${formatAmount(goal.savedAmount)} ${t.savings.ofAmount.replace('{amount}', formatAmount(goal.targetAmount))}`, !done ? t.savings.missing.replace('{amount}', formatAmount(missing)) : formatPercent(100)].join(' · ')
   return (

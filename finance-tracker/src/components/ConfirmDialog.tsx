@@ -17,6 +17,8 @@ interface ConfirmDialogProps {
   detail?: string
   /** Label of the confirm button, when neither "Zmazať" nor "Potvrdiť" fits. */
   confirmLabel?: string
+  /** Label of the safe button, when "Zrušiť" would read as the action itself. */
+  cancelLabel?: string
 }
 
 /**
@@ -24,7 +26,7 @@ interface ConfirmDialogProps {
  * its message, focus moves to "Zrušiť" (the safe choice) and is kept inside
  * the dialog, Escape cancels, focus returns to the opener on close.
  */
-export function ConfirmDialog({ open, message, onConfirm, onCancel, neutral = false, detail, confirmLabel }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, message, onConfirm, onCancel, neutral = false, detail, confirmLabel, cancelLabel }: ConfirmDialogProps) {
   const { t } = useTranslation()
   const detailId = useId()
   const cancelRef = useRef<HTMLButtonElement>(null)
@@ -74,7 +76,7 @@ export function ConfirmDialog({ open, message, onConfirm, onCancel, neutral = fa
             disabled={guard.pending}
             style={{ flex: 1, background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', border: '1px solid transparent', borderRadius: 14, minHeight: 46, fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
           >
-            {t.common.cancel}
+            {cancelLabel ?? t.common.cancel}
           </button>
           <button
             type="button"

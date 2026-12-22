@@ -11,6 +11,7 @@ import { HeroCard, HeroFigure, HeroLedger } from '../components/HeroCard'
 import { HeroAmountPlaceholder, QueryError, Skeleton } from '../components/QueryState'
 import { SubscriptionSuggestions } from '../components/SubscriptionSuggestions'
 import { setFixedPrefill } from '../utils/fixedPrefill'
+import { ownCategory } from '../utils/ownCategory'
 import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
 import { SAVINGS_ICON_MAP } from '../utils/savingsIcons'
 import { useIncomes } from '../hooks/useIncomes'
@@ -73,10 +74,10 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
 
   // Family view lists every sharing member's rows; the server falls back to the
   // caller's own rows when they have no household / sharing is off.
-  const { incomes: allIncomes, isLoading: incLoading, isError: incError, refetch: incRetry } = useIncomes(month, year, dashView)
+  const { incomes: allIncomes, transfers: incomeTransfers, isLoading: incLoading, isError: incError, refetch: incRetry } = useIncomes(month, year, dashView)
   const { fixedExpenses: allMonthFixedExpenses, isLoading: fixLoading, isError: fixError, refetch: fixRetry } = useFixedExpenses(month, year, dashView)
   const { fixedExpenses: allFixedExpenses } = useFixedExpenses(undefined, undefined, dashView)
-  const { variableExpenses: allVariableExpenses, isLoading: varLoading, isError: varError, refetch: varRetry } = useVariableExpenses(month, year, dashView)
+  const { variableExpenses: allVariableExpenses, transfers: expenseTransfers, isLoading: varLoading, isError: varError, refetch: varRetry } = useVariableExpenses(month, year, dashView)
   const { categories } = useCategories()
   // A fixed expense only counts once its due day in the viewed month has
   // actually passed — see isFixedExpenseDue.
@@ -199,7 +200,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
         const dueYM = `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, '0')}`
         // The price valid in the month it falls due (a change may start next month)
         const price = [...(e.history ?? [])].reverse().find(h => h.from <= dueYM)?.amount ?? e.amount
-        return { ...e, amount: isPastMonth ? e.amount : price, dueYM, dueDate: toLocalISO(due), daysUntil: Math.round((due.getTime() - today.getTime()) / 86400000), paid: isPastMonth }
+        return { ...e, amount: isPastMonth ? e.amount : price, dueYM, dueDate: toLocalISO(due), daysUntil: Math.round((due.getTime() - today.getTime()) / 86400000), paid: isPastMonth, paidToday: !isPastMonth && due.getTime() === today.getTime() }
       })
       .filter(e => isPastMonth || !isEndedInMonth(e.endedOn, e.dueYM))
       // Only payments of the viewed month — next month's never show here
@@ -207,9 +208,11 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
       .sort((a, b) => isPastMonth ? a.dayOfMonth - b.dayOfMonth : a.daysUntil - b.daysUntil)
   }, [allFixedExpenses, year, month])
   const upcomingFixed = upcomingAll.slice(0, 4)
-  // Still to pay in the real current month (all of them, not only the four shown)
+  // Still to pay in the real current month (all of them, not only the four shown).
+  // Today's payment is already in the paid total (isFixedExpenseDue), so it is not
+  // waiting any more: this sum equals the forecast's "ešte čaká".
   const dueThisMonth = upcomingAll
-    .filter(e => !e.paid && e.dueYM === todayISO().slice(0, 7))
+    .filter(e => !e.paid && !e.paidToday && e.dueYM === todayISO().slice(0, 7))
     .reduce((sum, e) => sum + e.amount, 0)
 
   async function handleSaveTrackingDate() {
@@ -248,8 +251,9 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
   const lowestAhead = (() => {
     if (!isCurrentMonth || !summaryCards) return null
     const dayOf = (iso: string) => Number(iso.slice(8, 10)) || 1
-    const laterVariable = variableExpenses.filter(v => v.date > todayKey)
-    const laterOneOffIncome = incomes.filter(i => !i.recurring && i.date > todayKey)
+    // Transfers dated later are in the balance too, so they move on their day as well
+    const laterVariable = [...variableExpenses, ...expenseTransfers].filter(v => v.date > todayKey)
+    const laterOneOffIncome = [...incomes, ...incomeTransfers].filter(i => !i.recurring && i.date > todayKey)
     const events = [
       ...allMonthFixedExpenses.filter(f => !isFixedExpenseDue(f.dayOfMonth, month, year)).map(f => ({ day: f.dayOfMonth, amount: -f.amount })),
       ...incomes.filter(i => i.recurring && !isFixedExpenseDue(dayOf(i.date), month, year)).map(i => ({ day: dayOf(i.date), amount: i.amount })),
@@ -274,7 +278,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
         <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 24, fontWeight: 600, color: 'var(--aurora-hi)', letterSpacing: '-0.3px', lineHeight: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{greeting.text}</span>
       </div>
       <div style={{ textAlign: 'right', flexShrink: 0 }}>
-        <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 700, color: 'var(--aurora-faint)', marginBottom: 4 }}>{t.dashboard.today}</p>
+        <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-faint)', marginBottom: 4 }}>{t.dashboard.today}</p>
         <p style={{ fontSize: 13, color: 'var(--aurora-lo)', fontFamily: "'Manrope', sans-serif", margin: 0 }}>{todayStr}</p>
       </div>
     </div>
@@ -312,7 +316,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
   const heroSection = (
     <HeroCard variant="neutral">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 8 }}>
-        <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, minWidth: 0 }}>
+        <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, minWidth: 0 }}>
           {t.dashboard.totalBalance}
         </div>
         {/* Quiet link to the yearly overview (was a second primary button under the card) */}
@@ -355,7 +359,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
     dashLoading || dashFailed ? (
       <GlassCard radius={20} style={{ padding: 20 }}>
         <div role={dashLoading ? 'status' : undefined} aria-busy={dashLoading || undefined} aria-label={dashLoading ? t.common.loading : undefined} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
-          <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600 }}>{t.dashboard.expensesByCategory}</div>
+          <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600 }}>{t.dashboard.expensesByCategory}</div>
           {dashLoading
             ? <Skeleton width={180} height={180} radius={90} />
             : <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: '40px 0' }}>{t.common.loadFailed}</p>}
@@ -383,7 +387,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
           {upcomingFixed.length > 0 && !familyView && (
             <button
               onClick={() => onNavigate('fixed-expenses')}
-              style={{ fontSize: 12, fontWeight: 600, color: 'var(--aurora-cyan)', background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
+              style={{ fontSize: 13, fontWeight: 600, color: 'var(--aurora-cyan)', background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
             >
               {t.dashboard.showAll}
             </button>
@@ -394,8 +398,10 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
           // nested in the glass panel cost the names their width ("365 inves…")
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             {upcomingFixed.map((fe, i) => {
-              const badge = fe.paid ? { text: t.expenses.paid, color: 'var(--aurora-emerald)', bg: 'rgba(52,211,153,0.15)' } : countdownBadge(fe.daysUntil)
-              const cat = categories.find(c => c.id === fe.categoryId)
+              const badge = fe.paid ? { text: t.expenses.paid, color: 'var(--aurora-emerald)', bg: 'rgba(52,211,153,0.15)' }
+                : fe.paidToday ? { text: t.dashboard.paidToday, color: 'var(--aurora-emerald)', bg: 'color-mix(in srgb, var(--aurora-emerald) 15%, transparent)' }
+                : countdownBadge(fe.daysUntil)
+              const cat = ownCategory(categories, fe)
               const color = cat?.color ?? FALLBACK_COLOR
               const Icon = CATEGORY_ICON_MAP[cat?.icon ?? ''] ?? Tag
               const owner = familyView ? ownerOf(fe.ownerId) : undefined
@@ -406,7 +412,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-hi)', lineHeight: 1.25, overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{fe.label}</div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 3, fontFamily: "'Manrope', sans-serif", fontSize: 11, color: 'var(--aurora-faint)', whiteSpace: 'nowrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '2px 6px', flexWrap: 'wrap', marginTop: 3, fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', whiteSpace: 'nowrap' }}>
                       {!fe.paid && <span>{formatLongDate(fe.dueDate, { day: 'numeric', month: 'numeric' })}</span>}
                       <span style={{ fontWeight: 600, color: badge.color, background: badge.bg, padding: '1px 6px', borderRadius: 20 }}>{badge.text}</span>
                     </div>
@@ -426,7 +432,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
               )
             })}
             {dueThisMonth > 0 && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, paddingTop: 9, borderTop: '1px solid var(--aurora-gline)', fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, paddingTop: 9, borderTop: '1px solid var(--aurora-gline)', fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }}>
                 <span>{t.dashboard.dueThisMonthTotal}</span>
                 <span style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, color: 'var(--aurora-hi)', fontVariantNumeric: 'tabular-nums' }}>{formatAmount(dueThisMonth)}</span>
               </div>
@@ -439,7 +445,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
             {t.dashboard.allPaidThisMonth}
           </p>
         ) : (
-          <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', margin: 0 }}>{t.dashboard.noUpcomingPayments}</p>
+          <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0 }}>{t.dashboard.noUpcomingPayments}</p>
         )}
       </GlassCard>
   )
@@ -452,10 +458,10 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
         categories={categories}
         empty={(
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', margin: 0 }}>{t.dashboard.noLimits}</p>
+            <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0 }}>{t.dashboard.noLimits}</p>
             <button
               onClick={() => onNavigate('categories')}
-              style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, color: 'var(--aurora-violet-text)', background: 'color-mix(in srgb, var(--aurora-violet) 14%, transparent)', border: '1px solid color-mix(in srgb, var(--aurora-violet) 25%, transparent)', padding: '4px 8px', borderRadius: 8, cursor: 'pointer' }}
+              style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-violet-text)', background: 'color-mix(in srgb, var(--aurora-violet) 14%, transparent)', border: '1px solid color-mix(in srgb, var(--aurora-violet) 25%, transparent)', padding: '4px 8px', borderRadius: 8, cursor: 'pointer' }}
             >
               {t.dashboard.setLimits}
             </button>
@@ -495,7 +501,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
         title={isCurrentMonth || isFutureMonth ? t.dashboard.forecastTitle : t.dashboard.monthEnd}
         note={isCurrentMonth ? pluralText(daysInMonth - dayOfMonth, t.dashboard.daysLeft, locale) : undefined}
         rows={forecastRows}
-        resultLabel={(isCurrentMonth || isFutureMonth ? t.dashboard.fcResultEndEstimate : t.dashboard.fcResultEnd).replace('{month}', t.dashboard.monthsEndOf[month - 1])}
+        resultLabel={(isCurrentMonth || isFutureMonth ? t.dashboard.fcResultEndEstimate : t.dashboard.fcResultEnd).replace('{month}', t.dashboard.monthsLower[month - 1])}
         resultText={predictedBalanceText}
         resultColor={predictedBalanceColor}
         end={lowestAhead ? {
@@ -511,7 +517,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
             <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }}>{t.savings.dashboardTitle}</p>
             <button
               onClick={() => onNavigate('savings')}
-              style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', cursor: 'pointer', background: 'transparent', border: 'none' }}
+              style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', cursor: 'pointer', background: 'transparent', border: 'none' }}
             >
               {t.savings.viewAll}
             </button>
@@ -524,11 +530,11 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
               return (
                 <div key={goal.id}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-                    <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', display: 'flex', alignItems: 'center', gap: 5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', display: 'flex', alignItems: 'center', gap: 5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {(() => { const Icon = SAVINGS_ICON_MAP[goal.icon ?? ''] ?? Target; return <Icon size={13} color={goal.color ?? 'var(--aurora-violet)'} strokeWidth={1.8} style={{ flexShrink: 0 }} /> })()}
                       {goal.name}
                     </span>
-                    <span style={{ fontSize: 12, fontFamily: "'Outfit', sans-serif", color: 'var(--aurora-faint)', flexShrink: 0, marginLeft: 8 }}>{pctLabel}</span>
+                    <span style={{ fontSize: 13, fontFamily: "'Outfit', sans-serif", color: 'var(--aurora-faint)', flexShrink: 0, marginLeft: 8 }}>{pctLabel}</span>
                   </div>
                   <div style={{ height: 6, borderRadius: 99, background: 'var(--aurora-gline)', overflow: 'hidden' }}>
                     <div style={{ height: '100%', borderRadius: 99, width: `${pct}%`, background: goal.color ?? 'var(--aurora-violet)', transition: 'width 0.4s' }} />
@@ -573,7 +579,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
               <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0 }}>{t.dashboard.trackingFromNote}</p>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <label style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, color: 'var(--aurora-lo)' }}>{t.onboarding.trackingLabel}</label>
+              <label style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-lo)' }}>{t.onboarding.trackingLabel}</label>
               <input
                 type="date"
                 value={trackingDate}

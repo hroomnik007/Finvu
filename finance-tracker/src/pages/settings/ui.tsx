@@ -34,7 +34,7 @@ export function SettingRow({ label, sublabel, children }: { label: string; subla
     <div className="settings-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', rowGap: 8, gap: 16, padding: '13px 20px' }}>
       <div style={{ minWidth: 0, flex: 1 }}>
         <p id={labelId} style={{ fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 500, color: 'var(--aurora-hi)', margin: 0 }}>{label}</p>
-        {sublabel && <p id={descId} style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', marginTop: 2 }}>{sublabel}</p>}
+        {sublabel && <p id={descId} style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', marginTop: 2 }}>{sublabel}</p>}
       </div>
       <SettingRowLabel.Provider value={{ labelId, descId }}>
         <div style={{ flexShrink: 0 }}>{children}</div>
@@ -58,7 +58,7 @@ export function ChevronRow({ icon: Icon, iconColor, iconBg, label, sublabel, onC
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 500, color: 'var(--aurora-hi)' }}>{label}</div>
-        {sublabel && <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', marginTop: 2 }}>{sublabel}</div>}
+        {sublabel && <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', marginTop: 2 }}>{sublabel}</div>}
       </div>
       <ChevronRight size={16} style={{ color: 'var(--aurora-faint)', flexShrink: 0 }} />
     </button>

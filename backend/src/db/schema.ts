@@ -174,6 +174,8 @@ export const transactions = pgTable(
     tagId: uuid("tag_id").references(() => tags.id, { onDelete: "set null" }),
     // Rows of one split payment share the id of the row that was split (migration 040)
     splitGroup: uuid("split_group"),
+    // Transfer between household members: moves the balance, counts in no total (migration 044)
+    isTransfer: boolean("is_transfer").default(false).notNull(),
     householdId: integer("household_id").references(() => households.id, { onDelete: "set null" }),
     createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at").defaultNow().notNull(),

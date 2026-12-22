@@ -20,6 +20,10 @@ import { pluralCount } from '../utils/plural'
 import { MemberAvatar } from '../components/MemberAvatar'
 import { useHousehold } from '../hooks/useHousehold'
 import { effectiveMemberFilter, memberFilterOptions, type MemberFilter } from '../utils/householdMembers'
+import { ownCategory } from '../utils/ownCategory'
+import { useCategories } from '../hooks/useCategories'
+import { useTransfers } from '../hooks/useTransfers'
+import { TransferIcon } from '../components/Transfer'
 import { chipColors } from '../utils/chip'
 
 const PAGE = 50
@@ -33,10 +37,10 @@ const fieldStyle: React.CSSProperties = {
 }
 const labelStyle: React.CSSProperties = {
   display: 'flex', flexDirection: 'column', gap: 4, fontFamily: "'Manrope', sans-serif",
-  fontSize: 12, fontWeight: 700, color: 'var(--aurora-faint)', flex: '1 1 140px', minWidth: 0,
+  fontSize: 13, fontWeight: 700, color: 'var(--aurora-faint)', flex: '1 1 140px', minWidth: 0,
 }
 const chipStyle = (active: boolean): React.CSSProperties => ({
-  padding: '7px 14px', borderRadius: 12, fontSize: 12.5, fontWeight: 600, cursor: 'pointer', fontFamily: "'Manrope', sans-serif",
+  padding: '7px 14px', borderRadius: 12, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: "'Manrope', sans-serif",
   // Same active state as the filter pills on Variabilné / Fixné
   ...chipColors(active),
 })
@@ -83,6 +87,9 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
   useEffect(() => { try { sessionStorage.removeItem(SEARCH_TAG_KEY) } catch { /* private mode */ } }, [])
   const [paging, setPaging] = useState({ key: '', limit: PAGE })
   const { members } = useHousehold()
+  const { categories } = useCategories()
+  const { transferNote } = useTransfers()
+  const daySummary = (n: number, sum: string) => (n > 1 ? `${pluralCount(n, t.common.txCount, locale)} · ${sum}` : undefined)
 
   // Member filter and avatars only make sense when the results mix several
   // sharing members' rows (family scope in a household).
@@ -246,17 +253,17 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
         <div className="search-results">
         {(
           <>
-            <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', margin: 0 }}>
+            <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0 }}>
               {isFetching && !data ? '…' : !hasFilter ? t.dashboard.recentTransactions : results.length === 0 ? t.search.none : t.search.count.replace('{n}', String(total))}
             </p>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
-              {groupByDay(results, r => r.date, r => (r.type === 'income' ? r.amount : -r.amount)).map(group => {
+              {groupByDay(results, r => r.date, r => (r.isTransfer ? 0 : r.type === 'income' ? r.amount : -r.amount)).map(group => {
                 const { dayNum, weekday, full } = dayHeaderParts(group.date, locale)
                 // Search spans months/years, so the header also names the month.
                 const monthYear = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(new Date(group.date + 'T12:00:00'))
                 return (
                   <div key={group.date} style={{ marginBottom: 12 }}>
-                    <DayHeader dayNum={dayNum} weekday={`${weekday} · ${monthYear}`} full={full} summary={`${pluralCount(group.items.length, t.common.txCount, locale)} · ${signedAmount(group.total, formatAmount)}`} />
+                    <DayHeader dayNum={dayNum} weekday={`${weekday} · ${monthYear}`} full={full} summary={daySummary(group.items.filter(r => !r.isTransfer).length, signedAmount(group.total, formatAmount))} />
                     <DenseCard>
                       {group.items.map(r => {
                         const label = r.isFixed ? parseDescription(r.description, 1).label : r.description ?? ''
@@ -271,25 +278,27 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
                             )}
                             {(() => {
                               // Category icon like every other list; an income without a category gets the income arrow
-                              const color = r.categoryColor ?? (income ? 'var(--aurora-emerald)' : '#9D84D4')
-                              const Icon = r.categoryIcon ? (CATEGORY_ICON_MAP[r.categoryIcon] ?? Tag) : income ? ArrowUp : Tag
+                              if (r.isTransfer) return <TransferIcon />
+                              const cat = ownCategory(categories, r)
+                              const color = cat?.color ?? (income ? 'var(--aurora-emerald)' : '#9D84D4')
+                              const Icon = cat ? (CATEGORY_ICON_MAP[cat.icon] ?? Tag) : income ? ArrowUp : Tag
                               return (
-                                <div style={{ width: 38, height: 38, borderRadius: 12, background: r.categoryColor ? r.categoryColor + '25' : 'color-mix(in srgb, ' + color + ' 15%, transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                <div style={{ width: 38, height: 38, borderRadius: 12, background: cat ? cat.color + '25' : 'color-mix(in srgb, ' + color + ' 15%, transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                   <Icon size={17} color={color} strokeWidth={1.8} />
                                 </div>
                               )
                             })()}
                             <div style={{ flex: 1, minWidth: 0 }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)' }}>
-                                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label || '—'}</span>
+                                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label || (r.isTransfer ? t.household.transfer : '—')}</span>
                                 {r.isFixed && <Repeat size={11} color="var(--aurora-faint)" aria-label={t.search.fixed} />}
                               </div>
-                              {r.categoryName && (
-                                <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.categoryName}</div>
+                              {(r.isTransfer || r.categoryName) && (
+                                <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.isTransfer ? transferNote(r.type, r.userId) : r.categoryName}</div>
                               )}
                             </div>
-                            <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 15, fontWeight: 700, color: income ? 'var(--aurora-emerald)' : 'var(--aurora-expense)', whiteSpace: 'nowrap' }}>
-                              {income ? '+' : '\u2212'}{formatAmount(r.amount)}
+                            <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 15, fontWeight: 700, color: r.isTransfer ? 'var(--aurora-lo)' : income ? 'var(--aurora-emerald)' : 'var(--aurora-expense)', whiteSpace: 'nowrap' }}>
+                              {r.isTransfer ? '' : income ? '+' : '\u2212'}{formatAmount(r.amount)}
                             </div>
                           </DenseRow>
                         )

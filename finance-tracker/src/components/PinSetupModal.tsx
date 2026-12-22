@@ -207,7 +207,7 @@ export function PinSetupModal({ open, onClose, onSetPin, identityCheck = null, o
             {identityCheck === 'google' ? (
               <>
                 <p style={{ fontSize: 13, color: 'var(--text3)', textAlign: 'center' }}>{t.pin.identityGoogleHint}</p>
-                {identityError && <p style={{ fontSize: 12, color: '#f87171', margin: 0, textAlign: 'center' }}>{identityError}</p>}
+                {identityError && <p style={{ fontSize: 13, color: '#f87171', margin: 0, textAlign: 'center' }}>{identityError}</p>}
                 <button
                   type="button"
                   onClick={() => googleReauth()}
@@ -219,7 +219,7 @@ export function PinSetupModal({ open, onClose, onSetPin, identityCheck = null, o
             ) : identityCheck === 'password' ? (
               <>
                 <p style={{ fontSize: 13, color: 'var(--text3)', textAlign: 'center' }}>{t.pin.identityPasswordHint}</p>
-                {identityError && <p style={{ fontSize: 12, color: '#f87171', margin: 0, textAlign: 'center' }}>{identityError}</p>}
+                {identityError && <p style={{ fontSize: 13, color: '#f87171', margin: 0, textAlign: 'center' }}>{identityError}</p>}
                 <input
                   type="password"
                   autoFocus
@@ -243,7 +243,7 @@ export function PinSetupModal({ open, onClose, onSetPin, identityCheck = null, o
             ) : (
               <>
                 <p style={{ fontSize: 13, color: 'var(--text3)', textAlign: 'center' }}>{t.pin.identityPinHint}</p>
-                {identityError && <p style={{ fontSize: 12, color: '#f87171', margin: 0, textAlign: 'center' }}>{identityError}</p>}
+                {identityError && <p style={{ fontSize: 13, color: '#f87171', margin: 0, textAlign: 'center' }}>{identityError}</p>}
                 <div style={{ display: 'flex', gap: 16 }} className={shake ? 'pin-shake' : ''}>
                   {[0,1,2,3].map(i => (
                     <div key={i} style={{

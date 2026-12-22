@@ -60,6 +60,7 @@ export async function buildSummary(
     .from(transactions)
     .where(and(
       inArray(transactions.userId, loadIds),
+      eq(transactions.isTransfer, false),
       or(
         and(eq(transactions.isFixed, false), gte(transactions.date, monthStart(prev.year, prev.month)), lt(transactions.date, monthStart(next.year, next.month))),
         and(eq(transactions.isFixed, true), lt(transactions.date, monthStart(shiftMonth(year, month, 2).year, shiftMonth(year, month, 2).month))),

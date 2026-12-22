@@ -46,6 +46,7 @@ export interface ActivityItem {
   created_at: string
   /** Name of the transaction's category; null when uncategorized. */
   category_name?: string | null
+  is_transfer?: boolean
 }
 
 export async function createHousehold(name: string): Promise<HouseholdData> {

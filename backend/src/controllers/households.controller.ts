@@ -305,6 +305,8 @@ export async function getMonthlyStats(req: AuthRequest, res: Response): Promise<
     .where(and(
       inArray(transactions.userId, members),
       eq(transactions.isFixed, false),
+      // A transfer between members is neither income nor an expense of the household
+      eq(transactions.isTransfer, false),
       sql`${transactions.date} >= ${start}`,
       sql`${transactions.date} < ${nextMonth}`,
     ))
@@ -417,6 +419,7 @@ export async function getActivity(req: AuthRequest, res: Response): Promise<void
       createdByName: users.name,
       createdAt: transactions.createdAt,
       categoryName: categories.name,
+      isTransfer: transactions.isTransfer,
     })
     .from(transactions)
     .leftJoin(users, eq(transactions.createdBy, users.id))
@@ -443,6 +446,7 @@ export async function getActivity(req: AuthRequest, res: Response): Promise<void
       created_by_name: r.createdByName,
       created_at: r.createdAt,
       category_name: r.categoryName ?? null,
+      is_transfer: r.isTransfer,
     }))
   );
 }

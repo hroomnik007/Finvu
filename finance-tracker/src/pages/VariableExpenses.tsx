@@ -21,6 +21,7 @@ import { useVariableExpenses } from '../hooks/useVariableExpenses'
 import { useFixedExpenses } from '../hooks/useFixedExpenses'
 import { useCategories } from '../hooks/useCategories'
 import { BudgetOverviewCard } from '../components/BudgetOverviewCard'
+import type { BudgetOverviewItem } from '../components/BudgetOverviewCard'
 import { budgetLevel, compareBudget, limitIsFixedOnly } from '../utils/budgetLevel'
 import { BudgetPreview } from '../components/BudgetPreview'
 import { useBudgetStatus } from '../hooks/useBudgetStatus'
@@ -35,7 +36,7 @@ import { useCategoriesByUsage } from '../hooks/useCategoryUsage'
 import { useCategorySuggestion } from '../hooks/useCategorySuggestion'
 import { SuggestedCategoryHint } from '../components/SuggestedCategoryHint'
 import { useUndoableDelete } from '../hooks/useUndoableDelete'
-import type { VariableExpense, BudgetStatus } from '../types'
+import type { VariableExpense } from '../types'
 import { useOffline } from '../hooks/useOfflineQueue'
 import { PendingBadge } from '../components/OfflineStatus'
 import { rowActions } from '../utils/queuedRows'
@@ -46,6 +47,10 @@ import { CategoryCircle, CategoryPicker } from '../components/CategoryPicker'
 import React from 'react'
 import { AmountEntry } from '../components/AmountEntry'
 import { decimalSeparator, formatAmountInput, parseAmountInput } from '../utils/amountInput'
+import { useSharedBudgets, withTyped } from '../hooks/useSharedBudgets'
+import { useTransfers } from '../hooks/useTransfers'
+import { TransferIcon, TransferToggle } from '../components/Transfer'
+import { ownCategory } from '../utils/ownCategory'
 import { useRowOwner } from '../hooks/useRowOwner'
 import { MemberAvatar } from '../components/MemberAvatar'
 import { chipColors } from '../utils/chip'
@@ -65,14 +70,16 @@ interface VarForm {
   date: string
   /** Trip / project tag ('' = none) */
   tagId: string
+  /** Transfer to another household member: no category, counts in no total */
+  transfer: boolean
 }
 
-const emptyForm = (month: number, year: number): VarForm => ({ amount: '', categoryId: '', note: '', date: defaultEntryDate(month, year), tagId: '' })
+const emptyForm = (month: number, year: number): VarForm => ({ amount: '', categoryId: '', note: '', date: defaultEntryDate(month, year), tagId: '', transfer: false })
 
 
 const pillStyle = (active: boolean): React.CSSProperties => ({
   display: 'inline-flex', alignItems: 'center', gap: 6,
-  padding: '8px 14px', borderRadius: 14, fontSize: 12,
+  padding: '8px 14px', borderRadius: 14, fontSize: 13,
   fontWeight: 600, cursor: 'pointer',
   ...chipColors(active),
   fontFamily: "'Manrope', sans-serif", transition: 'all 0.15s', whiteSpace: 'nowrap',
@@ -86,12 +93,16 @@ function openCategory(id: string) {
   window.location.hash = 'categories'
 }
 export function VariableExpensesPage({ month, year, showToast, scope = 'personal' }: VariableExpensesPageProps) {
-  const { variableExpenses, isLoading: listLoading, isError: listError, refetch: listRetry, addVariableExpense, updateVariableExpense, deleteVariableExpense } =
+  const { variableExpenses, transfers, isLoading: listLoading, isError: listError, refetch: listRetry, addVariableExpense, updateVariableExpense, deleteVariableExpense } =
     useVariableExpenses(month, year, scope)
   const listFailed = listError && variableExpenses.length === 0
   const { fixedExpenses } = useFixedExpenses(month, year, scope)
   const { categories, addCategory } = useCategories()
   const budgetStatuses = useBudgetStatus({ categories, variableExpenses, fixedExpenses, month, year, family: scope === 'family' })
+  // A shared category's limit is common: its state comes from the whole family's
+  // spend also in the personal view (the user's own number stays the main one)
+  const { sharedBudgetOf } = useSharedBudgets(categories, month, year)
+  const { canTransfer, transferNote } = useTransfers()
   const { isMine, ownerOf } = useRowOwner(scope)
   const { formatAmount, formatAmountParts, formatPercent } = useFormatters()
   const { t, locale } = useTranslation()
@@ -133,7 +144,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
     setSelectedIds(new Set([e.id!]))
   }
   const selectButton = (
-    <button type="button" onClick={() => setSelectMode(true)} style={{ padding: 0, background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 12.5, fontWeight: 700, color: 'var(--aurora-violet-text)', whiteSpace: 'nowrap' }}>
+    <button type="button" className="hit-44" onClick={() => setSelectMode(true)} style={{ padding: 0, background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-violet-text)', whiteSpace: 'nowrap' }}>
       {t.expenses.variable.selectShort}
     </button>
   )
@@ -184,17 +195,20 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
   }
 
   const categoriesMap = useMemo(() => new Map(categories.map(c => [c.id, c])), [categories])
-  const getCategoryById = useCallback((id: string) => categoriesMap.get(id) ?? null, [categoriesMap])
-  // Another member's row carries the id of their own category: fall back to its name / icon / colour
-  const catOf = (e: VariableExpense) => getCategoryById(e.categoryId)
-    ?? (e.categoryName ? { name: e.categoryName, icon: e.categoryIcon ?? '', color: e.categoryColor ?? '#9D84D4' } : null)
+  const catOf = (e: VariableExpense) => ownCategory(categories, e)
+  const budgetItems: BudgetOverviewItem[] = budgetStatuses.map(b => {
+    const shared = sharedBudgetOf(b.categoryId)
+    return { ...b, percentage: shared?.percentage ?? b.percentage, shared }
+  })
   const getBudgetForCat = (catId: string) => budgetStatuses.find(b => b.categoryId === catId)
 
   const selectedCatId = form.categoryId || null
-  const liveBudget = selectedCatId ? getBudgetForCat(selectedCatId) : null
+  const liveBudget = selectedCatId && !form.transfer ? getBudgetForCat(selectedCatId) : null
   const liveAmount = parseAmountInput(form.amount) ?? 0
   const liveSpent = (liveBudget?.spent ?? 0) + (editing ? 0 : liveAmount)
   const liveLimit = liveBudget?.limit
+  const sharedNow = liveBudget ? sharedBudgetOf(selectedCatId) : undefined
+  const liveShared = sharedNow && withTyped(sharedNow, editing ? 0 : liveAmount)
 
   const openAdd = () => {
     setEditing(null)
@@ -209,7 +223,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
   const openEdit = (e: VariableExpense) => {
     if (!rowActions(e, offline, isMine(e.created_by)).canEdit) { if (offline) notify(t.offline.editOffline); return }
     setEditing(e)
-    setForm({ amount: formatAmountInput(e.amount, decimalSeparator(locale)), categoryId: String(e.categoryId), note: e.note, date: e.date, tagId: e.tagId ?? '' })
+    setForm({ amount: formatAmountInput(e.amount, decimalSeparator(locale)), categoryId: String(e.categoryId), note: e.note, date: e.date, tagId: e.tagId ?? '', transfer: !!e.transfer })
     setNewCatMode(false)
     setSheetOpen(true)
   }
@@ -223,7 +237,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
 
   // Second line of a row: category (when the note is the title) and tag
   const metaLine = (e: VariableExpense, subtitle: string) => (subtitle || e.tagName) ? (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', marginTop: 2, minWidth: 0 }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', marginTop: 2, minWidth: 0 }}>
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{[subtitle, e.tagName ? `#${e.tagName}` : ''].filter(Boolean).join(' · ')}</span>
     </div>
   ) : null
@@ -231,33 +245,36 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
   const handleSave = async () => {
     const amount = (parseAmountInput(form.amount) ?? NaN)
     if (isNaN(amount) || amount <= 0) return
-    if (newCatMode ? !newCatName.trim() : !form.categoryId) return
+    if (!form.transfer && (newCatMode ? !newCatName.trim() : !form.categoryId)) return
 
     try {
       let catId: string
-      if (newCatMode) {
+      if (form.transfer) {
+        catId = ''
+      } else if (newCatMode) {
         catId = await addCategory({ name: newCatName, color: '#9D84D4', icon: '📦', type: 'expense' })
         // If the expense itself fails, a retry must not create the category again.
         setForm(f => ({ ...f, categoryId: catId })); setNewCatMode(false); setNewCatName('')
       } else {
         catId = form.categoryId
-        const bs = getBudgetForCat(catId)
+        const own = getBudgetForCat(catId)
+        const bs = own && { ...own, ...sharedBudgetOf(catId) }
         if (bs) {
           // Editing: the row's old amount is already in `spent` when it stays in this category
           const already = editing && String(editing.categoryId) === String(catId) ? editing.amount : 0
           const newSpent = bs.spent - already + amount
           const newPct = (newSpent / bs.limit) * 100
-          if (newPct >= 100 && bs.percentage < 100) showToast(t.expenses.variable.toastLimitExceeded.replace('{name}', bs.categoryName))
+          if (newPct > 100 && bs.percentage <= 100) showToast(t.expenses.variable.toastLimitExceeded.replace('{name}', bs.categoryName).replace('{amount}', formatAmount(newSpent - bs.limit)))
           else if (newPct >= 90 && bs.percentage < 90) showToast(t.expenses.variable.toastLimitWarning.replace('{name}', bs.categoryName))
         }
       }
 
       if (editing?.id) {
-        await updateVariableExpense(editing.id, { amount, categoryId: catId, note: form.note, date: form.date, tagId: form.tagId || null })
+        await updateVariableExpense(editing.id, { amount, categoryId: catId, note: form.note, date: form.date, tagId: form.transfer ? null : form.tagId || null, transfer: form.transfer })
         setSheetOpen(false)
         feedback.saved()
       } else {
-        const id = await addVariableExpense({ amount, categoryId: catId, note: form.note, date: form.date, tagId: form.tagId || null })
+        const id = await addVariableExpense({ amount, categoryId: catId, note: form.note, date: form.date, tagId: form.transfer ? null : form.tagId || null, transfer: form.transfer })
         setSheetOpen(false)
         feedback.saved(() => deleteVariableExpense(id))
       }
@@ -357,18 +374,24 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
     }
   })()
 
+  // The list also shows transfers between members (not under a category filter:
+  // they have none); the day's count and total leave them out
+  const listed = useMemo(
+    () => (activeCategory ? filteredSorted : [...filteredSorted, ...transfers].sort((a, b) => b.date.localeCompare(a.date))),
+    [filteredSorted, transfers, activeCategory])
   const dayGroups = useMemo(() => {
-    return filteredSorted.reduce<Array<{ date: string; dayNum: number; weekday: string; full: string; items: VariableExpense[]; dayTotal: number }>>((acc, e) => {
-      const last = acc[acc.length - 1]
-      if (last?.date === e.date) {
-        last.items.push(e)
-        last.dayTotal += e.amount
-      } else {
-        acc.push({ date: e.date, ...dayHeaderParts(e.date, locale), items: [e], dayTotal: e.amount })
+    return listed.reduce<Array<{ date: string; dayNum: number; weekday: string; full: string; items: VariableExpense[]; dayTotal: number; dayCount: number }>>((acc, e) => {
+      let last = acc[acc.length - 1]
+      if (last?.date !== e.date) {
+        last = { date: e.date, ...dayHeaderParts(e.date, locale), items: [], dayTotal: 0, dayCount: 0 }
+        acc.push(last)
       }
+      last.items.push(e)
+      if (!e.transfer) { last.dayTotal += e.amount; last.dayCount++ }
       return acc
     }, [])
-  }, [filteredSorted, locale])
+  }, [listed, locale])
+  const daySummary = (n: number, total: number) => (n > 1 ? `${pluralCount(n, t.common.txCount, locale)} · −${formatAmount(total)}` : undefined)
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
@@ -383,7 +406,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
 
           {/* Hero wallet card */}
           <HeroCard variant="expense" compact>
-            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 6 }}>
+            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 6 }}>
               {t.expenses.variable.title} · {MONTH_NAME_VAR} {year}
             </div>
             {/* Hero (VH V1, phone and desktop): sentence, the month by category in the bar, a ledger strip */}
@@ -398,7 +421,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
           </HeroCard>
 
           {/* Category filter pills (the whole row on the phone) + "Označiť viac" on desktop; on the phone "Označiť" sits in the list's first day header */}
-          {(categoriesWithExpenses.length > 0 || (!selectMode && filteredSorted.length > 0)) && (
+          {(categoriesWithExpenses.length > 0 || (!selectMode && listed.length > 0)) && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
               <div style={{ display: 'flex', gap: 8, overflowX: 'auto', flexWrap: 'nowrap', flex: 1, minWidth: 0 }}>
                 {categoriesWithExpenses.length > 0 && (
@@ -416,8 +439,8 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
                   )
                 })}
               </div>
-              {!selectMode && filteredSorted.length > 0 && (
-                <button type="button" className="hidden lg:inline-flex" onClick={() => setSelectMode(true)} style={{ padding: '8px 14px', borderRadius: 14, fontSize: 12, fontWeight: 600, cursor: 'pointer', fontFamily: "'Manrope', sans-serif", background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', border: '1px solid transparent', whiteSpace: 'nowrap', flexShrink: 0 }}>
+              {!selectMode && listed.length > 0 && (
+                <button type="button" className="hidden lg:inline-flex" onClick={() => setSelectMode(true)} style={{ padding: '8px 14px', borderRadius: 14, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: "'Manrope', sans-serif", background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', border: '1px solid transparent', whiteSpace: 'nowrap', flexShrink: 0 }}>
                   {t.expenses.variable.selectMode}
                 </button>
               )}
@@ -426,7 +449,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
 
           {/* Mobile: day-grouped GlassCard rows */}
           <div className="lg:hidden" style={{ paddingBottom: 'var(--page-pad-bottom)' }} onClick={() => setOpenSwipeId(null)}>
-            {listLoading ? <ListSkeleton /> : listFailed ? <QueryError onRetry={listRetry} /> : filteredSorted.length === 0 ? (
+            {listLoading ? <ListSkeleton /> : listFailed ? <QueryError onRetry={listRetry} /> : listed.length === 0 ? (
               <GlassCard radius={18}>
                 <div className="empty-state">
                   <Receipt size={40} color="var(--aurora-faint)" style={{ marginBottom: 4 }} />
@@ -436,28 +459,28 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
                 </div>
               </GlassCard>
             ) : (
-              dayGroups.map(({ date, dayNum, weekday, full, items, dayTotal }, gi) => (
+              dayGroups.map(({ date, dayNum, weekday, full, items, dayTotal, dayCount }, gi) => (
                 <div key={date} style={{ marginBottom: 16 }}>
-                  <DayHeader dayNum={dayNum} weekday={weekday} full={full} summary={`${pluralCount(items.length, t.common.txCount, locale)} · −${formatAmount(dayTotal)}`} action={gi === 0 && !selectMode ? selectButton : undefined} />
+                  <DayHeader dayNum={dayNum} weekday={weekday} full={full} summary={daySummary(dayCount, dayTotal)} action={gi === 0 && !selectMode ? selectButton : undefined} />
                   <DenseCard>
                     {items.map(e => {
-                      const cat = catOf(e)
+                      const cat = e.transfer ? null : catOf(e)
                       const owner = ownerOf(e.created_by)
-                      const name = e.note || cat?.name || t.expenses.variable.defaultExpense
+                      const name = e.note || cat?.name || (e.transfer ? t.household.transfer : t.expenses.variable.defaultExpense)
                       // The day header carries the date; the row keeps just the category.
-                      const subtitle = e.note ? (cat?.name ?? '—') : ''
+                      const subtitle = e.transfer ? transferNote('expense', e.created_by) : e.note ? (cat?.name ?? '—') : ''
                       return (
                         <SwipeableRow key={e.id} radius={0} disabled={!rowActions(e, offline, isMine(e.created_by)).canDelete} onDelete={() => removeWithUndo(e.id!)} isOpen={openSwipeId === e.id} onOpen={() => setOpenSwipeId(e.id!)}>
                           <DenseRow onClick={() => rowClick(e)} onLongPress={() => startSelectWith(e)} selected={selectedIds.has(e.id!)}>
-                            <div style={{ width: 38, height: 38, borderRadius: 12, background: (cat?.color ?? '#9D84D4') + '25', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                            {e.transfer ? <TransferIcon /> : <div style={{ width: 38, height: 38, borderRadius: 12, background: (cat?.color ?? '#9D84D4') + '25', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                               {(() => { const Icon = CATEGORY_ICON_MAP[cat?.icon ?? ''] ?? Tag; return <Icon size={17} color={cat?.color ?? '#9D84D4'} strokeWidth={1.8} /> })()}
-                            </div>
+                            </div>}
                             <div style={{ flex: 1, minWidth: 0 }}>
                               <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>{name}</span>
                               {metaLine(e, subtitle)}
                               <PendingBadge state={e.pending} />
                             </div>
-                            <span style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 15, color: 'var(--aurora-expense)', flexShrink: 0 }}>−{formatAmount(e.amount)}</span>
+                            <span style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 15, color: e.transfer ? 'var(--aurora-lo)' : 'var(--aurora-expense)', flexShrink: 0 }}>{e.transfer ? '' : '−'}{formatAmount(e.amount)}</span>
                             {owner && <span title={owner.name} style={{ display: 'flex', flexShrink: 0 }}><MemberAvatar userId={owner.id} userName={owner.name} size={22} avatarUrl={owner.avatar_url} /></span>}
                           </DenseRow>
                         </SwipeableRow>
@@ -471,7 +494,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
 
           {/* Desktop: day-grouped GlassCard rows */}
           <div className="hidden lg:block">
-            {listLoading ? <ListSkeleton /> : listFailed ? <QueryError onRetry={listRetry} /> : filteredSorted.length === 0 ? (
+            {listLoading ? <ListSkeleton /> : listFailed ? <QueryError onRetry={listRetry} /> : listed.length === 0 ? (
               <GlassCard radius={20}>
                 <div className="empty-state">
                   <Receipt size={40} color="var(--aurora-faint)" style={{ marginBottom: 4 }} />
@@ -481,20 +504,20 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
                 </div>
               </GlassCard>
             ) : (
-              dayGroups.map(({ date, dayNum, weekday, full, items, dayTotal }) => (
+              dayGroups.map(({ date, dayNum, weekday, full, items, dayTotal, dayCount }) => (
                 <div key={date} style={{ marginBottom: 20 }}>
-                  <DayHeader dayNum={dayNum} weekday={weekday} full={full} summary={`${pluralCount(items.length, t.common.txCount, locale)} · −${formatAmount(dayTotal)}`} />
+                  <DayHeader dayNum={dayNum} weekday={weekday} full={full} summary={daySummary(dayCount, dayTotal)} />
                   <DenseCard>
                     {items.map(e => {
-                      const cat = catOf(e)
+                      const cat = e.transfer ? null : catOf(e)
                       const owner = ownerOf(e.created_by)
-                      const name = e.note || cat?.name || t.expenses.variable.defaultExpense
-                      const subtitle = e.note ? (cat?.name ?? '—') : ''
+                      const name = e.note || cat?.name || (e.transfer ? t.household.transfer : t.expenses.variable.defaultExpense)
+                      const subtitle = e.transfer ? transferNote('expense', e.created_by) : e.note ? (cat?.name ?? '—') : ''
                       return (
                         <DenseRow className="expense-row" key={e.id} onClick={() => rowClick(e)} selected={selectedIds.has(e.id!)}>
-                          <div style={{ width: 38, height: 38, borderRadius: 12, background: (cat?.color ?? '#9D84D4') + '25', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                          {e.transfer ? <TransferIcon /> : <div style={{ width: 38, height: 38, borderRadius: 12, background: (cat?.color ?? '#9D84D4') + '25', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                             {(() => { const Icon = CATEGORY_ICON_MAP[cat?.icon ?? ''] ?? Tag; return <Icon size={17} color={cat?.color ?? '#9D84D4'} strokeWidth={1.8} /> })()}
-                          </div>
+                          </div>}
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>{name}</span>
                             {metaLine(e, subtitle)}
@@ -502,7 +525,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
                           </div>
                           <div className="row-end" style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }} onClick={ev => { if (!selectMode) ev.stopPropagation() }}>
                             {owner && <span title={owner.name} style={{ display: 'flex' }}><MemberAvatar userId={owner.id} userName={owner.name} size={22} avatarUrl={owner.avatar_url} /></span>}
-                            <span className="row-amount" style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 15, color: 'var(--aurora-expense)' }}>−{formatAmount(e.amount)}</span>
+                            <span className="row-amount" style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 15, color: e.transfer ? 'var(--aurora-lo)' : 'var(--aurora-expense)' }}>{e.transfer ? '' : '−'}{formatAmount(e.amount)}</span>
                             <span className="expense-actions" style={{ display: 'inline-flex', gap: 4 }}>
                             {!selectMode && isMine(e.created_by) && <button onClick={() => openEdit(e)} disabled={!rowActions(e, offline, isMine(e.created_by)).canEdit} className="btn-icon" aria-label={t.common.edit} title={t.common.edit} style={{ color: 'var(--aurora-faint)' }}><Edit2 size={13} /></button>}
                             {!selectMode && isMine(e.created_by) && <button onClick={() => removeWithUndo(e.id!)} disabled={!rowActions(e, offline, isMine(e.created_by)).canDelete} className="btn-icon" aria-label={t.common.delete} title={t.common.delete} style={{ color: 'var(--aurora-faint)' }}><Trash2 size={13} /></button>}
@@ -524,13 +547,13 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
         <div className="hidden lg:block" style={{ width: 280, flexShrink: 0, margin: '20px 20px 20px 0', borderRadius: 20 }}>
           <BudgetOverviewCard
             title={t.expenses.variable.categoriesAndBudget}
-            items={[...budgetStatuses].sort(compareBudget((x: BudgetStatus) => budgetLevel(x.spent, x.limit, limitIsFixedOnly(categories.find(c => c.id === x.categoryId)))))}
+            items={budgetItems.sort(compareBudget((x: BudgetOverviewItem) => budgetLevel(x.shared?.spent ?? x.spent, x.limit, limitIsFixedOnly(categories.find(c => c.id === x.categoryId)))))}
             categories={categories}
             onRowClick={openCategory}
             empty={(
               <div style={{ textAlign: 'center', padding: '12px 0', color: 'var(--aurora-faint)', fontSize: 13, fontFamily: "'Manrope', sans-serif" }}>
                 <div>{t.dashboard.noLimits}</div>
-                <div style={{ fontSize: 12, marginTop: 4 }}>{t.dashboard.setInCategories}</div>
+                <div style={{ fontSize: 13, marginTop: 4 }}>{t.dashboard.setInCategories}</div>
               </div>
             )}
           />
@@ -548,7 +571,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
         onSubmit={handleSave}
         autoFocusAmount={!editing}
         onDelete={editing?.id ? () => { const id = editing.id!; setSheetOpen(false); removeWithUndo(id) } : undefined}
-        submitDisabled={newCatMode ? !newCatName.trim() || !form.amount : !form.categoryId || !form.amount}
+        submitDisabled={form.transfer ? !form.amount : newCatMode ? !newCatName.trim() || !form.amount : !form.categoryId || !form.amount}
         submitHint={!form.amount ? t.common.needAmount : newCatMode ? t.common.needName : t.common.needCategory}
         onImportCsv={editing ? undefined : () => { setSheetOpen(false); setTimeout(() => setCsvOpen(true), 150) }}
       >
@@ -556,7 +579,9 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
         <NameField label={t.expenses.variable.nameLabel} placeholder={t.expenses.variable.namePlaceholderShort} value={form.note} onChange={note => setForm(f => ({ ...f, note }))} />
         <SuggestedCategoryHint name={quickCategories.find(c => c.id === suggestion.suggestedId)?.name} />
 
-        {!newCatMode ? (
+        {canTransfer || form.transfer ? <TransferToggle value={form.transfer} onChange={transfer => setForm(f => ({ ...f, transfer }))} /> : null}
+
+        {form.transfer ? null : !newCatMode ? (
           <CategoryPicker
             categories={quickCategories} selectedId={form.categoryId}
             onPick={id => { suggestion.pickedManually(); setForm(f => ({ ...f, categoryId: id })) }}
@@ -582,25 +607,25 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
         )}
 
         {liveLimit != null && liveLimit > 0 && (
-          <BudgetPreview name={liveBudget?.categoryName ?? ''} spent={liveSpent} limit={liveLimit} showAfter={!editing && liveAmount > 0} />
+          <BudgetPreview name={liveBudget?.categoryName ?? ''} spent={liveSpent} limit={liveLimit} showAfter={!editing && liveAmount > 0} shared={liveShared} />
         )}
 
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <DateInput compact quick value={form.date} onChange={date => setForm(f => ({ ...f, date }))} />
         </div>
-        <TagPicker tags={tags} value={form.tagId} onChange={tagId => setForm(f => ({ ...f, tagId }))} />
+        {!form.transfer && <TagPicker tags={tags} value={form.tagId} onChange={tagId => setForm(f => ({ ...f, tagId }))} />}
       </CompactModal>
 
       {selectMode && (
         <BulkBar
           count={selectedIds.size}
-          total={filteredSorted.length}
+          total={listed.length}
           hint={t.expenses.variable.selectHint}
           countLabel={t.expenses.categories.selectedCount}
           selectAllLabel={t.common.selectAll}
           cancelLabel={t.common.cancel}
           onCancel={exitSelectMode}
-          onSelectAll={() => setSelectedIds(new Set(filteredSorted.map(e => e.id!)))}
+          onSelectAll={() => setSelectedIds(new Set(listed.map(e => e.id!)))}
         >
           <button onClick={() => setBulkCatOpen(true)} disabled={selectedIds.size === 0} style={{ padding: '8px 16px', borderRadius: 12, border: 'none', cursor: selectedIds.size === 0 ? 'not-allowed' : 'pointer', opacity: selectedIds.size === 0 ? 0.5 : 1, fontWeight: 700, fontSize: 13, color: 'white', background: 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))', fontFamily: "'Outfit', sans-serif" }}>
             {t.expenses.variable.bulkChangeCategory}

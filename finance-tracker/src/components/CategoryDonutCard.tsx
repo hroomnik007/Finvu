@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { PieChart, Pie, Cell, Sector, ResponsiveContainer } from 'recharts'
 import { Tag } from 'lucide-react'
 import { GlassCard } from './GlassCard'
+import { distinctColors } from '../utils/distinctColors'
 import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
 import { useFormatters } from '../hooks/useFormatters'
 import { useTranslation } from '../i18n'
@@ -25,9 +26,6 @@ interface CategoryDonutCardProps {
  * Household module. Self-contained interaction state (clicked > legend hover >
  * pie hover), identical visual style in both places.
  */
-const TOP_SLICES = 5
-const REST_COLOR = '#64748B'
-
 export function CategoryDonutCard({ data, title, total }: CategoryDonutCardProps) {
   const { formatAmount, formatPercent } = useFormatters()
   const { t } = useTranslation()
@@ -50,17 +48,13 @@ export function CategoryDonutCard({ data, title, total }: CategoryDonutCardProps
   const resetPie = () => { setClickedIndex(null); setLegendHoverIndex(null); setActiveIndex(null) }
   const selectPie = (index: number | null) => { setClickedIndex(index); setLegendHoverIndex(null); setActiveIndex(null) }
 
-  // The five largest categories and one "Ďalšie" slice for the rest: past six,
-  // slices turn into slivers that can't be told apart (or tapped).
-  const { pieData, restCount } = useMemo(() => {
+  // Every category is its own slice (owner, 2026-12-22: no grouped "Ďalšie"),
+  // in a colour no other slice looks like. Stored category colours stay as they are.
+  const pieData = useMemo(() => {
     const sorted = data.filter(d => d.value > 0).sort((a, b) => b.value - a.value)
-    if (sorted.length <= TOP_SLICES + 1) return { pieData: sorted, restCount: 0 }
-    const rest = sorted.slice(TOP_SLICES)
-    return {
-      pieData: [...sorted.slice(0, TOP_SLICES), { name: t.dashboard.otherCategories, icon: null, value: rest.reduce((sum, d) => sum + d.value, 0), color: REST_COLOR }],
-      restCount: rest.length,
-    }
-  }, [data, t])
+    const colors = distinctColors(sorted.map(d => d.color))
+    return sorted.map((d, i) => ({ ...d, color: colors[i] }))
+  }, [data])
   const sortedPieData = pieData
   const denom = total ?? pieData.reduce((s, d) => s + d.value, 0)
 
@@ -136,7 +130,7 @@ export function CategoryDonutCard({ data, title, total }: CategoryDonutCardProps
                 </ResponsiveContainer>
               )}
               <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
-                <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', margin: 0, textAlign: 'center' }}>{t.dashboard.noExpenses}</p>
+                <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0, textAlign: 'center' }}>{t.dashboard.noExpenses}</p>
               </div>
             </div>
           </div>
@@ -182,15 +176,15 @@ export function CategoryDonutCard({ data, title, total }: CategoryDonutCardProps
                     })()}
                     <span style={{
                       fontFamily: "'Manrope', sans-serif",
-                      fontSize: 12,
+                      fontSize: 13,
                       color: isHighlighted ? 'var(--aurora-hi)' : 'var(--aurora-lo)',
                       overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                       fontWeight: isHighlighted ? 700 : 400,
                       transition: 'font-weight 0.1s, color 0.1s',
                       flex: 1, minWidth: 0,
-                    }}>{item.name}{restCount > 0 && i === TOP_SLICES ? ` (${restCount})` : ''}</span>
-                    <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 12, fontWeight: 600, color: 'var(--aurora-hi)', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>{formatAmount(item.value)}</span>
-                    <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', flexShrink: 0, minWidth: 34, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{formatPercent(itemPieIdx !== -1 ? pctByIndex[itemPieIdx] : 0)}</span>
+                    }}>{item.name}</span>
+                    <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-hi)', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>{formatAmount(item.value)}</span>
+                    <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', flexShrink: 0, minWidth: 34, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{formatPercent(itemPieIdx !== -1 ? pctByIndex[itemPieIdx] : 0)}</span>
                   </div>
                 )
                 return row
@@ -209,7 +203,9 @@ export function CategoryDonutCard({ data, title, total }: CategoryDonutCardProps
                     cy="50%"
                     innerRadius={55}
                     outerRadius={90}
-                    paddingAngle={3}
+                    // Many slices: thinner gaps, and even the smallest one stays visible
+                    paddingAngle={pieData.length > 8 ? 1.5 : 3}
+                    minAngle={pieData.length > 1 ? 3 : 0}
                     dataKey="value"
                     startAngle={90}
                     endAngle={-270}
@@ -233,15 +229,15 @@ export function CategoryDonutCard({ data, title, total }: CategoryDonutCardProps
                   return (
                     <>
                       <SliceIcon size={18} color={slice.color} strokeWidth={1.8} style={{ marginBottom: 2 }} />
-                      <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', fontWeight: 500, textAlign: 'center', padding: '0 4px', margin: 0 }}>{slice.name}</p>
-                      <p style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 12, color: 'var(--aurora-hi)', lineHeight: 1.2, margin: '2px 0 0' }}>{formatAmount(slice.value)}</p>
-                      <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', margin: 0 }}>{formatPercent(pctByIndex[pieDisplayIndex] ?? 0)}</p>
+                      <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', fontWeight: 500, textAlign: 'center', padding: '0 4px', margin: 0 }}>{slice.name}</p>
+                      <p style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 13, color: 'var(--aurora-hi)', lineHeight: 1.2, margin: '2px 0 0' }}>{formatAmount(slice.value)}</p>
+                      <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0 }}>{formatPercent(pctByIndex[pieDisplayIndex] ?? 0)}</p>
                     </>
                   )
                 })() : (
                   <>
                     <p style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 14, color: 'var(--aurora-hi)', lineHeight: 1.2, margin: 0 }}>{formatAmount(denom)}</p>
-                    <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', margin: '2px 0 0' }}>{t.dashboard.total}</p>
+                    <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: '2px 0 0' }}>{t.dashboard.total}</p>
                   </>
                 )}
               </div>

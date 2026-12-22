@@ -22,7 +22,7 @@ export async function periodTotals(userId: string, from: string, to: string, asO
   const oneOff = await db
     .select({ type: transactions.type, amount: sql<string>`sum(${transactions.amount})` })
     .from(transactions)
-    .where(and(eq(transactions.userId, userId), eq(transactions.isFixed, false), gte(transactions.date, from), lte(transactions.date, to)))
+    .where(and(eq(transactions.userId, userId), eq(transactions.isFixed, false), eq(transactions.isTransfer, false), gte(transactions.date, from), lte(transactions.date, to)))
     .groupBy(transactions.type);
 
   const fixed = await db

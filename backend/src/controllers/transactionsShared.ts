@@ -90,6 +90,7 @@ export async function fetchWithCategory(id: string) {
       tagId: transactions.tagId,
       tagName: tags.name,
       splitGroup: transactions.splitGroup,
+      isTransfer: transactions.isTransfer,
     })
     .from(transactions)
     .leftJoin(categories, eq(transactions.categoryId, categories.id))

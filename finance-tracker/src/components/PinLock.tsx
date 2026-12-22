@@ -69,7 +69,7 @@ export function PinLock({ onVerify, onFallbackToLogin }: PinLockProps) {
         {onFallbackToLogin && (
           <button
             onClick={onFallbackToLogin}
-            style={{ marginTop: 28, fontFamily: "'Manrope', sans-serif", fontSize: 12.5, color: 'var(--aurora-lo)', background: 'none', border: 'none', cursor: 'pointer' }}
+            style={{ marginTop: 28, fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', background: 'none', border: 'none', cursor: 'pointer' }}
           >
             {t.auth.signInAnotherWay}
           </button>

@@ -102,7 +102,7 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
       >
         <ChevronLeft size={14} />
       </button>
-      <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", whiteSpace: 'nowrap', padding: '0 8px', minWidth: 96, textAlign: 'center' }}>
+      <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", whiteSpace: 'nowrap', padding: '0 8px', minWidth: 96, textAlign: 'center' }}>
         {t.months[month - 1]} {year}
       </span>
       <button type="button" className="hit-44" onClick={nextMonth} aria-label={t.common.nextMonth} title={t.common.nextMonth} style={{ width: 26, height: 26, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--aurora-lo)', borderRadius: 7 }}
@@ -215,7 +215,7 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
           aria-pressed={dashView === v}
           onClick={() => onDashViewChange(v)}
           style={{
-            height: 26, padding: '0 10px', borderRadius: 18, fontSize: 12, fontWeight: 600, border: 'none', cursor: 'pointer',
+            height: 26, padding: '0 10px', borderRadius: 18, fontSize: 13, fontWeight: 600, border: 'none', cursor: 'pointer',
             background: dashView === v ? 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))' : 'transparent',
             color: dashView === v ? '#fff' : 'var(--aurora-lo)',
             fontFamily: "'Manrope', sans-serif",

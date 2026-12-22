@@ -111,6 +111,7 @@ export async function evaluateAchievements(userId: string): Promise<EvaluateAchi
         and(
           eq(transactions.userId, userId),
           eq(transactions.type, "expense"),
+          eq(transactions.isTransfer, false),
           lt(transactions.date, monthStart),
         ),
       )

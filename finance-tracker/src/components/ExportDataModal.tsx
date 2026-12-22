@@ -119,7 +119,7 @@ function MonthPicker({
                 style={{
                   padding: '9px 0',
                   borderRadius: 10,
-                  fontSize: 12.5,
+                  fontSize: 13,
                   fontWeight: 700,
                   fontFamily: "'Outfit', sans-serif",
                   background: isSelected ? GRADIENT : 'var(--aurora-glass)',
@@ -257,7 +257,7 @@ export function ExportDataModal({ open, onClose, onGenerate, generating }: Expor
                 onClick={() => setFormat(f)}
                 style={{
                   flex: 1, padding: '9px 0', borderRadius: 10, border: 'none',
-                  fontFamily: "'Outfit', sans-serif", fontSize: 12.5, fontWeight: 700,
+                  fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700,
                   background: format === f ? GRADIENT : 'transparent',
                   color: format === f ? '#fff' : 'var(--aurora-lo)',
                   cursor: 'pointer', transition: 'all 0.15s',
@@ -280,7 +280,7 @@ export function ExportDataModal({ open, onClose, onGenerate, generating }: Expor
                 cursor: 'pointer', fontFamily: "'Manrope', sans-serif",
               }}
             >
-              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--aurora-faint)' }}>{t.settings.exportFrom}</span>
+              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--aurora-faint)' }}>{t.settings.exportFrom}</span>
               <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)' }}>{formatMonthLabel(fromYear, fromMonth)}</span>
             </button>
             <button
@@ -293,12 +293,12 @@ export function ExportDataModal({ open, onClose, onGenerate, generating }: Expor
                 cursor: 'pointer', fontFamily: "'Manrope', sans-serif",
               }}
             >
-              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--aurora-faint)' }}>{t.settings.exportTo}</span>
+              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--aurora-faint)' }}>{t.settings.exportTo}</span>
               <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)' }}>{formatMonthLabel(toYear, toMonth)}</span>
             </button>
           </div>
 
-          <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', margin: '0 0 18px' }}>
+          <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: '0 0 18px' }}>
             {t.settings.exportPeriodNote}
           </p>
 

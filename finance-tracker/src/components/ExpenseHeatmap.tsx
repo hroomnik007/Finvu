@@ -6,6 +6,7 @@ import { useFormatters } from '../hooks/useFormatters'
 import { useTranslation } from '../i18n'
 import { pluralText } from '../utils/plural'
 import { GlassCard } from './GlassCard'
+import { ownCategory } from '../utils/ownCategory'
 import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
 import { todayISO } from '../utils/format'
 import { useSettingsContext } from '../context/SettingsContext'
@@ -75,7 +76,7 @@ export function ExpenseHeatmap({ expenses, month, year, categories = [], onNavig
   const isCurrentMonth = todayStr.startsWith(`${year}-${String(month).padStart(2, '0')}`)
   const todayDay = isCurrentMonth ? new Date().getDate() : 0
 
-  const monthLabel = `${t.months[month - 1]} ${year}`
+  const monthLabel = `${t.dashboard.monthsLower[month - 1]} ${year} · ${t.dashboard.heatmapNote}`
   // A real calendar: 7 columns starting on the user's first day of the week
   // (t.daysShort starts on Monday), so weekday patterns are readable.
   const sundayFirst = settings.firstDayOfWeek === 'sunday'
@@ -91,17 +92,18 @@ export function ExpenseHeatmap({ expenses, month, year, categories = [], onNavig
       <h3 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', marginBottom: 4 }}>
         {t.dashboard.heatmapTitle}
       </h3>
-      <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', marginBottom: 12, textTransform: 'capitalize' }}>
+      <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', marginBottom: 12 }}>
         {monthLabel}
       </p>
 
       {/* Month calendar — day cells color-coded by daily spend severity */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 5, marginBottom: 6 }}>
         {weekdayLabels.map(d => (
-          <div key={d} style={{ textAlign: 'center', fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, color: 'var(--aurora-faint)' }}>{d}</div>
+          <div key={d} style={{ textAlign: 'center', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-faint)' }}>{d}</div>
         ))}
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 5 }}>
+      {/* Beside a taller donut card the weeks grow (up to 62 px) instead of leaving a hole */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gridAutoRows: 'minmax(34px, 1fr)', gap: 5, flex: '1 1 auto', maxHeight: Math.ceil((leadingBlanks + daysInMonth) / 7) * 67 }}>
         {Array.from({ length: leadingBlanks }, (_, i) => <div key={`blank-${i}`} />)}
         {Array.from({ length: daysInMonth }, (_, i) => {
           const day = i + 1
@@ -117,7 +119,7 @@ export function ExpenseHeatmap({ expenses, month, year, categories = [], onNavig
             <div
               key={day}
               style={{
-                height: 34,
+                minHeight: 34,
                 borderRadius: 8,
                 background: hasSpend ? severityColor(amount) : 'var(--aurora-glass)',
                 cursor: hasSpend ? 'pointer' : 'default',
@@ -126,7 +128,7 @@ export function ExpenseHeatmap({ expenses, month, year, categories = [], onNavig
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: 12,
+                fontSize: 13,
                 fontWeight: 600,
                 fontFamily: "'Outfit', sans-serif",
                 color: hasSpend ? heatInk(heatLevelIn(amount, th)) : isToday ? 'var(--aurora-violet-text)' : noSpendDay ? 'var(--aurora-emerald)' : 'var(--aurora-faint)',
@@ -183,7 +185,7 @@ export function ExpenseHeatmap({ expenses, month, year, categories = [], onNavig
         <div style={{ marginTop: 14 }}>
           <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-hi)', margin: '0 0 6px' }}>{t.dashboard.heatmapTopDays}</p>
           {topDays.map(([date, amount]) => (
-            <div key={date} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', fontFamily: "'Manrope', sans-serif", fontSize: 12 }}>
+            <div key={date} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', fontFamily: "'Manrope', sans-serif", fontSize: 13 }}>
               <span style={{ width: 9, height: 9, borderRadius: 3, background: severityColor(amount), flexShrink: 0 }} />
               <span style={{ flex: 1, color: 'var(--aurora-lo)' }}>{formatLongDate(date, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
               <span style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, color: 'var(--aurora-hi)' }}>{formatAmount(amount)}</span>
@@ -193,7 +195,7 @@ export function ExpenseHeatmap({ expenses, month, year, categories = [], onNavig
       )}
 
       {/* Legend */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontFamily: "'Manrope', sans-serif", fontSize: 12, color: 'var(--aurora-faint)', marginTop: 'auto', paddingTop: 14, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', marginTop: 'auto', paddingTop: 14, flexWrap: 'wrap' }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 9, height: 9, borderRadius: 3, background: heatBg(1), display: 'inline-block' }} />{t.dashboard.heatmapUpTo.replace('{amount}', formatAmountWhole(th.medium))}</span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 9, height: 9, borderRadius: 3, background: heatBg(2), display: 'inline-block' }} />{t.dashboard.heatmapRange.replace('{from}', formatAmountWhole(th.medium)).replace('{to}', formatAmountWhole(th.large))}</span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 9, height: 9, borderRadius: 3, background: heatBg(3), display: 'inline-block' }} />{t.dashboard.heatmapFrom.replace('{amount}', formatAmountWhole(th.large))}</span>
@@ -216,7 +218,7 @@ export function ExpenseHeatmap({ expenses, month, year, categories = [], onNavig
             border: legendBorder,
             borderRadius: 10,
             padding: '8px 12px',
-            fontSize: 12,
+            fontSize: 13,
             fontFamily: "'Manrope', sans-serif",
             color: 'var(--aurora-hi)',
             pointerEvents: 'none',
@@ -231,22 +233,22 @@ export function ExpenseHeatmap({ expenses, month, year, categories = [], onNavig
             −{formatAmount(tooltip.amount)}
           </div>
           {tooltip.dayExpenses.slice(0, 3).map((exp, i) => {
-            const cat = categories.find(c => c.id === exp.categoryId)
+            const cat = ownCategory(categories, exp)
             const Icon = CATEGORY_ICON_MAP[cat?.icon ?? ''] ?? Tag
             return (
               <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3 }}>
                 <Icon size={13} color={cat?.color ?? 'var(--aurora-faint)'} strokeWidth={1.8} style={{ flexShrink: 0 }} />
-                <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--aurora-lo)', fontSize: 12 }}>
+                <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--aurora-lo)', fontSize: 13 }}>
                   {exp.note || '—'}
                 </span>
-                <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 12, color: 'var(--aurora-expense)', flexShrink: 0 }}>
+                <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, color: 'var(--aurora-expense)', flexShrink: 0 }}>
                   -{formatAmount(exp.amount)}
                 </span>
               </div>
             )
           })}
           {tooltip.dayExpenses.length > 3 && (
-            <div style={{ color: 'var(--aurora-faint)', fontSize: 12, marginTop: 4 }}>
+            <div style={{ color: 'var(--aurora-faint)', fontSize: 13, marginTop: 4 }}>
               {pluralText(tooltip.dayExpenses.length - 3, t.dashboard.heatmapMoreItems, locale)}
             </div>
           )}
