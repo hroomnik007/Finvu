@@ -1,11 +1,12 @@
 import { appToday } from "../lib/localDate";
 import { Response } from "express";
-import { eq, and, gte, lte, desc, asc } from "drizzle-orm";
+import { eq, and, gte, lte, desc, asc, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../db";
 import { notificationsDismissed, transactions, categories, savingsGoals, users, savingsGoalMembers } from "../db/schema";
 import { startMonthOf } from "../lib/trackingStart";
 import { AuthRequest } from "../middleware/authenticate";
+import { sharingMemberIds } from "../lib/sharedCategories";
 import { fixedDayOfMonth, isActiveInMonth, occursInMonth } from "../lib/recurring";
 
 const BUDGET_NEAR_PCT = 85;
@@ -22,6 +23,40 @@ type FeedItem =
 // The month-close item shows in the first days of a month (until read), for the
 // month that just ended — only when that month was tracked.
 const MONTH_CLOSE_DAYS = 7;
+
+const nameKey = (name: string) => name.trim().toLowerCase();
+
+/**
+ * What the other household members spent in the user's shared categories, as rows
+ * of the user's own copy (paired by name). A shared category has one common limit,
+ * so its warning counts the whole family, like every screen of the app.
+ */
+async function othersInShared(userId: string, cats: { id: string; name: string; shared: boolean | null }[], monthStart: string, monthEnd: string) {
+  const ownId = new Map(cats.filter((c) => c.shared).map((c) => [nameKey(c.name), c.id]));
+  const members = ownId.size > 0 ? await sharingMemberIds(userId) : null;
+  const others = (members ?? []).filter((id) => id !== userId);
+  if (others.length === 0) return { variable: [], fixed: [] };
+  const theirCats = await db.select({ id: categories.id, name: categories.name })
+    .from(categories)
+    .where(and(inArray(categories.userId, others), eq(categories.type, "expense")));
+  const toOwn = new Map(theirCats.flatMap((c) => {
+    const own = ownId.get(nameKey(c.name));
+    return own ? [[c.id, own] as const] : [];
+  }));
+  if (toOwn.size === 0) return { variable: [], fixed: [] };
+  const inShared = and(inArray(transactions.userId, others), inArray(transactions.categoryId, [...toOwn.keys()]), eq(transactions.type, "expense"));
+  const [variable, fixed] = await Promise.all([
+    db.select({ categoryId: transactions.categoryId, amount: transactions.amount })
+      .from(transactions)
+      .where(and(inShared, eq(transactions.isFixed, false), gte(transactions.date, monthStart), lte(transactions.date, monthEnd))),
+    db.select({ userId: transactions.userId, amount: transactions.amount, description: transactions.description, date: transactions.date, endedOn: transactions.endedOn, categoryId: transactions.categoryId })
+      .from(transactions)
+      .where(and(inShared, eq(transactions.isFixed, true)))
+      .orderBy(transactions.date),
+  ]);
+  const own = <T extends { categoryId: string | null }>(rows: T[]) => rows.map((r) => ({ ...r, categoryId: toOwn.get(r.categoryId ?? "") ?? null }));
+  return { variable: own(variable), fixed: own(fixed) };
+}
 
 /**
  * Single endpoint replacing the five client-side fetches the notification
@@ -50,7 +85,7 @@ export async function getFeed(req: AuthRequest, res: Response): Promise<void> {
     db.select({ key: notificationsDismissed.notificationKey })
       .from(notificationsDismissed)
       .where(eq(notificationsDismissed.userId, userId)),
-    db.select({ id: categories.id, name: categories.name, budgetLimit: categories.budgetLimit })
+    db.select({ id: categories.id, name: categories.name, budgetLimit: categories.budgetLimit, shared: categories.shared })
       .from(categories)
       .where(and(eq(categories.userId, userId), eq(categories.type, "expense"))),
     db.select({ categoryId: transactions.categoryId, amount: transactions.amount })
@@ -81,6 +116,7 @@ export async function getFeed(req: AuthRequest, res: Response): Promise<void> {
       .limit(1),
   ]);
 
+  const others = await othersInShared(userId, cats, monthStart, monthEnd);
   const items: FeedItem[] = [];
 
   // Month close: last month's result, over-limit categories and uncategorized
@@ -95,15 +131,17 @@ export async function getFeed(req: AuthRequest, res: Response): Promise<void> {
   // app's amber bars in utils/budgetLevel.ts)
   const spentByCategory = new Map<string, number>();
   const variableByCategory = new Map<string, number>();
-  for (const tx of variableTxs) {
+  for (const tx of [...variableTxs, ...others.variable]) {
     if (!tx.categoryId) continue;
     spentByCategory.set(tx.categoryId, (spentByCategory.get(tx.categoryId) ?? 0) + Number(tx.amount));
     variableByCategory.set(tx.categoryId, (variableByCategory.get(tx.categoryId) ?? 0) + Number(tx.amount));
   }
   // Fixed expenses already due this month count as spent, like on the Categories
   // page — an auto limit (fixed + reserve) would otherwise never be reached here.
-  const seriesNow = new Map<string, (typeof fixedTxs)[number]>();
-  for (const tx of fixedTxs) if (tx.date <= monthEnd) seriesNow.set(tx.description ?? "", tx);
+  // A series is one member's: two members may have the same description.
+  const seriesNow = new Map<string, Pick<(typeof fixedTxs)[number], "categoryId" | "endedOn" | "description" | "date" | "amount">>();
+  for (const tx of fixedTxs) if (tx.date <= monthEnd) seriesNow.set(`${userId}|${tx.description ?? ""}`, tx);
+  for (const tx of others.fixed) if (tx.date <= monthEnd) seriesNow.set(`${tx.userId}|${tx.description ?? ""}`, tx);
   for (const tx of seriesNow.values()) {
     if (!tx.categoryId || !isActiveInMonth(tx.endedOn, y, m) || !occursInMonth(tx.description, m)) continue;
     if (Math.min(fixedDayOfMonth(tx.description, tx.date), daysInMonth) > d) continue;
