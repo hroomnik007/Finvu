@@ -10,8 +10,8 @@ on:
 concurrency:
   group: hetzner-deploy
   cancel-in-progress: false
-# Least privilege for GITHUB_TOKEN: checkout, paths-filter and the reused ci.yml
-# only read the repository; the deploy jobs use secrets, not the token.
+# Least privilege for GITHUB_TOKEN: checkout and the reused ci.yml only read the
+# repository (detect-changes also reads past runs); the deploy jobs use secrets.
 permissions:
   contents: read
 jobs:
@@ -20,16 +20,19 @@ jobs:
     outputs:
       changed_frontend: ${{ steps.filter.outputs.frontend }}
       changed_backend: ${{ steps.filter.outputs.backend }}
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
-        id: filter
         with:
-          filters: |
-            frontend:
-              - 'finance-tracker/**'
-            backend:
-              - 'backend/**'
+          fetch-depth: 0
+      # Changed since the last successful deploy of each part, not since the last push
+      - id: filter
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: .github/scripts/undeployed-changes.sh >> "$GITHUB_OUTPUT"
   # Same checks as on pull requests (ci.yml); nothing deploys unless they pass
   lint:
     uses: ./.github/workflows/ci.yml
