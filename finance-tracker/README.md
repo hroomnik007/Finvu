@@ -18,13 +18,15 @@
 ## Funkcie
 
 - **Dashboard** — prehľad príjmov, výdavkov a zostatku s heatmapou a donut grafom
-- **Variabilné výdavky** — kategorizácia, import z banky (Revolut, Tatra banka, SLSP, mBank, 365.bank)
-- **Fixné výdavky** — opakujúce sa platby s upozorneniami pred splatnosťou
-- **Sporenie** — ciele s progress trackingom, pozastavenie/obnovenie, deep link
-- **Domácnosť** — zdieľané financie, prehľad podľa členov domácnosti
+- **Variabilné výdavky** — kategorizácia, import z banky (Revolut, Tatra banka, ČSOB, SLSP, mBank, 365.bank alebo vlastný CSV; aj XML CAMT.053 a PDF výpisy z Revolutu a 365.bank)
+- **Fixné výdavky** — mesačné, štvrťročné a ročné platby s upozorneniami na splatnosť, návrhy predplatného z výdavkov
+- **Sporenie** — ciele s progress trackingom, pozastavenie/obnovenie, deep link, spoločný cieľ s členom domácnosti
+- **Domácnosť** — zdieľané financie, prehľad podľa členov, spoločné kategórie s rodinným rozpočtom, prevody medzi členmi
 - **Rozpočet** — limity na kategórie, auto-limit z fixných výdavkov, vizuálny progress
+- **Štítky** — výdavky naprieč kategóriami (výlet, projekt) s voliteľným rozpočtom
+- **Uzávierka mesiaca a ročný prehľad** — súhrn mesiaca, rok ako PDF report alebo CSV
 - **5 jazykov** — SK, CS, PL, HU, EN s automatickou detekciou jazyka prehliadača
-- **PWA** — inštalovateľné na mobile aj desktop, offline podpora
+- **PWA** — inštalovateľné na mobile aj desktop, offline podpora (záznamy pridané offline sa odošlú po pripojení)
 - **Dark / Light mode**
 - **Export** — PDF, XLSX, CSV
 
@@ -33,22 +35,23 @@
 ## Tech stack
 
 ### Frontend
-- **React 19** + **TypeScript 5.9** + **Vite 8**
+- **React 19** + **TypeScript 6** + **Vite 8**
 - **Tailwind CSS 4**
-- **i18n** — vlastný typovaný systém (5 jazykov, ~1100 kľúčov); chyby zo servera sa prekladajú podľa kódu
+- **i18n** — vlastný typovaný systém (5 jazykov, ~1550 kľúčov); chyby zo servera sa prekladajú podľa kódu
+- **TanStack Query** — dáta zo servera a offline cache
 - **Recharts** — grafy
 - **PWA** — Vite PWA Plugin + Workbox (Service Worker)
-- **Export** — jsPDF, xlsx, papaparse
+- **Import / export** — papaparse, pdf.js, jsPDF, xlsx
 
 ### Backend
-- **Node.js** + **Express 5** + **TypeScript 5.9**
+- **Node.js** + **Express 5** + **TypeScript 7**
 - **PostgreSQL 17** + **Drizzle ORM**
 - **JWT** (access token v pamäti) + **httpOnly cookie** (refresh token)
 - E-mail + heslo, Google OAuth, PIN login (passkeys/WebAuthn sú implementované, ale predvolene vypnuté: `PASSKEYS_ENABLED`)
 
 ### Infraštruktúra
 - **Docker** + **Docker Compose** (backend; PostgreSQL beží vo vlastnom kontajneri)
-- **GitHub Actions** — automatický CI/CD deploy na každý push na `main`
+- **GitHub Actions** — kontroly pull requestov a automatický deploy po pushi na `main`, ktorý mení frontend alebo backend
 - **Hetzner VPS** (Debian, CX23) — `api.pedani.eu`
 - **nginx** — frontend `finvu.pedani.eu` (statický build na Hetzner VPS)
 
@@ -99,8 +102,10 @@ npm run dev                   # → http://localhost:5173
 
 ```bash
 cd backend && npm run typecheck && npm test
-npm run test:integration      # testy prístupových práv, potrebujú DATABASE_URL na testovaciu databázu
+npm run test:integration      # potrebujú DATABASE_URL na testovaciu databázu
 cd ../finance-tracker && npm run lint && npx tsc -b --noEmit && npm test
+npx playwright install chromium   # raz
+npm run test:e2e              # potrebuje bežiaci backend na :3001 so seed používateľom
 ```
 
 ### Databázové migrácie
@@ -117,11 +122,11 @@ Migrácie sú číslované SQL súbory v `backend/migrations/` a na serveri sa s
 
 ## Deployment
 
-Každý push na vetvu `main` spustí GitHub Actions workflow, ktorý:
+Push na vetvu `main`, ktorý mení `finance-tracker/` alebo `backend/`, spustí GitHub Actions workflow, ktorý:
 
-1. Spustí lint, typecheck, testy, `npm audit` a overenie schémy na prázdnej databáze
-2. Zbuildí frontend na serveri a nasadí statické súbory (`finvu.pedani.eu`)
-3. Spustí migrácie a vymení backend Docker kontajner (čaká na healthcheck)
+1. Spustí lint, typecheck, unit, integračné a e2e testy, `npm audit` a overenie schémy na prázdnej databáze
+2. Ak sa zmenil frontend: zbuildí ho na serveri a nasadí statické súbory (`finvu.pedani.eu`)
+3. Ak sa zmenil backend: spustí migrácie a vymení backend Docker kontajner (čaká na healthcheck)
 
 ```bash
 # Manuálny deploy (záloha, keď nejde GitHub Actions)
@@ -148,4 +153,4 @@ Podporované metódy:
 
 ## Licencia
 
-Súkromný projekt. Všetky práva vyhradené.
+GNU Affero General Public License v3.0, pozri [LICENSE](../LICENSE).

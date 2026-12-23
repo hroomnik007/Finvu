@@ -19,20 +19,22 @@
 
 ## Features
 
-- **Dashboard** — total balance (with an optional opening balance), forecast and cash-flow outlook, weekday heatmap, category donut
-- **Variable expenses** — categorisation, bank import (Revolut, Tatra banka, SLSP, mBank, 365.bank; CSV and CAMT.053), category suggestions
-- **Fixed expenses** — monthly, quarterly and yearly recurring payments with due-date reminders; subscription suggestions detected from your expenses
-- **Savings** — goals with progress tracking, pause/resume, deep link; deposits lower the total balance
-- **Household** — shared finances, per-member breakdown, shared categories with your own spending and a family line
+- **Dashboard** — total balance (with an optional opening balance), forecast and cash-flow outlook, spending heatmap, category donut
+- **Variable expenses** — categorisation, bank import (Revolut, Tatra banka, ČSOB, SLSP, mBank, 365.bank or any CSV; also CAMT.053 XML, and PDF statements from Revolut and 365.bank), category suggestions
+- **Fixed expenses** — monthly, quarterly and yearly recurring payments with due-date reminders; subscription suggestions and price changes detected from your expenses
+- **Savings** — goals with progress tracking, pause/resume, deep link; deposits lower the total balance; a goal can be shared with a household member
+- **Household** — shared finances, per-member breakdown, shared categories whose budget counts the whole family, transfers between members that don't count as income or expense
 - **Budget** — category limits, auto-limit from fixed expenses, visual progress (same percentage on Dashboard and Categories)
-- **Annual overview, search and command palette**
+- **Tags** — group expenses across categories (a trip, a project), with an optional budget
+- **Month close and annual overview** — a summary of the finished month, the year as a PDF report or CSV
+- **Search and command palette**
 - **Streaks and achievements**, a first-run checklist for new users
 - **E-mail reports** — mid-month and end-of-month summaries in your language, with an unsubscribe link in settings
 - **Backup** — export and restore your data, optionally encrypted
 - **Mobile-first** — own number pad for amounts, bottom sheets, pull to refresh, swipeable rows
 - **PIN lock**
 - **5 languages** — SK, CS, PL, HU, EN with automatic browser language detection (non-English languages load on demand)
-- **PWA** — installable on mobile and desktop, offline support
+- **PWA** — installable on mobile and desktop, offline support (entries made offline are sent once you are back online)
 - **Dark / Light mode**
 - **Export** — PDF, XLSX, CSV
 
@@ -43,10 +45,11 @@
 ### Frontend
 - **React 19** + **TypeScript 6** + **Vite 8**
 - **Tailwind CSS 4**
-- **i18n** — custom typed system (5 languages, ~1200 keys); server errors are translated by code
+- **i18n** — custom typed system (5 languages, ~1550 keys); server errors are translated by code
+- **TanStack Query** — server data and offline cache
 - **Recharts** — charts
 - **PWA** — Vite PWA Plugin + Workbox (Service Worker)
-- **Export** — jsPDF, xlsx, papaparse
+- **Import / export** — papaparse, pdf.js, jsPDF, xlsx
 
 ### Backend
 - **Node.js** + **Express 5** + **TypeScript 7**
@@ -56,8 +59,8 @@
 
 ### Infrastructure
 - **Docker** + **Docker Compose** (backend runs with dropped capabilities, `no-new-privileges` and log rotation; PostgreSQL runs in its own container)
-- **GitHub Actions** — automatic CI/CD deploy on every push to `main`
-- **VPS server** (Hetzner; backend API and static frontend behind nginx)
+- **GitHub Actions** — checks on pull requests (lint, types, unit, integration and Playwright e2e tests); a push to `main` that changes the frontend or backend deploys after the same checks pass
+- **VPS server** (Hetzner; backend API and static frontend behind nginx with HTTP/3)
 - Scheduled database backups (`scripts/backup.sh`)
 - Frontend: https://finvu.pedani.eu
 
@@ -110,8 +113,10 @@ In development the backend accepts requests from `http://localhost:5173` and `ht
 
 ```bash
 cd backend && npm run typecheck && npm test
-npm run test:integration      # access control tests, need DATABASE_URL to a throw-away database
+npm run test:integration      # need DATABASE_URL to a throw-away database
 cd ../finance-tracker && npm run lint && npx tsc -b --noEmit && npm test
+npx playwright install chromium   # once
+npm run test:e2e              # needs the backend running on :3001 with the dev user seeded
 ```
 
 ### Database migrations
@@ -141,7 +146,8 @@ The repository is set up for one server (finvu.pedani.eu). Before you run it on 
 
 - `docker-compose.yml` joins an external network `finance-tracker_default` and a Postgres container named `finance-tracker-postgres-1`. Run Postgres 17 under those names or edit the file.
 - The production CORS origin is hardcoded to `https://finvu.pedani.eu` in `backend/src/index.ts`. Change it to your frontend URL.
-- `nginx/` has the configs used in production.
+- The PWA `start_url` in `finance-tracker/vite.config.ts` is also `https://finvu.pedani.eu/`.
+- `nginx/` has the configs used in production, for both the API and the frontend. The Content-Security-Policy in `nginx/snippets/finvu-security-headers.conf` names the API domain.
 
 **1. Clone the repository**
 
@@ -177,7 +183,9 @@ docker compose up -d --build backend     # → 127.0.0.1:3001
 cd finance-tracker && npm ci && npm run build   # serve dist/ with nginx
 ```
 
-**5. Nginx — example configuration**
+**5. Nginx — example configuration for the API**
+
+For the frontend, start from `nginx/finvu.pedani.eu.conf`.
 
 ```nginx
 # /etc/nginx/sites-available/api.yourdomain.com
@@ -190,11 +198,12 @@ server {
     location / {
         proxy_pass http://localhost:3001;
         proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection 'upgrade';
+        proxy_set_header Connection "";
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
-        proxy_cache_bypass $http_upgrade;
+        # The backend's rate limits and login lockout read the client IP from this header
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
     }
 
     ssl_certificate /etc/letsencrypt/live/api.yourdomain.com/fullchain.pem;
@@ -232,6 +241,7 @@ certbot --nginx -d api.yourdomain.com -d yourdomain.com
 | `GOOGLE_CLIENT_ID` | — | Google OAuth Client ID; without it Google sign-in answers 503 |
 | `WEBAUTHN_ORIGIN` | — | WebAuthn origin (default: origin of `APP_URL`) |
 | `WEBAUTHN_RP_ID` | — | WebAuthn relying party ID (default: host of `APP_URL`) |
+| `PASSKEYS_ENABLED` | — | `true` turns passkey registration and sign-in back on (default `false`) |
 | `UPLOAD_DIR` | — | Where avatars are stored (default `uploads`) |
 
 #### Frontend (`finance-tracker/.env`)
@@ -244,7 +254,7 @@ certbot --nginx -d api.yourdomain.com -d yourdomain.com
 
 ### Automated deployment (CI/CD)
 
-`.github/workflows/deploy.yml` runs the checks and deploys to the original server on every push to `main`. In a fork it needs the secrets `SERVER_HOST`, `SERVER_HOST_FINGERPRINT` (the pinned SSH host key), `SERVER_USER`, `SERVER_SSH_KEY` and `DATABASE_URL`, and the paths and API URL in the workflow changed to yours. See [DEPLOYMENT.md](DEPLOYMENT.md).
+`.github/workflows/deploy.yml` runs the checks and deploys to the original server on every push to `main` that changes `finance-tracker/` or `backend/`. In a fork it needs the secrets `SERVER_HOST`, `SERVER_HOST_FINGERPRINT` (the pinned SSH host key), `SERVER_USER`, `SERVER_SSH_KEY` and `DATABASE_URL`, and the paths and API URL in the workflow changed to yours. See [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ---
 
