@@ -35,8 +35,9 @@ export async function getMe(): Promise<{ user: AuthUser }> {
   return data
 }
 
-export async function verifyEmail(token: string): Promise<{ message: string }> {
-  const { data } = await apiClient.get(`/api/auth/verify-email?token=${encodeURIComponent(token)}`)
+/** Verifies the address and signs in; the password is the one from registration. */
+export async function verifyEmail(token: string, password: string): Promise<{ user: AuthUser; accessToken: string; sessionId?: string }> {
+  const { data } = await apiClient.post('/api/auth/verify-email', { token, password })
   return data
 }
 

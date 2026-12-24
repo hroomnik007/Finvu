@@ -493,6 +493,7 @@ function App() {
           <VerifyEmailPage
             token={getTokenFromHash()}
             onNavigateLogin={() => goAuthPage('login')}
+            onNavigateForgotPassword={() => goAuthPage('forgot-password')}
           />
         )}
         {authPage === 'privacy-policy' && <PrivacyPolicyPage />}

@@ -72,7 +72,7 @@ router.post("/login",           passwordLoginLimiter, login);
 router.post("/refresh",         refreshLimiter,  refresh);
 router.post("/logout",          logout);
 router.get("/me",               authenticateToken, me);
-router.get("/verify-email",     generalLimiter, verifyEmail);
+router.post("/verify-email",    generalLimiter, verifyEmail);
 router.post("/resend-verification", registerLimiter, resendVerification);
 router.post("/forgot-password", generalLimiter, forgotPassword);
 router.post("/reset-password",  generalLimiter, resetPassword);

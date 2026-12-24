@@ -5,6 +5,7 @@ const NO_REFRESH = [
   '/api/auth/refresh',
   '/api/auth/login',
   '/api/auth/pin-login',
+  '/api/auth/verify-email',
   '/api/auth/admin-login',
   '/api/auth/google',
   '/api/auth/webauthn/authenticate-verify',

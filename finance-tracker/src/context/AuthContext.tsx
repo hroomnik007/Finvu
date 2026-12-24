@@ -12,6 +12,7 @@ import { setAccessToken, setInitializingAuth } from '../api/client'
 import { resolveTheme, storedThemePreference, type ThemePreference } from '../utils/theme'
 import {
   login as apiLogin,
+  verifyEmail as apiVerifyEmail,
   register as apiRegister,
   logout as apiLogout,
   refreshToken,
@@ -35,6 +36,7 @@ interface AuthContextValue {
   isLoading: boolean
   isGuest: boolean
   login: (email: string, password: string, rememberMe?: boolean) => Promise<void>
+  verifyEmailAndLogin: (token: string, password: string) => Promise<void>
   loginWithGoogle: (accessToken: string) => Promise<void>
   loginWithPin: (email: string, pin: string) => Promise<void>
   loginWithToken: (user: AuthUser, accessToken: string, sessionId?: string) => void
@@ -53,6 +55,7 @@ const AuthContext = createContext<AuthContextValue>({
   isLoading: true,
   isGuest: false,
   login: async () => {},
+  verifyEmailAndLogin: async () => {},
   loginWithGoogle: async () => {},
   loginWithPin: async () => {},
   loginWithToken: () => {},
@@ -166,8 +169,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('auth:logout', handler)
   }, [doLogout])
 
-  const login = useCallback(async (email: string, password: string, rememberMe = false) => {
-    const { user: me, accessToken, sessionId } = await apiLogin(email, password) as { user: AuthUser; accessToken: string; sessionId?: string }
+  const startPasswordSession = useCallback((
+    { user: me, accessToken, sessionId }: { user: AuthUser; accessToken: string; sessionId?: string },
+    rememberMe = false,
+  ) => {
     setAccessToken(accessToken)
     noteSignedInUser(me.id)
     setUser(me)
@@ -187,6 +192,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (me.language) applyLanguageSetting(me.language)
     } catch { /* ignore */ }
   }, [])
+
+  const login = useCallback(async (email: string, password: string, rememberMe = false) => {
+    startPasswordSession(await apiLogin(email, password), rememberMe)
+  }, [startPasswordSession])
+
+  const verifyEmailAndLogin = useCallback(async (token: string, password: string) => {
+    startPasswordSession(await apiVerifyEmail(token, password))
+  }, [startPasswordSession])
 
   const loginWithGoogle = useCallback(async (googleAccessToken: string) => {
     const { user: me, accessToken, sessionId } = await apiGoogleLogin(googleAccessToken, storedThemePreference()) as { user: AuthUser; accessToken: string; sessionId?: string }
@@ -281,6 +294,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isLoading,
     isGuest,
     login,
+    verifyEmailAndLogin,
     loginWithGoogle,
     loginWithPin,
     loginWithToken,
@@ -291,7 +305,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     refreshUser,
     completeOnboarding,
     updateMonthlyEmail,
-  }), [user, isLoading, isGuest, login, loginWithGoogle, loginWithPin, loginWithToken, register, loginAsGuest, logout, deleteAccount, refreshUser, completeOnboarding, updateMonthlyEmail])
+  }), [user, isLoading, isGuest, login, verifyEmailAndLogin, loginWithGoogle, loginWithPin, loginWithToken, register, loginAsGuest, logout, deleteAccount, refreshUser, completeOnboarding, updateMonthlyEmail])
 
   return (
     <AuthContext.Provider value={contextValue}>

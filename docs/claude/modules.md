@@ -5,6 +5,7 @@ Detail k `finance-tracker/CLAUDE.md`. Čítaj pri práci na danom module.
 ## Auth flows (implementované)
 - login / register / logout / refreshToken / getMe
 - verifyEmail / forgotPassword / resetPassword
+  - `POST /api/auth/verify-email { token, password }` overí e-mail a rovno prihlási. Samotné otvorenie odkazu neoverí nič: heslo z registrácie dokazuje, že účet nezaložil na cudziu adresu niekto iný. Nesprávne heslá počíta zámok hesla (`passwordKey`). Kto heslo nepozná, nastaví si nové cez obnovu (tá účet tiež overí)
 - googleLogin / pinLogin / savePin / deletePin
 - adminLogin
 - WebAuthn register + authenticate (options + verify)

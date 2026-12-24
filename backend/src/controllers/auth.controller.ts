@@ -374,35 +374,62 @@ export async function updateAvatar(req: AuthRequest, res: Response): Promise<voi
   res.status(400).json({ error: "avatarUrl must be an image data URL, an emoji, or empty" });
 }
 
+// POST /api/auth/verify-email { token, password } — signs the user in.
+// The link proves the mailbox, the password proves this is the person who
+// registered: otherwise an account someone else created on this address would
+// become usable with their password as soon as the owner opened the link.
+// Someone who doesn't know the password sets a new one through the reset e-mail.
+const verifyEmailSchema = z.object({ token: z.string().min(1).max(200), password: z.string().min(1).max(200) });
+
 export async function verifyEmail(req: Request, res: Response): Promise<void> {
-  const token = req.query.token as string | undefined;
-  if (!token) {
-    res.status(400).json(apiError("MISSING_VERIFICATION_TOKEN"));
+  const body = verifyEmailSchema.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json(apiError("INVALID_REQUEST"));
     return;
   }
 
   // Only the hash is stored and compared — never accept the raw value as a
   // fallback, or a stored hash could itself be presented as the token. Rows from
   // before hashing were converted by migration 029; those have no expiry (NULL).
-  const [user] = await db
-    .select()
-    .from(users)
-    .where(and(
-      eq(users.verificationToken, await hashToken(token)),
-      or(isNull(users.verificationExpiresAt), gt(users.verificationExpiresAt, new Date())),
-    ))
-    .limit(1);
-  if (!user) {
+  const validLink = and(
+    eq(users.verificationToken, await hashToken(body.data.token)),
+    or(isNull(users.verificationExpiresAt), gt(users.verificationExpiresAt, new Date())),
+  );
+  const [pending] = await db.select().from(users).where(validLink).limit(1);
+  if (!pending?.passwordHash) {
     res.status(400).json(apiError("INVALID_VERIFICATION_LINK"));
     return;
   }
 
-  await db
+  // The same per-account lock as password sign-in
+  const lockKey = passwordKey(normalizeEmail(pending.email));
+  if ((await reserveAttempt(lockKey)).locked) {
+    res.status(429).json(LOCKED_RESPONSE);
+    return;
+  }
+  if (!(await bcrypt.compare(body.data.password, pending.passwordHash))) {
+    res.status(401).json(apiError("WRONG_PASSWORD"));
+    return;
+  }
+  await clearFailures(lockKey);
+
+  // Only if the link and the password are still the ones just checked
+  const [user] = await db
     .update(users)
     .set({ emailVerified: true, verificationToken: null, verificationExpiresAt: null })
-    .where(eq(users.id, user.id));
+    .where(and(eq(users.id, pending.id), eq(users.passwordHash, pending.passwordHash), validLink))
+    .returning();
+  if (!user) {
+    res.status(400).json(apiError("INVALID_VERIFICATION_LINK"));
+    return;
+  }
+  if (user.isDeactivated) {
+    res.status(403).json(authError("ACCOUNT_DEACTIVATED"));
+    return;
+  }
 
-  res.json({ message: "Email bol úspešne overený. Môžeš sa prihlásiť." });
+  const { accessToken, sessionId } = await issueTokens(res, user.id, user.email, req);
+  res.json({ user: userPublic(user), accessToken, sessionId });
 }
 
 // Lets a user whose verification mail never arrived (or whose registration
