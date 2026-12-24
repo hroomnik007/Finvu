@@ -14,6 +14,7 @@ import { familyMemberIds } from "../lib/household";
 import { loadStartMonths } from "../lib/loadStartMonths";
 import { isTrackedMonth } from "../lib/trackingStart";
 import { recalcSharedForHousehold, syncSharedToNewMember, unshareAllFor } from "../lib/sharedCategories";
+import { endGoalSharingFor } from "../lib/sharedGoals";
 import { isFixedDue, isActiveInMonth, occursInMonth, recurringDay } from "../lib/recurring";
 
 const createSchema = z.object({
@@ -482,6 +483,7 @@ export async function leaveHousehold(req: AuthRequest, res: Response): Promise<v
     .set({ householdId: null, householdEnabled: false })
     .where(eq(users.id, userId));
   await unshareAllFor(userId);
+  await endGoalSharingFor(userId);
   await recalcSharedForHousehold(householdId);
 
   const remainingMembers = await db
@@ -579,6 +581,7 @@ export async function removeMember(req: AuthRequest, res: Response): Promise<voi
     .set({ householdId: null, householdEnabled: false })
     .where(and(eq(users.id, memberId), eq(users.householdId, householdId)));
   await unshareAllFor(memberId);
+  await endGoalSharingFor(memberId);
   await recalcSharedForHousehold(householdId);
 
   // The removed member knows the current invite code and could simply rejoin with

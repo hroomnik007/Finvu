@@ -12,6 +12,7 @@ import { evaluateAchievements } from "../services/achievements.service";
 import { familyMemberIds } from "../lib/household";
 import { escapeLike } from "../lib/search";
 import { localDateISO } from "../lib/localDate";
+import { canAddRecurring } from "../lib/accountLimits";
 import {
   isoDate,
   monthRange,
@@ -212,6 +213,7 @@ export async function createTransaction(req: AuthRequest, res: Response): Promis
     res.status(409).json(apiError("RECURRING_NAME_EXISTS"));
     return;
   }
+  if (rest.isFixed && !(await canAddRecurring(req.userId!, res))) return;
   const userCtx = await resolveUserHousehold(req.userId!);
 
   const [row] = await db
@@ -417,6 +419,7 @@ export async function updateTransaction(req: AuthRequest, res: Response): Promis
       return;
     }
   }
+  if (rest.isFixed && !existing.isFixed && !(await canAddRecurring(req.userId!, res))) return;
   const patch: Record<string, unknown> = { ...rest, updatedAt: new Date() };
   if (amount !== undefined) patch.amount = String(amount);
   if (categoryId !== undefined) patch.categoryId = categoryId;

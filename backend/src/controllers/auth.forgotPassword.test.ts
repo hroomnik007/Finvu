@@ -25,6 +25,7 @@ vi.mock("../lib/lockoutStore", () => import("../test/memoryLockoutStore"));
 const sendEmail = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => {}));
 vi.mock("../lib/email", async (orig) => ({ ...(await orig<typeof import("../lib/email")>()), sendEmail }));
 
+const { resetMailCooldowns } = await import("../lib/mailCooldown");
 const { forgotPassword } = await import("./auth.controller");
 
 function fakeRes() {
@@ -42,7 +43,7 @@ const call = async (email: unknown) => {
 };
 const settle = () => new Promise<void>(resolve => setImmediate(resolve));
 
-beforeEach(() => { state.selects = []; state.events = []; sendEmail.mockReset(); sendEmail.mockImplementation(async () => {}); });
+beforeEach(() => { resetMailCooldowns(); state.selects = []; state.events = []; sendEmail.mockReset(); sendEmail.mockImplementation(async () => {}); });
 
 describe("forgotPassword", () => {
   it("answers the same for an existing and an unknown address", async () => {
@@ -78,6 +79,19 @@ describe("forgotPassword", () => {
     await call("nobody@b.sk");
     await settle();
     expect(sendEmail).not.toHaveBeenCalled();
+  });
+
+  it("sends one mail to an address within the cooldown, however often it is asked", async () => {
+    for (let i = 0; i < 5; i++) { state.selects = [[{ id: "u1" }]]; await call("a@b.sk"); await settle(); }
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("a failed mail doesn't start the cooldown", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    sendEmail.mockRejectedValueOnce(new Error("SMTP down"));
+    for (let i = 0; i < 2; i++) { state.selects = [[{ id: "u1" }]]; await call("a@b.sk"); await settle(); await settle(); }
+    expect(sendEmail).toHaveBeenCalledTimes(2);
+    log.mockRestore();
   });
 
   it("a failing e-mail is only logged and doesn't change the answer", async () => {

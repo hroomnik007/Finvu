@@ -16,16 +16,17 @@ import { changeFixedPrice, endFixedSeries } from "../controllers/fixedSeries.con
 import { getSummary, getBalanceAtMonth, getSummaryCards } from "../controllers/transactionSummary.controller";
 import { getMonthlySeries } from "../controllers/series.controller";
 import { suggestTransactionCategory } from "../controllers/categorySuggest.controller";
+import { summaryLimiter } from "../lib/accountLimits";
 
 const router = Router();
 
 router.use(authenticateToken);
 router.param("id", uuidParam);
 
-router.get("/summary",          getSummary);
-router.get("/balance-at-month", getBalanceAtMonth);
-router.get("/summary-cards",    getSummaryCards);
-router.get("/monthly-series",   getMonthlySeries);
+router.get("/summary",          summaryLimiter, getSummary);
+router.get("/balance-at-month", summaryLimiter, getBalanceAtMonth);
+router.get("/summary-cards",    summaryLimiter, getSummaryCards);
+router.get("/monthly-series",   summaryLimiter, getMonthlySeries);
 router.get("/suggest-category", suggestTransactionCategory);
 router.get("/",        listTransactions);
 router.post("/bulk",   idempotent, createTransactionsBulk);

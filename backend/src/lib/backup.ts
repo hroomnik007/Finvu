@@ -13,6 +13,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../db";
 import { users, categories, categoryRules, tags, transactions, savingsGoals, savingsDeposits, subscriptionDismissals } from "../db/schema";
+import { AccountLimitError, MAX_DEPOSITS, MAX_RECURRING_ROWS, MAX_TRANSACTIONS, MIN_TRACKING_START, depositCount, recurringRowCount, transactionCount } from "./accountLimits";
 
 export const BACKUP_FORMAT = "finvu-backup";
 export const BACKUP_VERSION = 1;
@@ -221,7 +222,7 @@ export async function restoreBackup(userId: string, backup: Backup, mode: "repla
         ...(s.currencyFormat ? { currencyFormat: s.currencyFormat } : {}),
         ...(s.defaultPage ? { defaultPage: s.defaultPage } : {}),
         ...(s.savingsEnabled !== null ? { savingsEnabled: s.savingsEnabled } : {}),
-        trackingStartDate: s.trackingStartDate,
+        trackingStartDate: s.trackingStartDate && s.trackingStartDate < MIN_TRACKING_START ? MIN_TRACKING_START : s.trackingStartDate,
         ...(s.openingBalance !== undefined ? { openingBalance: s.openingBalance.toFixed(2) } : {}),
         updatedAt: new Date(),
       }).where(eq(users.id, userId));
@@ -309,6 +310,10 @@ export async function restoreBackup(userId: string, backup: Backup, mode: "repla
         isTransfer: t.isTransfer ?? false,
       });
     }
+    // Checked against what the account keeps (merge mode adds up); throwing rolls everything back
+    const newRecurring = txRows.filter(t => t.isFixed).length;
+    if (newRecurring > 0 && await recurringRowCount(userId, tx) + newRecurring > MAX_RECURRING_ROWS) throw new AccountLimitError();
+    if (txRows.length > 0 && await transactionCount(userId, tx) + txRows.length > MAX_TRANSACTIONS) throw new AccountLimitError();
     for (const part of chunks(txRows)) {
       await tx.insert(transactions).values(part);
       counts.transactions += part.length;
@@ -331,6 +336,7 @@ export async function restoreBackup(userId: string, backup: Backup, mode: "repla
     const deposits = d.savingsDeposits
       .filter(dep => goalMap.has(dep.goalId))
       .map(dep => ({ userId, goalId: goalMap.get(dep.goalId)!, amount: dep.amount, createdAt: sql`${dep.createdAt}::timestamp` }));
+    if (deposits.length > 0 && await depositCount(userId, tx) + deposits.length > MAX_DEPOSITS) throw new AccountLimitError();
     for (const part of chunks(deposits)) {
       await tx.insert(savingsDeposits).values(part);
       counts.savingsDeposits += part.length;

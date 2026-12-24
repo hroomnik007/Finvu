@@ -32,6 +32,7 @@ vi.mock("../lib/avatarStorage", () => ({ deleteAvatarFiles: async () => {}, save
 vi.mock("../lib/household", () => ({ releaseOwnedHouseholds: async () => {} }));
 
 const { updatePin } = await import("./pin.controller");
+const { MAX_FAILURES } = await import("../lib/lockoutPolicy");
 const lockouts = await import("../test/memoryLockoutStore");
 
 function fakeRes() {
@@ -116,5 +117,12 @@ describe("existing branches are unchanged", () => {
     expect((await setPin(row, { pin: "1234" })).status).toBe(401);
     expect((await setPin(row, { pin: "1234", googleAccessToken: "t" })).status).toBe(401);
     expect((await setPin(row, { pin: "1234", currentPin: "4321" })).status).toBe(200);
+  });
+
+  it("wrong current PINs lock the account, whatever address they come from", async () => {
+    const row = { passwordHash: null, pinHash: bcrypt.hashSync("4321", 4), googleId: "g" };
+    for (let i = 0; i < MAX_FAILURES; i++) expect((await setPin(row, { pin: "1234", currentPin: "0000" })).status).toBe(401);
+    expect((await setPin(row, { pin: "1234", currentPin: "4321" })).status).toBe(429);
+    expect(state.updates).toBe(0);
   });
 });

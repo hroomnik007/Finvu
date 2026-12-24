@@ -6,6 +6,7 @@ import { z } from "zod";
 import { db } from "../db";
 import { transactions } from "../db/schema";
 import { AuthRequest } from "../middleware/authenticate";
+import { canAddRecurring } from "../lib/accountLimits";
 import { recalculateCategoryLimit } from "./categories.controller";
 import { yearMonth, fetchWithCategory, normalizeAmount, seriesWhere } from "./transactionsShared";
 
@@ -63,6 +64,7 @@ export async function changeFixedPrice(req: AuthRequest, res: Response): Promise
   if (body.data.from === latest.date.slice(0, 7)) {
     await db.update(transactions).set({ amount: String(body.data.amount), updatedAt: new Date() }).where(eq(transactions.id, latest.id));
   } else {
+    if (!(await canAddRecurring(req.userId!, res))) return;
     const [created] = await db
       .insert(transactions)
       .values({

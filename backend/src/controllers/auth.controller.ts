@@ -5,7 +5,7 @@ import { localDateISO } from "../lib/localDate";
 import { Request, Response } from "express";
 import { ipKeyGenerator } from "express-rate-limit";
 import bcrypt from "bcrypt";
-import { eq, and, gt, sql, isNull, or } from "drizzle-orm";
+import { eq, and, gt, lt, sql, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import { zodDetails } from "../lib/validation";
 import { db } from "../db";
@@ -41,6 +41,8 @@ import {
   resetPasswordEmailText,
   accountExistsEmailHtml,
 } from "../lib/email";
+import { claimMail, releaseMail, type MailKind } from "../lib/mailCooldown";
+import { MIN_TRACKING_START } from "../lib/accountLimits";
 import { DEFAULT_CATEGORIES } from "../lib/defaultCategories";
 import { AuthRequest } from "../middleware/authenticate";
 import { parseImageDataUrl, saveAvatarFile, deleteAvatarFiles } from "../lib/avatarStorage";
@@ -108,7 +110,7 @@ export async function register(req: Request, res: Response): Promise<void> {
   const existing = await db.select({ id: users.id }).from(users).where(byEmail(email)).limit(1);
   const passwordHash = await bcrypt.hash(password, env.BCRYPT_ROUNDS);
   if (existing.length > 0) {
-    await sendEmail(email, "Finvu — účet s týmto emailom už existuje", accountExistsEmailHtml());
+    if (claimMail("signup", email)) await sendOrRelease("signup", email, "Finvu — účet s týmto emailom už existuje", accountExistsEmailHtml());
     res.status(201).json({ message: REGISTER_OK_MSG });
     return;
   }
@@ -130,7 +132,8 @@ export async function register(req: Request, res: Response): Promise<void> {
     DEFAULT_CATEGORIES.map((c) => ({ ...c, userId: user.id, isDefault: true }))
   );
 
-  await sendEmail(email, "Finvu — Over svoj email", verificationEmailHtml(verificationToken));
+  claimMail("signup", email); // starts the cooldown; the first link always goes out
+  await sendOrRelease("signup", email, "Finvu — Over svoj email", verificationEmailHtml(verificationToken));
 
   res.status(201).json({ message: REGISTER_OK_MSG });
 }
@@ -415,12 +418,12 @@ export async function resendVerification(req: Request, res: Response): Promise<v
       .from(users)
       .where(byEmail(email))
       .limit(1);
-    if (user && !user.emailVerified && user.passwordHash) {
+    if (user && !user.emailVerified && user.passwordHash && claimMail("signup", email)) {
       const verificationToken = randomUUID();
       await db.update(users)
         .set({ verificationToken: await hashToken(verificationToken), verificationExpiresAt: new Date(Date.now() + VERIFICATION_TTL_MS) })
         .where(eq(users.id, user.id));
-      await sendEmail(email, "Finvu — Over svoj email", verificationEmailHtml(verificationToken));
+      await sendOrRelease("signup", email, "Finvu — Over svoj email", verificationEmailHtml(verificationToken));
     }
   }
   res.json({ message: OK_MSG });
@@ -443,17 +446,30 @@ export async function forgotPassword(req: Request, res: Response): Promise<void>
   void sendPasswordResetMail(email).catch((err) => console.error("[forgotPassword] failed:", describeError(err)));
 }
 
+// A mail that fails to send doesn't count towards the cooldown
+async function sendOrRelease(kind: MailKind, email: string, subject: string, html: string, text?: string): Promise<void> {
+  try {
+    await sendEmail(email, subject, html, text);
+  } catch (err) {
+    releaseMail(kind, email);
+    throw err;
+  }
+}
+
 async function sendPasswordResetMail(email: string): Promise<void> {
   const [user] = await db.select({ id: users.id }).from(users).where(byEmail(email)).limit(1);
-  if (!user) return;
+  if (!user || !claimMail("reset", email)) return;
   const token = randomBytes(32).toString('hex');
   const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
 
-  await db.delete(passwordResetTokens).where(eq(passwordResetTokens.userId, user.id));
+  // Earlier links stay valid for their hour: a stranger asking for another one must
+  // not break the link the owner just received. All of them go once one is used.
+  await db.delete(passwordResetTokens).where(and(eq(passwordResetTokens.userId, user.id), lt(passwordResetTokens.expiresAt, new Date())));
   // Stored hashed; the raw token only exists in the e-mail link.
   await db.insert(passwordResetTokens).values({ userId: user.id, token: await hashToken(token), expiresAt });
 
-  await sendEmail(
+  await sendOrRelease(
+    "reset",
     email,
     "Obnova hesla — FinVu",
     resetPasswordEmailHtml(token),
@@ -493,7 +509,7 @@ export async function resetPassword(req: Request, res: Response): Promise<void> 
   // The link also proves who this is, so a lock from earlier guesses goes too.
   if (resetUser) await clearFailures(passwordKey(normalizeEmail(resetUser.email)));
 
-  await db.delete(passwordResetTokens).where(eq(passwordResetTokens.id, resetRecord.id));
+  await db.delete(passwordResetTokens).where(eq(passwordResetTokens.userId, resetRecord.userId));
   await db.delete(refreshTokens).where(eq(refreshTokens.userId, resetRecord.userId));
   // A password reset is the account's own "I think I was compromised" flow —
   // it must invalidate every standing credential, not just the password.
@@ -612,7 +628,7 @@ export async function updateUserSettings(req: AuthRequest, res: Response): Promi
       update.trackingStartDate = null;
     } else {
       const today = localDateISO();
-      update.trackingStartDate = trackingStartDate > today ? today : trackingStartDate;
+      update.trackingStartDate = trackingStartDate > today ? today : trackingStartDate < MIN_TRACKING_START ? MIN_TRACKING_START : trackingStartDate;
     }
   }
   // May be negative (overdraft); bounded by numeric(12,2)

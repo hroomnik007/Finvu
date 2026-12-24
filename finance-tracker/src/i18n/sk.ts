@@ -1458,6 +1458,7 @@ export const sk = {
     INVALID_NAME: 'Meno musí mať 2 až 100 znakov.',
     INVALID_REQUEST: 'Neplatná požiadavka.',
     RATE_LIMITED: 'Príliš veľa požiadaviek. Skús to o chvíľu.',
+    ACCOUNT_LIMIT_REACHED: 'Účet dosiahol najvyšší povolený počet týchto položiek.',
     USER_NOT_FOUND: 'Používateľ neexistuje.',
     MISSING_VERIFICATION_TOKEN: 'Chýba overovací token.',
     INVALID_VERIFICATION_LINK: 'Neplatný alebo vypršaný overovací odkaz.',

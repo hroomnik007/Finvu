@@ -1460,6 +1460,7 @@ export const pl: Translations = {
     INVALID_NAME: 'Imię musi mieć od 2 do 100 znaków.',
     INVALID_REQUEST: 'Nieprawidłowe żądanie.',
     RATE_LIMITED: 'Zbyt wiele żądań. Spróbuj za chwilę.',
+    ACCOUNT_LIMIT_REACHED: 'Konto osiągnęło maksymalną liczbę takich pozycji.',
     USER_NOT_FOUND: 'Użytkownik nie istnieje.',
     MISSING_VERIFICATION_TOKEN: 'Brak tokenu weryfikacyjnego.',
     INVALID_VERIFICATION_LINK: 'Link weryfikacyjny jest nieprawidłowy lub wygasł.',

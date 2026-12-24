@@ -60,11 +60,16 @@ Limity na IP (express-rate-limit), všetky odpovedajú rovnakým telom `AUTH_RAT
 - `webauthnOptionsLimiter`: 20 req / 10 min; `pinDeviceStatusLimiter`: 30 req / 10 min
 - `methodsLimiter`, `sessionCheckLimiter`, `pingLimiter`: 60 req / 15 min
 - `refreshLimiter`: 200 req / 15 min — **MUSÍ byť vysoký**, inak F5 spôsobuje logout
+- `summaryLimiter` (`lib/accountLimits.ts`; `/transactions/summary`, `balance-at-month`, `summary-cards`, `monthly-series`): 900 req / 15 min **na používateľa**, kód `RATE_LIMITED`
 - `refreshLimiter` **NESMIE** používať custom `keyGenerator` s `req.ip` priamo (IPv6 bug)
 
 Zámok prihlasovania (`lib/loginLockout.ts`, `lib/lockoutStore.ts`, politika v `lib/lockoutPolicy.ts`) je samostatný a beží nad limitmi: 5 pokusov v okne 15 min zamkne kľúč na 15 min, uložené v Postgrese (`login_lockouts`).
 - Pokus sa **rezervuje pred porovnaním hesla** (`reserveAttempt`, jeden atomický upsert pred vyhľadaním používateľa a bcrypt), takže paralelné požiadavky nemôžu prejsť kontrolou naraz; zamknutý kľúč dostane 429 aj so správnym heslom
-- Kľúče: heslo = `passwordKey` (hash e-mailu, funguje aj pre neexistujúci účet), PIN = `pinKey` (userId), **admin = `adminKey` viazaný na IP** (nie jeden globálny zámok)
+- Kľúče: heslo = `passwordKey` (hash e-mailu, funguje aj pre neexistujúci účet), PIN = `pinKey` (userId; počíta sa sem aj aktuálny PIN pri zmene a zrušení PIN-u), **admin = `adminKey` viazaný na IP** (nie jeden globálny zámok)
+
+Stropy na účet (`lib/accountLimits.ts`): 2 000 opakovaných riadkov, 10 000 vkladov, 200 000 transakcií (pri obnove zálohy); počíta sa to, čo v účte už je, plus nové. Prekročenie = 400 `ACCOUNT_LIMIT_REACHED`, obnova sa celá vráti. Začiatok sledovania najskôr 2000-01-01 (starší dátum sa posunie). Dôvod: zostatok prechádza každý opakovaný riadok za každý mesiac a backend je jeden proces.
+
+E-maily, ktoré vie vyvolať ktokoľvek zadaním adresy (`lib/mailCooldown.ts`, v pamäti): obnova hesla najviac raz za 2 min na adresu, overenie / „účet už existuje“ tiež raz za 2 min (spoločne). Odpoveď API je rovnaká, či mail odišiel alebo nie. Denný strop zámerne nie je (cudzí človek by ním zablokoval obnovu). Staršie odkazy na obnovu platia do svojho vypršania; po použití jedného sa zmažú všetky.
 
 ### Avatar upload
 - Max veľkosť: 10MB binárne (kontrolované v `auth.controller.ts` — `avatarUrl.length > 14_000_000` base64 znakov)

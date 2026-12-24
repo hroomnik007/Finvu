@@ -1460,6 +1460,7 @@ export const en: Translations = {
     INVALID_NAME: 'The name must be 2 to 100 characters long.',
     INVALID_REQUEST: 'Invalid request.',
     RATE_LIMITED: 'Too many requests. Try again in a moment.',
+    ACCOUNT_LIMIT_REACHED: 'The account has reached the maximum number of these items.',
     USER_NOT_FOUND: 'User not found.',
     MISSING_VERIFICATION_TOKEN: 'The verification token is missing.',
     INVALID_VERIFICATION_LINK: 'The verification link is invalid or expired.',

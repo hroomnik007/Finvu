@@ -2,6 +2,7 @@ import { Router, type Response } from "express";
 import { apiError } from "../lib/apiErrors";
 import rateLimit from "express-rate-limit";
 import { authenticateToken, type AuthRequest } from "../middleware/authenticate";
+import { AccountLimitError } from "../lib/accountLimits";
 import { buildBackup, restoreBackup, restoreSchema } from "../lib/backup";
 import { zodDetails } from "../lib/validation";
 
@@ -42,8 +43,12 @@ router.post("/restore", restoreLimiter, async (req: AuthRequest, res: Response) 
     res.status(400).json({ error: "Validation error", code: "INVALID_BACKUP", details: zodDetails(body.error).slice(0, 20) });
     return;
   }
-  const counts = await restoreBackup(req.userId!, body.data.backup, body.data.mode);
-  res.json({ data: counts });
+  try {
+    res.json({ data: await restoreBackup(req.userId!, body.data.backup, body.data.mode) });
+  } catch (err) {
+    if (!(err instanceof AccountLimitError)) throw err;
+    res.status(400).json(apiError("ACCOUNT_LIMIT_REACHED"));
+  }
 });
 
 export default router;

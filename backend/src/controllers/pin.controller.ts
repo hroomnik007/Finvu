@@ -127,6 +127,12 @@ export async function updatePin(req: AuthRequest, res: Response): Promise<void> 
   // check: it must prove itself with a fresh token for the linked Google
   // account instead (security audit run-2), as deleteAccount does.
   if (user.pinHash) {
+    // The same per-account lockout as PIN sign-in: the per-IP limiter alone would
+    // let a stolen session guess the PIN from several addresses.
+    if (currentPin !== undefined && (await reserveAttempt(pinKey(userId))).locked) {
+      res.status(429).json(LOCKED_RESPONSE);
+      return;
+    }
     const pinOk = typeof currentPin === 'string' && currentPin.length === 4 && await bcrypt.compare(currentPin, user.pinHash);
     const pwOk = !pinOk && !!user.passwordHash && typeof currentPassword === 'string' && await bcrypt.compare(currentPassword, user.passwordHash);
     if (!pinOk && !pwOk) {
@@ -185,6 +191,12 @@ export async function removePin(req: AuthRequest, res: Response): Promise<void> 
   if (!user) { res.status(404).json(apiError("USER_NOT_FOUND")); return; }
 
   if (user.pinHash) {
+    // The same per-account lockout as PIN sign-in: the per-IP limiter alone would
+    // let a stolen session guess the PIN from several addresses.
+    if (currentPin !== undefined && (await reserveAttempt(pinKey(userId))).locked) {
+      res.status(429).json(LOCKED_RESPONSE);
+      return;
+    }
     const pinOk = typeof currentPin === 'string' && currentPin.length === 4 && await bcrypt.compare(currentPin, user.pinHash);
     const pwOk = !pinOk && !!user.passwordHash && typeof currentPassword === 'string' && await bcrypt.compare(currentPassword, user.passwordHash);
     if (!pinOk && !pwOk) {
@@ -196,6 +208,7 @@ export async function removePin(req: AuthRequest, res: Response): Promise<void> 
   await db.update(users).set({
     pinHash: null, updatedAt: new Date(),
   }).where(eq(users.id, userId));
+  await clearFailures(pinKey(userId));
   await revokePinDeviceTokens(res, userId);
 
   res.json({ success: true });

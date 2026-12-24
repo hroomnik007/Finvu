@@ -1460,6 +1460,7 @@ export const cs: Translations = {
     INVALID_NAME: 'Jméno musí mít 2 až 100 znaků.',
     INVALID_REQUEST: 'Neplatný požadavek.',
     RATE_LIMITED: 'Příliš mnoho požadavků. Zkus to za chvíli.',
+    ACCOUNT_LIMIT_REACHED: 'Účet dosáhl nejvyššího povoleného počtu těchto položek.',
     USER_NOT_FOUND: 'Uživatel neexistuje.',
     MISSING_VERIFICATION_TOKEN: 'Chybí ověřovací token.',
     INVALID_VERIFICATION_LINK: 'Neplatný nebo prošlý ověřovací odkaz.',

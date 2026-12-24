@@ -6,6 +6,7 @@ import { zodDetails } from "../lib/validation";
 import { db } from "../db";
 import { savingsGoals, savingsDeposits, savingsGoalMembers, users, householdMembers } from "../db/schema";
 import { apiError } from "../lib/apiErrors";
+import { MAX_DEPOSITS, depositCount } from "../lib/accountLimits";
 import { AuthRequest } from "../middleware/authenticate";
 import { evaluateAchievements } from "../services/achievements.service";
 
@@ -155,7 +156,10 @@ export async function acceptInvite(req: AuthRequest, res: Response): Promise<voi
   const accepted = await db.transaction(async (tx) => {
     const rows = await tx.update(savingsGoalMembers)
       .set({ status: "accepted", respondedAt: new Date() })
-      .where(and(eq(savingsGoalMembers.goalId, goalId), eq(savingsGoalMembers.userId, userId), eq(savingsGoalMembers.status, "pending")))
+      .where(and(eq(savingsGoalMembers.goalId, goalId), eq(savingsGoalMembers.userId, userId), eq(savingsGoalMembers.status, "pending"),
+        // Still in the goal owner's household
+        sql`EXISTS (SELECT 1 FROM savings_goals g JOIN users o ON o.id = g.user_id JOIN users me ON me.id = ${userId}
+          WHERE g.id = ${goalId} AND o.household_id = me.household_id)`))
       .returning({ goalId: savingsGoalMembers.goalId });
     if (rows.length) await tx.update(users).set({ savingsEnabled: true, updatedAt: new Date() }).where(eq(users.id, userId));
     return rows.length > 0;
@@ -325,6 +329,8 @@ export async function addDeposit(req: AuthRequest, res: Response): Promise<void>
 
   const body = z.object({ amount: z.number().positive().max(9_999_999_999.99) }).safeParse(req.body);
   if (!body.success) { res.status(400).json({ error: "Invalid amount" }); return; }
+
+  if (await depositCount(req.userId!) >= MAX_DEPOSITS) { res.status(400).json(apiError("ACCOUNT_LIMIT_REACHED")); return; }
 
   // Increment in SQL (not read-modify-write in JS) so concurrent deposits can't
   // overwrite each other, and keep deposit + total in one transaction.

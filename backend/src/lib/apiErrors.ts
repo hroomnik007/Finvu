@@ -7,6 +7,7 @@ export const API_ERRORS = {
   INVALID_REQUEST: "Invalid request.",
   // Split payment
   RATE_LIMITED: "Too many requests. Try again in a moment.",
+  ACCOUNT_LIMIT_REACHED: "The account has reached the maximum number of these items.",
   USER_NOT_FOUND: "User not found.",
   INVALID_NAME: "The name must be 2 to 100 characters long.",
   // E-mail verification and password reset

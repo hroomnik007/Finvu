@@ -6,7 +6,7 @@ import { zodDetails } from "../lib/validation";
 import { db } from "../db";
 import { transactions, categories, users, savingsDeposits } from "../db/schema";
 import { AuthRequest } from "../middleware/authenticate";
-import { appToday, localDateISO } from "../lib/localDate";
+import { APP_TIME_ZONE, appToday } from "../lib/localDate";
 import { fixedDayOfMonth, isFixedDue, isActiveInMonth, cumulativeBalanceFromRows, recurringDay, occursInMonth } from "../lib/recurring";
 import { earliestStart, isTrackedMonth, type StartMonths } from "../lib/trackingStart";
 import { loadStartMonths } from "../lib/loadStartMonths";
@@ -179,14 +179,15 @@ async function cumulativeBalance(
   // balance, but are neither an expense nor part of the savings rate. A deposit
   // counts in the month it was made (app time zone), within the tracked months;
   // removing it (or its goal) brings the money back.
+  // Added up per month in SQL (created_at is a timestamptz in the database, migration 018).
+  const depositMonth = sql<string>`to_char(${savingsDeposits.createdAt}::timestamptz AT TIME ZONE ${sql.raw(`'${APP_TIME_ZONE}'`)}, 'YYYY-MM')`;
   const deposits = await db
-    .select({ userId: savingsDeposits.userId, amount: savingsDeposits.amount, createdAt: savingsDeposits.createdAt })
+    .select({ userId: savingsDeposits.userId, ym: depositMonth, amount: sql<string>`SUM(${savingsDeposits.amount})` })
     .from(savingsDeposits)
-    .where(inArray(savingsDeposits.userId, ids));
-  const saved = deposits.reduce((sum, d) => {
-    const ym = localDateISO(d.createdAt).slice(0, 7);
-    return ym <= targetYM && isTrackedMonth(starts, d.userId, ym) ? sum + (parseFloat(d.amount) || 0) : sum;
-  }, 0);
+    .where(inArray(savingsDeposits.userId, ids))
+    .groupBy(savingsDeposits.userId, sql`2`);
+  const saved = deposits.reduce(
+    (sum, d) => (d.ym <= targetYM && isTrackedMonth(starts, d.userId, d.ym) ? sum + (parseFloat(d.amount) || 0) : sum), 0);
 
   const flow = cumulativeBalanceFromRows(oneOffByMonth, fixedRows, firstMonth, target, appToday(), starts);
   return Math.round((opening + flow - saved) * 100) / 100;

@@ -1460,6 +1460,7 @@ export const hu: Translations = {
     INVALID_NAME: 'A névnek 2–100 karakter hosszúnak kell lennie.',
     INVALID_REQUEST: 'Érvénytelen kérés.',
     RATE_LIMITED: 'Túl sok kérés. Próbáld újra egy kicsit később.',
+    ACCOUNT_LIMIT_REACHED: 'A fiók elérte az ilyen tételek megengedett legnagyobb számát.',
     USER_NOT_FOUND: 'A felhasználó nem létezik.',
     MISSING_VERIFICATION_TOKEN: 'Hiányzik az ellenőrző token.',
     INVALID_VERIFICATION_LINK: 'Az ellenőrző link érvénytelen vagy lejárt.',

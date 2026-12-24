@@ -30,7 +30,11 @@ export function recurrenceOf(description: string | null): { every: number; ancho
 // yearly item counts in full in the months it is paid and not at all in between.
 export function occursInMonth(description: string | null, month: number): boolean {
   const r = recurrenceOf(description);
-  return !r || (((month - r.anchorMonth) % r.every) + r.every) % r.every === 0;
+  return !r || recursInMonth(r, month);
+}
+
+function recursInMonth(r: { every: number; anchorMonth: number }, month: number): boolean {
+  return (((month - r.anchorMonth) % r.every) + r.every) % r.every === 0;
 }
 
 // A recurring item only counts once its day in the given month has arrived: a
@@ -167,7 +171,7 @@ export function cumulativeBalanceFromRows(
 ): number {
   // Amount, direction and due day are parsed once per row when it becomes the
   // latest of its series — the month loop below then only does arithmetic.
-  const latest = new Map<string, { userId?: string; isIncome: boolean; amount: number; dueDay: number; endIdx: number; description: string | null; periodic: boolean }>();
+  const latest = new Map<string, { userId?: string; isIncome: boolean; amount: number; dueDay: number; endIdx: number; periodic: { every: number; anchorMonth: number } | null }>();
   let next = 0;
   let balance = 0;
 
@@ -184,8 +188,7 @@ export function cumulativeBalanceFromRows(
         amount: parseFloat(row.amount),
         dueDay: recurringDay(row),
         endIdx: row.endedOn ? monthIndex(Number(row.endedOn.slice(0, 4)), Number(row.endedOn.slice(5, 7))) : Infinity,
-        description: row.description,
-        periodic: recurrenceOf(row.description) !== null,
+        periodic: recurrenceOf(row.description),
       });
     }
 
@@ -195,7 +198,7 @@ export function cumulativeBalanceFromRows(
     let expense = flat?.expense ?? 0;
     for (const row of latest.values()) {
       if (idx >= row.endIdx) continue;
-      if (row.periodic && !occursInMonth(row.description, m)) continue;
+      if (row.periodic && !recursInMonth(row.periodic, m)) continue;
       if (!isTrackedMonth(starts, row.userId, ym)) continue;
       if (!isFixedDue(row.dueDay, y, m, today)) continue;
       if (row.isIncome) income += row.amount;
