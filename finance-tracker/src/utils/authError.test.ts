@@ -19,7 +19,6 @@ describe('authErrorMessage', () => {
       [401, 'INVALID_CREDENTIALS', t.invalidCredentials],
       [401, 'INVALID_PIN', t.wrongPin],
       [401, 'PASSKEY_FAILED', t.passkeyFailed],
-      [403, 'EMAIL_NOT_VERIFIED', t.notVerified],
       [403, 'ACCOUNT_DEACTIVATED', t.accountDeactivated],
     ]
     for (const [status, code, text] of cases) {
@@ -28,7 +27,7 @@ describe('authErrorMessage', () => {
   })
   it('unknown email and wrong password show the same text', () => {
     const body = { error: 'Invalid email or password.', code: 'INVALID_CREDENTIALS' }
-    expect(authErrorMessage(axiosErr(401, body), 'x', t)).toBe('Nesprávny e-mail alebo heslo.')
+    expect(authErrorMessage(axiosErr(401, body), 'x', t)).toBe('Nesprávny e-mail alebo heslo, alebo adresa ešte nie je overená.')
   })
   it('falls back to the generic message for unknown codes and uncoded errors', () => {
     expect(authErrorMessage(axiosErr(401, { error: 'Something', code: 'NEW_CODE' }), 'fallback', t)).toBe('fallback')
@@ -61,7 +60,7 @@ describe('authErrorCode / isTooManyAttempts', () => {
 })
 
 describe('translations', () => {
-  const keys = ['tooManyAttempts', 'invalidCredentials', 'wrongPin', 'passkeyFailed', 'notVerified', 'accountDeactivated'] as const
+  const keys = ['tooManyAttempts', 'invalidCredentials', 'wrongPin', 'passkeyFailed', 'accountDeactivated'] as const
   it('exist and differ from English in every language', () => {
     for (const lang of [sk, cs, pl, hu]) {
       for (const k of keys) {

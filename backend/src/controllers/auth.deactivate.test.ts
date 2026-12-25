@@ -18,14 +18,14 @@ vi.mock("../db", () => {
       ? (ok: (v: unknown) => void, bad: (e: unknown) => void) => Promise.resolve(result()).then(ok, bad)
       : () => chain(result),
   });
-  return {
-    db: {
-      select: () => chain(() => state.selects.shift() ?? []),
-      insert: () => chain(() => [{ id: "s1" }]),
-      update: () => ({ set: (v: Record<string, unknown>) => { state.sets.push(v); return chain(() => [{ email: "a@b.sk" }]); } }),
-      delete: () => chain(() => []),
-    },
+  const db = {
+    select: () => chain(() => state.selects.shift() ?? []),
+    insert: () => chain(() => [{ id: "s1" }]),
+    update: () => ({ set: (v: Record<string, unknown>) => { state.sets.push(v); return chain(() => [{ email: "a@b.sk" }]); } }),
+    delete: () => chain(() => []),
+    transaction: (run: (tx: unknown) => unknown) => run(db),
   };
+  return { db };
 });
 vi.mock("../lib/lockoutStore", () => import("../test/memoryLockoutStore"));
 vi.mock("../lib/geoip", () => ({ lookupLocation: async () => null, formatLocation: () => null }));
@@ -125,7 +125,7 @@ describe("the way back", () => {
     })));
     const row = { id: "u1", email: "a@b.sk", name: "A", emailVerified: true, isDeactivated: true, googleId: "google-sub-1", passwordHash: null, pinHash: null };
     const signIn = async () => {
-      state.selects = [[row]];
+      state.selects = [[row], [{ ...row, isDeactivated: false }]];
       const r = fakeRes();
       await googleAuth({ body: { accessToken: "t" }, cookies: {}, headers: {}, query: {}, ip: "127.0.0.1", socket: {} } as unknown as Request, r.res);
       return r.out;

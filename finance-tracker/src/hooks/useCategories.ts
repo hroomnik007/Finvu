@@ -5,12 +5,13 @@ import type { Category, ApiCategory } from '../types'
 
 const BUDGET_LIMITS_KEY = 'category_budget_limits'
 
-const LEGACY_ICON_MAP: Record<string, string> = {
+// No prototype: an icon named like an inherited key ("constructor") must miss too.
+const LEGACY_ICON_MAP: Record<string, string> = Object.assign(Object.create(null) as Record<string, string>, {
   home: '🏠', utensils: '🍔', car: '🚗', heart: '💊',
   'gamepad-2': '🎉', shirt: '👕', 'circle-ellipsis': '📦',
   briefcase: '💰', clock: '⏱️', wallet: '💳', tag: '🏷️',
   'shopping-cart': '🛒', coffee: '☕', bus: '🚌', plane: '✈️',
-}
+} satisfies Record<string, string>)
 
 function normalizeIcon(icon: string | null): string {
   if (!icon) return '📦'

@@ -1,5 +1,5 @@
 // Shared rules for recurring (isFixed) transactions.
-import { isTrackedMonth, type StartMonths } from "./trackingStart";
+import type { StartMonths } from "./trackingStart";
 
 // Day of month a fixed expense falls due: the day stored in its JSON
 // description ({ d }), otherwise the day of the row's own date.
@@ -31,6 +31,12 @@ export function recurrenceOf(description: string | null): { every: number; ancho
 export function occursInMonth(description: string | null, month: number): boolean {
   const r = recurrenceOf(description);
   return !r || recursInMonth(r, month);
+}
+
+/** occursInMonth for asking about many months of one series. */
+export function recurrenceTest(description: string | null): (month: number) => boolean {
+  const r = recurrenceOf(description);
+  return (month) => !r || recursInMonth(r, month);
 }
 
 function recursInMonth(r: { every: number; anchorMonth: number }, month: number): boolean {
@@ -153,12 +159,24 @@ export function hasRunningSeries(rows: FixedRow[], year: number, month: number):
   return [...latest.values()].some((r) => isActiveInMonth(r.endedOn, year, month));
 }
 
+// How many months of [from, to] (month indexes) a series is charged in.
+function chargedMonths(from: number, to: number, r: { every: number; anchorMonth: number } | null): number {
+  if (to < from) return 0;
+  if (!r) return to - from + 1;
+  const first = from + ((((r.anchorMonth - 1 - from) % r.every) + r.every) % r.every);
+  return first > to ? 0 : Math.floor((to - first) / r.every) + 1;
+}
+
 // Cumulative balance over the month indexes [firstIdx, targetIdx] (index = year * 12
-// + month - 1), built month by month with the SAME rules as the monthly cards:
-// one-off rows count in the month they are dated (`oneOffByMonth`, key "YYYY-MM"),
-// while a recurring row is entered once and counts in every month from its own
-// date on — each series via its latest occurrence, and only once its day (due
-// day / payday) has arrived. `fixedRows` must be ascending by date.
+// + month - 1) with the SAME rules as the monthly cards: one-off rows count in
+// the month they are dated (`oneOffByMonth`, key "YYYY-MM"), while a recurring row
+// is entered once and counts in every month from its own date on — each series via
+// its latest occurrence, and only once its day (due day / payday) has arrived.
+// `fixedRows` must be ascending by date.
+//
+// A row applies to one unbroken stretch of months, so its share is amount × number
+// of charged months. The cost depends on the rows only, not on rows × months
+// (security audit run-2, finding 2).
 export function cumulativeBalanceFromRows(
   oneOffByMonth: Map<string, { income: number; expense: number }>,
   fixedRows: FixedRow[],
@@ -169,42 +187,32 @@ export function cumulativeBalanceFromRows(
   // (one-off rows before it must already be left out of `oneOffByMonth`).
   starts?: StartMonths,
 ): number {
-  // Amount, direction and due day are parsed once per row when it becomes the
-  // latest of its series — the month loop below then only does arithmetic.
-  const latest = new Map<string, { userId?: string; isIncome: boolean; amount: number; dueDay: number; endIdx: number; periodic: { every: number; anchorMonth: number } | null }>();
-  let next = 0;
   let balance = 0;
+  const idxOf = (iso: string) => monthIndex(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)));
 
-  for (let idx = firstIdx; idx <= targetIdx; idx++) {
-    const y = Math.floor(idx / 12);
-    const m = (idx % 12) + 1;
-    const monthEnd = nextMonthStart(y, m);
+  for (const [ym, flat] of oneOffByMonth) {
+    const idx = idxOf(ym);
+    if (idx >= firstIdx && idx <= targetIdx) balance += flat.income - flat.expense;
+  }
 
-    while (next < fixedRows.length && fixedRows[next].date < monthEnd) {
-      const row = fixedRows[next++];
-      latest.set(`${row.userId ?? ""}|${row.type}|${row.description ?? ""}`, {
-        userId: row.userId,
-        isIncome: row.type === "income",
-        amount: parseFloat(row.amount),
-        dueDay: recurringDay(row),
-        endIdx: row.endedOn ? monthIndex(Number(row.endedOn.slice(0, 4)), Number(row.endedOn.slice(5, 7))) : Infinity,
-        periodic: recurrenceOf(row.description),
-      });
-    }
+  const thisMonth = monthIndex(today.getFullYear(), today.getMonth() + 1);
+  // The row that replaces each one within its series, read from the newest back
+  const replacedAt = new Map<string, number>();
+  for (let i = fixedRows.length - 1; i >= 0; i--) {
+    const row = fixedRows[i];
+    const key = `${row.userId ?? ""}|${row.type}|${row.description ?? ""}`;
+    const rowIdx = idxOf(row.date);
+    if (rowIdx > targetIdx) continue;
+    const next = replacedAt.get(key) ?? Infinity;
+    replacedAt.set(key, rowIdx);
 
-    const ym = `${y}-${String(m).padStart(2, "0")}`;
-    const flat = oneOffByMonth.get(ym);
-    let income = flat?.income ?? 0;
-    let expense = flat?.expense ?? 0;
-    for (const row of latest.values()) {
-      if (idx >= row.endIdx) continue;
-      if (row.periodic && !recursInMonth(row.periodic, m)) continue;
-      if (!isTrackedMonth(starts, row.userId, ym)) continue;
-      if (!isFixedDue(row.dueDay, y, m, today)) continue;
-      if (row.isIncome) income += row.amount;
-      else expense += row.amount;
-    }
-    balance += income - expense;
+    const start = row.userId === undefined ? undefined : starts?.get(row.userId);
+    const from = Math.max(firstIdx, rowIdx, start ? idxOf(start) : -Infinity);
+    // The running month counts only once the day has arrived, later months not at all
+    const due = isFixedDue(recurringDay(row), today.getFullYear(), today.getMonth() + 1, today) ? thisMonth : thisMonth - 1;
+    const to = Math.min(targetIdx, next - 1, row.endedOn ? idxOf(row.endedOn) - 1 : Infinity, due);
+    const total = parseFloat(row.amount) * chargedMonths(from, to, recurrenceOf(row.description));
+    balance += row.type === "income" ? total : -total;
   }
 
   return Math.round(balance * 100) / 100;

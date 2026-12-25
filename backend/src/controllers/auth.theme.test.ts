@@ -13,20 +13,20 @@ vi.mock("../db", () => {
       return () => chain(result, onValues);
     },
   });
-  return {
-    db: {
-      select: () => chain(() => state.selects.shift() ?? []),
-      insert: () => {
-        let vals: Record<string, unknown> = {};
-        return chain(
-          () => [{ id: "new-user", email: "a@b.sk", name: "Anna", theme: (vals.theme as string | undefined) ?? "dark" }],
-          (v) => { vals = v as Record<string, unknown>; state.inserts.push(v); },
-        );
-      },
-      update: () => chain(() => []),
-      delete: () => chain(() => []),
+  const db = {
+    select: () => chain(() => state.selects.shift() ?? []),
+    insert: () => {
+      let vals: Record<string, unknown> = {};
+      return chain(
+        () => [{ id: "new-user", email: "a@b.sk", name: "Anna", theme: (vals.theme as string | undefined) ?? "dark" }],
+        (v) => { vals = v as Record<string, unknown>; state.inserts.push(v); },
+      );
     },
+    update: () => chain(() => []),
+    delete: () => chain(() => []),
+    transaction: (run: (tx: unknown) => unknown) => run(db),
   };
+  return { db };
 });
 vi.mock("../lib/lockoutStore", () => import("../test/memoryLockoutStore"));
 vi.mock("../lib/email", async (orig) => ({ ...(await orig<typeof import("../lib/email")>()), sendEmail: vi.fn(async () => {}) }));
@@ -76,21 +76,21 @@ describe("theme chosen before sign-up", () => {
   });
 
   it("a new Google account gets the chosen theme and returns it", async () => {
-    state.selects = [[]];
+    state.selects = [[], [{ id: "new-user", passwordHash: null, pinHash: null, isDeactivated: false }]];
     const r = fakeRes(); await googleAuth(req({ accessToken: "tok", theme: "system" }), r.res);
     expect(userInsert()?.theme).toBe("system");
     expect((r.out.body as { user: { theme: string } }).user.theme).toBe("system");
   });
 
   it("Google ignores a bad theme instead of failing the sign-in", async () => {
-    state.selects = [[]];
+    state.selects = [[], [{ id: "new-user", passwordHash: null, pinHash: null, isDeactivated: false }]];
     const r = fakeRes(); await googleAuth(req({ accessToken: "tok", theme: 42 }), r.res);
     expect(r.out.status).toBe(200);
     expect(userInsert()).not.toHaveProperty("theme");
   });
 
   it("an existing Google user's theme is not touched", async () => {
-    state.selects = [[{ id: "u1", email: "a@b.sk", name: "Anna", googleId: "g-1", emailVerified: true, isDeactivated: false, theme: "dark" }]];
+    state.selects = [[{ id: "u1", email: "a@b.sk", name: "Anna", googleId: "g-1", emailVerified: true, isDeactivated: false, theme: "dark" }], [{ id: "u1", isDeactivated: false }]];
     const r = fakeRes(); await googleAuth(req({ accessToken: "tok", theme: "light" }), r.res);
     expect(userInsert()).toBeUndefined();
     expect((r.out.body as { user: { theme: string } }).user.theme).toBe("dark");

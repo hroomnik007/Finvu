@@ -192,8 +192,9 @@ export async function webauthnAuthenticateVerify(req: any, res: Response): Promi
   }
 
   // Same token/session issuing and user payload as every other sign-in method
-  const { accessToken, sessionId } = await issueTokens(res, user.id, user.email, req);
-  res.json({ user: userPublic(user), accessToken, sessionId });
+  const issued = await issueTokens(res, user.id, user.email, req);
+  if (!issued) { res.status(403).json(authError("ACCOUNT_DEACTIVATED")); return; }
+  res.json({ user: userPublic(user), ...issued });
 }
 
 // POST /api/auth/webauthn/reauth-options — challenge for confirming a

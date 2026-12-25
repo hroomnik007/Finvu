@@ -254,3 +254,39 @@ describe("quarterly and yearly fixed expenses", () => {
     expect(cumulativeBalanceFromRows(new Map(), rows, idx(2026, 1), idx(2026, 9), TODAY)).toBe(-(600 + 3 * 90));
   });
 });
+
+// The balance is computed per row (amount × charged months); this is the plain
+// month-by-month definition it has to agree with.
+describe("cumulativeBalanceFromRows equals the month-by-month sum", () => {
+  it("for random series, prices, ends, periods and tracking starts", () => {
+    let seed = 7;
+    const rnd = (n: number) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+    const pad = (n: number) => String(n).padStart(2, "0");
+    for (let round = 0; round < 300; round++) {
+      const starts = new Map([["a", `2024-${pad(1 + rnd(12))}`], ["b", `2025-${pad(1 + rnd(12))}`]]);
+      const rows = Array.from({ length: 1 + rnd(12) }, () => {
+        const income = rnd(3) === 0;
+        const every = [1, 3, 12][rnd(3)];
+        return {
+          userId: ["a", "b"][rnd(2)], type: income ? "income" : "expense",
+          description: income ? `Plat ${rnd(2)}` : JSON.stringify({ l: `x${rnd(2)}`, d: 1 + rnd(31), ...(every > 1 ? { p: every, m: 1 + rnd(2) } : {}) }),
+          amount: `${1 + rnd(500)}.${pad(rnd(100))}`,
+          date: `${2023 + rnd(4)}-${pad(1 + rnd(12))}-${pad(1 + rnd(28))}`,
+          endedOn: rnd(4) === 0 ? `${2025 + rnd(2)}-${pad(1 + rnd(12))}-01` : null,
+        };
+      }).sort((x, y) => x.date.localeCompare(y.date));
+      const first = 2024 * 12 + rnd(12);
+      const target = first + rnd(40);
+      const today = new Date(2026, rnd(12), 1 + rnd(28));
+      let expected = 0;
+      for (let idx = first; idx <= target; idx++) {
+        const y = Math.floor(idx / 12), m = (idx % 12) + 1;
+        const end = m === 12 ? `${y + 1}-01-01` : `${y}-${pad(m + 1)}-01`;
+        const tracked = rows.filter((r) => r.date < end && `${y}-${pad(m)}` >= starts.get(r.userId)!);
+        const t = recurringTotalsForMonth(tracked, y, m, today);
+        expected += t.income - t.expense;
+      }
+      expect(cumulativeBalanceFromRows(new Map(), rows, first, target, today, starts)).toBeCloseTo(expected, 2);
+    }
+  });
+});

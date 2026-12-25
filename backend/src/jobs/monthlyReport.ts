@@ -2,7 +2,7 @@ import { describeError } from "../lib/safeErrorLog";
 import cron from "node-cron";
 import { and, asc, eq, inArray, lt, or, gte } from "drizzle-orm";
 import { db } from "../db";
-import { users, transactions, categories, savingsGoals } from "../db/schema";
+import { users, transactions, categories, savingsGoalMembers, savingsGoals } from "../db/schema";
 import { sendEmail } from "../lib/email";
 import { env } from "../config/env";
 import { monthlyEmailText } from "../lib/monthlyEmailText";
@@ -75,10 +75,17 @@ export async function buildSummary(
   const names = await db.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, loadIds));
   const userNames = new Map(names.map((n) => [n.id, n.name]));
 
+  // A goal is private until its owner invites someone: the family e-mail adds only
+  // the goals this person has accepted, like the app does (listSavingsGoals).
+  const acceptedGoals = db.select({ id: savingsGoalMembers.goalId }).from(savingsGoalMembers)
+    .where(and(eq(savingsGoalMembers.userId, user.id), eq(savingsGoalMembers.status, "accepted")));
   const goals = await db
-    .select({ userId: savingsGoals.userId, name: savingsGoals.name, saved: savingsGoals.savedAmount, target: savingsGoals.targetAmount, paused: savingsGoals.paused })
+    .select({ owner: users.name, name: savingsGoals.name, saved: savingsGoals.savedAmount, target: savingsGoals.targetAmount, paused: savingsGoals.paused })
     .from(savingsGoals)
-    .where(inArray(savingsGoals.userId, scopeIds))
+    .innerJoin(users, eq(users.id, savingsGoals.userId))
+    .where(family
+      ? or(eq(savingsGoals.userId, user.id), inArray(savingsGoals.id, acceptedGoals))
+      : eq(savingsGoals.userId, user.id))
     .orderBy(asc(savingsGoals.createdAt));
 
   // A month before a member's tracking start is empty for that member.
@@ -109,7 +116,7 @@ export async function buildSummary(
     upcoming: upcomingPayments(txs.filter(mine), today),
     goals: goals.map((g) => ({
       name: g.name, saved: parseFloat(g.saved), target: parseFloat(g.target), paused: g.paused,
-      owner: family ? userNames.get(g.userId) : undefined,
+      owner: family ? g.owner : undefined,
     })),
     members: family ? memberSplit(rows, userNames) : [],
     language: user.language,

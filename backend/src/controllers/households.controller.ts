@@ -14,6 +14,7 @@ import { familyMemberIds } from "../lib/household";
 import { loadStartMonths } from "../lib/loadStartMonths";
 import { isTrackedMonth } from "../lib/trackingStart";
 import { recalcSharedForHousehold, syncSharedToNewMember, unshareAllFor } from "../lib/sharedCategories";
+import { MAX_HOUSEHOLD_MEMBERS } from "../lib/accountLimits";
 import { endGoalSharingFor } from "../lib/sharedGoals";
 import { isFixedDue, isActiveInMonth, occursInMonth, recurringDay } from "../lib/recurring";
 
@@ -109,36 +110,38 @@ export async function joinHousehold(req: AuthRequest, res: Response): Promise<vo
 
   const userId = req.userId!;
 
-  const [household] = await db
-    .select()
-    .from(households)
-    .where(eq(households.inviteCode, body.data.invite_code))
-    .limit(1);
+  // The household row stays locked from reading the code to the new membership, so
+  // a code retired meanwhile (removeMember) no longer lets anyone in and parallel
+  // joins can't go over the size limit.
+  const joined = await db.transaction(async (tx) => {
+    const [found] = await tx
+      .select()
+      .from(households)
+      .where(eq(households.inviteCode, body.data.invite_code))
+      .for("update");
+    if (!found) return "HOUSEHOLD_CODE_NOT_FOUND" as const;
 
-  if (!household) {
-    res.status(404).json(apiError("HOUSEHOLD_CODE_NOT_FOUND"));
+    const current = await tx
+      .select({ userId: householdMembers.userId })
+      .from(householdMembers)
+      .where(eq(householdMembers.householdId, found.id));
+    if (current.some((m) => m.userId === userId)) return "ALREADY_HOUSEHOLD_MEMBER" as const;
+
+    const [u] = await tx.select({ householdId: users.householdId }).from(users).where(eq(users.id, userId)).for("update");
+    if (u?.householdId) return "LEAVE_HOUSEHOLD_FIRST" as const;
+    if (current.length >= MAX_HOUSEHOLD_MEMBERS) return "HOUSEHOLD_FULL" as const;
+
+    // Stale rows left behind by the old join flow, see ensureNoActiveHousehold
+    await tx.delete(householdMembers).where(eq(householdMembers.userId, userId));
+    await tx.insert(householdMembers).values({ householdId: found.id, userId });
+    await tx.update(users).set({ householdId: found.id, householdEnabled: true }).where(eq(users.id, userId));
+    return found;
+  });
+  if (typeof joined === "string") {
+    res.status(joined === "HOUSEHOLD_CODE_NOT_FOUND" ? 404 : 409).json(apiError(joined));
     return;
   }
-
-  const [existing] = await db
-    .select({ id: householdMembers.id })
-    .from(householdMembers)
-    .where(and(eq(householdMembers.householdId, household.id), eq(householdMembers.userId, userId)))
-    .limit(1);
-
-  if (existing) {
-    res.status(409).json(apiError("ALREADY_HOUSEHOLD_MEMBER"));
-    return;
-  }
-
-  if (!(await ensureNoActiveHousehold(userId, res))) return;
-
-  await db.insert(householdMembers).values({ householdId: household.id, userId });
-
-  await db
-    .update(users)
-    .set({ householdId: household.id, householdEnabled: true })
-    .where(eq(users.id, userId));
+  const household = joined;
 
   try {
     await syncSharedToNewMember(userId, household.id);
@@ -181,25 +184,18 @@ export async function joinHousehold(req: AuthRequest, res: Response): Promise<vo
 export async function getMyHousehold(req: AuthRequest, res: Response): Promise<void> {
   const userId = req.userId!;
 
-  const [user] = await db
-    .select({ householdId: users.householdId })
+  // One query: read separately, someone being removed at that moment could still
+  // be shown the new invite code.
+  const [mine] = await db
+    .select({ household: households })
     .from(users)
+    .innerJoin(households, eq(households.id, users.householdId))
     .where(eq(users.id, userId))
     .limit(1);
-
-  if (!user?.householdId) {
-    res.status(404).json(apiError("NO_HOUSEHOLD"));
-    return;
-  }
-
-  const [household] = await db
-    .select()
-    .from(households)
-    .where(eq(households.id, user.householdId))
-    .limit(1);
+  const household = mine?.household;
 
   if (!household) {
-    res.status(404).json(apiError("HOUSEHOLD_NOT_FOUND"));
+    res.status(404).json(apiError("NO_HOUSEHOLD"));
     return;
   }
 
@@ -452,6 +448,30 @@ export async function getActivity(req: AuthRequest, res: Response): Promise<void
   );
 }
 
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+// Ends everything a membership gives, all or nothing. The caller holds the lock on
+// the household row. False when the user was not a member.
+async function detachMember(tx: Tx, householdId: number, userId: string): Promise<boolean> {
+  const removed = await tx
+    .delete(householdMembers)
+    .where(and(eq(householdMembers.householdId, householdId), eq(householdMembers.userId, userId)))
+    .returning({ id: householdMembers.id });
+  await tx
+    .update(users)
+    .set({ householdId: null, householdEnabled: false })
+    .where(and(eq(users.id, userId), eq(users.householdId, householdId)));
+  if (removed.length === 0) return false;
+  await unshareAllFor(userId, tx);
+  await endGoalSharingFor(userId, tx);
+  return true;
+}
+
+// The departure itself is done by now; shared limits also refresh on the next change
+async function recalcAfterDeparture(householdId: number): Promise<void> {
+  await recalcSharedForHousehold(householdId).catch(err => console.error('shared limit recalc failed:', describeError(err)));
+}
+
 export async function leaveHousehold(req: AuthRequest, res: Response): Promise<void> {
   const userId = req.userId!;
 
@@ -468,39 +488,27 @@ export async function leaveHousehold(req: AuthRequest, res: Response): Promise<v
 
   const householdId = user.householdId;
 
-  const [household] = await db
-    .select()
-    .from(households)
-    .where(eq(households.id, householdId))
-    .limit(1);
+  await db.transaction(async (tx) => {
+    const [household] = await tx
+      .select({ createdBy: households.createdBy })
+      .from(households)
+      .where(eq(households.id, householdId))
+      .for("update");
+    await detachMember(tx, householdId, userId);
 
-  await db
-    .delete(householdMembers)
-    .where(and(eq(householdMembers.householdId, householdId), eq(householdMembers.userId, userId)));
-
-  await db
-    .update(users)
-    .set({ householdId: null, householdEnabled: false })
-    .where(eq(users.id, userId));
-  await unshareAllFor(userId);
-  await endGoalSharingFor(userId);
-  await recalcSharedForHousehold(householdId);
-
-  const remainingMembers = await db
-    .select({ userId: householdMembers.userId, joinedAt: householdMembers.joinedAt })
-    .from(householdMembers)
-    .where(eq(householdMembers.householdId, householdId))
-    .orderBy(householdMembers.joinedAt)
-    .limit(1);
-
-  if (remainingMembers.length === 0) {
-    await db.delete(households).where(eq(households.id, householdId));
-  } else if (household && household.createdBy === userId) {
-    await db
-      .update(households)
-      .set({ createdBy: remainingMembers[0].userId })
-      .where(eq(households.id, householdId));
-  }
+    const [next] = await tx
+      .select({ userId: householdMembers.userId })
+      .from(householdMembers)
+      .where(eq(householdMembers.householdId, householdId))
+      .orderBy(householdMembers.joinedAt)
+      .limit(1);
+    if (!next) {
+      await tx.delete(households).where(eq(households.id, householdId));
+    } else if (household?.createdBy === userId) {
+      await tx.update(households).set({ createdBy: next.userId }).where(eq(households.id, householdId));
+    }
+  });
+  await recalcAfterDeparture(householdId);
 
   res.json({ success: true });
 }
@@ -570,24 +578,17 @@ export async function removeMember(req: AuthRequest, res: Response): Promise<voi
     return;
   }
 
-  const removed = await db
-    .delete(householdMembers)
-    .where(and(eq(householdMembers.householdId, householdId), eq(householdMembers.userId, memberId)))
-    .returning({ id: householdMembers.id });
-  if (removed.length === 0) { res.status(404).json(apiError("MEMBER_NOT_FOUND")); return; }
-
-  await db
-    .update(users)
-    .set({ householdId: null, householdEnabled: false })
-    .where(and(eq(users.id, memberId), eq(users.householdId, householdId)));
-  await unshareAllFor(memberId);
-  await endGoalSharingFor(memberId);
-  await recalcSharedForHousehold(householdId);
-
   // The removed member knows the current invite code and could simply rejoin with
-  // it, so removing someone retires the code in the same step.
+  // it, so the code is retired in the same transaction; joinHousehold waits for it.
   const inviteCode = await getUniqueInviteCode();
-  await db.update(households).set({ inviteCode }).where(eq(households.id, householdId));
+  const removed = await db.transaction(async (tx) => {
+    await tx.select({ id: households.id }).from(households).where(eq(households.id, householdId)).for("update");
+    if (!(await detachMember(tx, householdId, memberId))) return false;
+    await tx.update(households).set({ inviteCode }).where(eq(households.id, householdId));
+    return true;
+  });
+  if (!removed) { res.status(404).json(apiError("MEMBER_NOT_FOUND")); return; }
+  await recalcAfterDeparture(householdId);
 
   res.json({ success: true, invite_code: inviteCode });
 }

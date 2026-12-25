@@ -12,6 +12,8 @@ import type { AuthRequest } from "../middleware/authenticate";
 export const MAX_RECURRING_ROWS = 2_000;
 export const MAX_DEPOSITS = 10_000;
 export const MAX_TRANSACTIONS = 200_000;
+// Family figures add up the rows of every member (security audit run-2, finding 2)
+export const MAX_HOUSEHOLD_MEMBERS = 10;
 
 // Earliest tracking start a user can set or restore
 export const MIN_TRACKING_START = "2000-01-01";
@@ -43,13 +45,25 @@ export async function canAddRecurring(userId: string, res: Response): Promise<bo
   return false;
 }
 
+/** False (and a 400) when `adding` more transactions would go over the ceiling. */
+export async function canAddTransactions(userId: string, adding: number, res: Response): Promise<boolean> {
+  if (await transactionCount(userId) + adding <= MAX_TRANSACTIONS) return true;
+  res.status(400).json(apiError("ACCOUNT_LIMIT_REACHED"));
+  return false;
+}
+
 // The month figures are computed on request; per user, well above what the app asks for
-const perUserSummary = rateLimit({
+const perUser = (limit: number) => rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 900,
+  limit,
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => `u:${(req as AuthRequest).userId}`,
   message: apiError("RATE_LIMITED"),
 });
+const perUserSummary = perUser(900);
 export const summaryLimiter = (req: AuthRequest, res: Response, next: NextFunction) => perUserSummary(req, res, next);
+
+// Looking for subscriptions compares the user's expenses with each other
+const perUserSuggestions = perUser(60);
+export const suggestionsLimiter = (req: AuthRequest, res: Response, next: NextFunction) => perUserSuggestions(req, res, next);

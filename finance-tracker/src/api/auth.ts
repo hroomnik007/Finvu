@@ -18,10 +18,6 @@ export async function register(
   return data
 }
 
-export async function logout(): Promise<void> {
-  await apiClient.post('/api/auth/logout')
-}
-
 export async function refreshToken(): Promise<{ accessToken: string }> {
   // Routes through the same in-flight-deduplicated refresh as the response
   // interceptor (see client.ts) — a concurrent reactive 401 refresh and this

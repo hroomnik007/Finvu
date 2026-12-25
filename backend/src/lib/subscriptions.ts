@@ -44,12 +44,16 @@ const NOISE = new Set([
   "srl", "sro", "s", "r", "o", "as", "ltd", "inc", "gmbh", "bv", "ab",
 ]);
 
+// Longer "words" are not merchant names; the cap keeps comparing names cheap
+const MAX_TOKEN_LENGTH = 28;
+
 function tokensOf(text: string): string[] {
   return text
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .split(/[^a-z0-9]+/)
-    .filter(t => t.length > 1 && !/\d/.test(t) && !NOISE.has(t));
+    .filter(t => t.length > 1 && !/\d/.test(t) && !NOISE.has(t))
+    .map(t => t.slice(0, MAX_TOKEN_LENGTH));
 }
 
 /** Merchant name without card numbers, dates, references and bank boilerplate. */
@@ -57,36 +61,48 @@ export function normalizeDescription(description: string | null): string {
   return tokensOf(description ?? "").slice(0, 4).join(" ");
 }
 
-function bigrams(s: string): string[] {
-  const c = s.replace(/ /g, "");
-  const out: string[] = [];
-  for (let i = 0; i < c.length - 1; i++) out.push(c.slice(i, i + 2));
-  return out;
+// A normalized name (words of a-z only) ready for many comparisons: its bigrams
+// as numbers 0-675, counted against a shared scratch table.
+interface PreparedName { name: string; words: number; bigrams: number[] }
+const scratch = new Int16Array(26 * 26);
+
+function prepareName(name: string): PreparedName {
+  const c = name.replace(/ /g, "");
+  const bigrams: number[] = [];
+  for (let i = 0; i < c.length - 1; i++) bigrams.push((c.charCodeAt(i) - 97) * 26 + c.charCodeAt(i + 1) - 97);
+  return { name, words: name.split(" ").length, bigrams };
 }
 
-function dice(a: string, b: string): number {
-  const x = bigrams(a);
-  const y = bigrams(b);
-  if (!x.length || !y.length) return 0;
-  const counts = new Map<string, number>();
-  for (const g of x) counts.set(g, (counts.get(g) ?? 0) + 1);
-  let hits = 0;
-  for (const g of y) {
-    const n = counts.get(g) ?? 0;
-    if (n > 0) { hits++; counts.set(g, n - 1); }
-  }
-  return (2 * hits) / (x.length + y.length);
+const SIMILARITY = 0.8; // Dice coefficient of the bigrams
+
+// The first candidate with the same merchant name. The searched name is counted
+// into the table once; a comparison stops as soon as it can't succeed any more.
+function findSameName<T extends { prepared: PreparedName }>(name: PreparedName, candidates: T[]): T | undefined {
+  if (!name.name) return undefined;
+  for (const g of name.bigrams) scratch[g]++;
+  const found = candidates.find(({ prepared: c }) => {
+    if (!c.name) return false;
+    if (c.name === name.name) return true;
+    // One name continues the other ("spotify" / "spotify premium")
+    if (c.words !== name.words) {
+      const [short, long] = c.words < name.words ? [c.name, name.name] : [name.name, c.name];
+      if (short.length >= 4 && long.startsWith(`${short} `)) return true;
+    }
+    const total = name.bigrams.length + c.bigrams.length;
+    if (2 * Math.min(name.bigrams.length, c.bigrams.length) < SIMILARITY * total || total === 0) return false;
+    let missesLeft = c.bigrams.length - (SIMILARITY * total) / 2 + 1e-9;
+    let i = 0;
+    for (; i < c.bigrams.length && missesLeft >= 0; i++) if (scratch[c.bigrams[i]]-- <= 0) missesLeft--;
+    while (i > 0) scratch[c.bigrams[--i]]++;
+    return missesLeft >= 0;
+  });
+  for (const g of name.bigrams) scratch[g] = 0;
+  return found;
 }
 
 /** Two normalized names that are the same merchant ("spotify" / "spotify premium"). */
 export function similarNames(a: string, b: string): boolean {
-  if (!a || !b) return false;
-  if (a === b) return true;
-  const ta = a.split(" ");
-  const tb = b.split(" ");
-  const [short, long] = ta.length <= tb.length ? [ta, tb] : [tb, ta];
-  if (short.join(" ").length >= 4 && short.every((t, i) => long[i] === t)) return true;
-  return dice(a, b) >= 0.8;
+  return !!findSameName(prepareName(a), [{ prepared: prepareName(b) }]);
 }
 
 function labelOf(description: string | null): string {
@@ -125,7 +141,7 @@ function displayName(description: string): string {
   return name.length > 60 ? `${name.slice(0, 57)}…` : name;
 }
 
-interface Item { date: string; amount: number; key: string; description: string; categoryId: string | null }
+interface Item { mi: number; date: string; amount: number; key: string; description: string; categoryId: string | null }
 
 /**
  * @param variable the user's own one-off expenses (any order)
@@ -142,6 +158,7 @@ export function detectSubscriptions(
   const hidden = new Set(dismissed);
   const items: Item[] = variable
     .map(r => ({
+      mi: monthIndex(r.date),
       date: r.date,
       amount: Math.round(Number(r.amount) * 100) / 100,
       key: normalizeDescription(r.description),
@@ -151,11 +168,22 @@ export function detectSubscriptions(
     .filter(i => i.key && i.amount > 0 && i.date <= today)
     .sort((a, b) => a.date.localeCompare(b.date));
 
-  // Group by merchant
-  const clusters: { key: string; items: Item[] }[] = [];
+  // Group by merchant. A name always lands in the same group, so each distinct
+  // one is compared only once.
+  interface Cluster { key: string; prepared: PreparedName; items: Item[]; byMonth: Map<number, Item[]> }
+  const clusters: Cluster[] = [];
+  const clusterOf = new Map<string, Cluster>();
   for (const it of items) {
-    const c = clusters.find(c => similarNames(c.key, it.key));
-    if (c) c.items.push(it); else clusters.push({ key: it.key, items: [it] });
+    let c = clusterOf.get(it.key);
+    if (!c) {
+      const prepared = prepareName(it.key);
+      c = findSameName(prepared, clusters);
+      if (!c) { c = { key: it.key, prepared, items: [], byMonth: new Map() }; clusters.push(c); }
+      clusterOf.set(it.key, c);
+    }
+    c.items.push(it);
+    const month = c.byMonth.get(it.mi);
+    if (month) month.push(it); else c.byMonth.set(it.mi, [it]);
   }
 
   // Running fixed expenses, one per series (its latest row)
@@ -167,25 +195,36 @@ export function detectSubscriptions(
   }
   const running = [...series.values()]
     .filter(f => !f.endedOn || f.endedOn > today)
-    .map(f => ({ key: normalizeDescription(labelOf(f.description)), amount: Number(f.amount), day: fixedDay(f.description, f.date) }));
+    .map(f => ({ prepared: prepareName(normalizeDescription(labelOf(f.description))), amount: Number(f.amount), day: fixedDay(f.description, f.date) }));
+
+  // Whether a running fixed expense already carries this merchant's name
+  const coveredNames = new Map<string, boolean>();
+  function nameIsCovered(key: string): boolean {
+    let covered = coveredNames.get(key);
+    if (covered === undefined) {
+      covered = !!findSameName(prepareName(key), running);
+      coveredNames.set(key, covered);
+    }
+    return covered;
+  }
 
   const todayMi = monthIndex(today);
   const out: SubscriptionSuggestion[] = [];
 
   for (const c of clusters) {
     // Any charge from this or last month can anchor the run: the latest row may be a one-off purchase
-    for (let a = c.items.length - 1; a >= 0 && monthIndex(c.items[a].date) >= todayMi - 1; a--) {
-      const found = runFrom(c.items, c.items[a], c.key);
+    for (let a = c.items.length - 1; a >= 0 && c.items[a].mi >= todayMi - 1; a--) {
+      const found = runFrom(c, c.items[a]);
       if (found) { out.push(found); break; }
     }
   }
 
-  function runFrom(clusterItems: Item[], anchor: Item, clusterKey: string): SubscriptionSuggestion | null {
+  function runFrom(cluster: Cluster, anchor: Item): SubscriptionSuggestion | null {
     const usualDay = dayOf(anchor.date);
     // Walk back month by month from the anchor
     const run: Item[] = [anchor];
-    for (let mi = monthIndex(anchor.date) - 1; ; mi--) {
-      const fits = clusterItems.filter(i => monthIndex(i.date) === mi && close(i.amount, anchor.amount) && dayDistance(usualDay, i.date) <= DAY_TOLERANCE);
+    for (let mi = anchor.mi - 1; ; mi--) {
+      const fits = (cluster.byMonth.get(mi) ?? []).filter(i => close(i.amount, anchor.amount) && dayDistance(usualDay, i.date) <= DAY_TOLERANCE);
       if (!fits.length) break;
       fits.sort((x, y) => dayDistance(usualDay, x.date) - dayDistance(usualDay, y.date));
       run.unshift(fits[0]);
@@ -193,22 +232,21 @@ export function detectSubscriptions(
     if (run.length < MIN_OCCURRENCES) return null;
 
     // Several same-sized charges a month (coffee, lunch) are a habit, not a subscription
-    const first = monthIndex(run[0].date);
-    const sameSized = clusterItems.filter(i => monthIndex(i.date) >= first && close(i.amount, anchor.amount)).length;
+    const first = run[0].mi;
+    const sameSized = cluster.items.filter(i => i.mi >= first && close(i.amount, anchor.amount)).length;
     if (sameSized > run.length) return null;
 
     // Still going: charged this month, or last month and this month's charge is not overdue
-    const lastMi = monthIndex(anchor.date);
+    const lastMi = anchor.mi;
     const stillDue = lastMi === todayMi
       || (lastMi === todayMi - 1 && dayOf(today) <= Math.min(usualDay, daysIn(todayMi)) + DAY_TOLERANCE);
     if (!stillDue) return null;
 
-    const keys = [...new Set([clusterKey, ...run.map(i => i.key)])];
+    const keys = [...new Set([cluster.key, ...run.map(i => i.key)])];
     if (keys.some(k => hidden.has(k))) return null;
 
-    const covered = running.some(f =>
-      keys.some(k => similarNames(f.key, k))
-      || (close(f.amount, anchor.amount) && Math.abs(f.day - Math.min(usualDay, 28)) <= DAY_TOLERANCE));
+    const covered = keys.some(nameIsCovered)
+      || running.some(f => close(f.amount, anchor.amount) && Math.abs(f.day - Math.min(usualDay, 28)) <= DAY_TOLERANCE);
     if (covered) return null;
 
     // Next charge: next month when this month's is booked, otherwise this month's
@@ -256,6 +294,10 @@ export function detectPriceChanges(
     .map(r => ({ date: r.date, amount: Math.round(Number(r.amount) * 100) / 100, key: normalizeDescription(r.description) }))
     .filter(i => i.key && i.amount > 0 && i.date <= today && monthIndex(i.date) >= todayMi - 1)
     .sort((a, b) => b.date.localeCompare(a.date));
+  // Only the latest charge of each name can be the first match
+  const latestByName = new Map<string, { prepared: PreparedName; date: string; amount: number }>();
+  for (const i of recent) if (!latestByName.has(i.key)) latestByName.set(i.key, { prepared: prepareName(i.key), date: i.date, amount: i.amount });
+  const charges = [...latestByName.values()];
 
   const series = new Map<string, FixedSeriesRow>();
   for (const f of fixed) {
@@ -273,7 +315,7 @@ export function detectPriceChanges(
     const key = normalizeDescription(label);
     if (!key || hidden.has(key)) continue;
     const oldAmount = Number(f.amount);
-    const hit = recent.find(i => similarNames(key, i.key));
+    const hit = findSameName(prepareName(key), charges);
     if (!hit || close(hit.amount, oldAmount)) continue;
     if (hit.amount < oldAmount / 2 || hit.amount > oldAmount * 2) continue;
     out.push({ key, fixedLabel: label, oldAmount, newAmount: hit.amount, date: hit.date });

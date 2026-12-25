@@ -2,7 +2,7 @@
 import { apiError } from "../lib/apiErrors";
 import { Request, Response } from "express";
 import bcrypt from "bcrypt";
-import { eq, and, gt, desc, or } from "drizzle-orm";
+import { eq, and, gt, desc, isNull, or } from "drizzle-orm";
 import { db } from "../db";
 import { users, pinDeviceTokens } from "../db/schema";
 import { env } from "../config/env";
@@ -103,8 +103,12 @@ export async function pinLogin(req: Request, res: Response): Promise<void> {
 
   await clearFailures(lockKey);
 
-  const { accessToken, sessionId } = await issueTokens(res, user.id, user.email, req);
-  res.json({ user: userPublic(user), accessToken, sessionId });
+  const issued = await issueTokens(res, user.id, user.email, req, { pinHash: user.pinHash });
+  if (!issued) {
+    res.status(401).json(GENERIC_FAIL);
+    return;
+  }
+  res.json({ user: userPublic(user), ...issued });
 }
 
 export async function updatePin(req: AuthRequest, res: Response): Promise<void> {
@@ -163,15 +167,26 @@ export async function updatePin(req: AuthRequest, res: Response): Promise<void> 
   // were never actually invalidated — only an actual value change does that.
   const isSamePin = !!user.pinHash && await bcrypt.compare(pin, user.pinHash);
 
+  // Written only while the credentials checked above are still the stored ones, so a
+  // request started before a password reset can't plant a PIN after it.
+  const stillCurrent = and(
+    eq(users.id, userId),
+    user.passwordHash ? eq(users.passwordHash, user.passwordHash) : isNull(users.passwordHash),
+    user.pinHash ? eq(users.pinHash, user.pinHash) : isNull(users.pinHash),
+  );
+  const outdated = () => { res.status(401).json(apiError("REAUTH_FAILED")); };
+
   if (isSamePin) {
-    await db.update(users).set({ updatedAt: new Date() }).where(eq(users.id, userId));
+    const updated = await db.update(users).set({ updatedAt: new Date() }).where(stillCurrent).returning({ id: users.id });
+    if (updated.length === 0) { outdated(); return; }
     await clearFailures(pinKey(userId));
     await issuePinDeviceToken(res, userId, req);
   } else {
     const pinHash = await bcrypt.hash(pin, env.BCRYPT_ROUNDS);
-    await db.update(users).set({
+    const updated = await db.update(users).set({
       pinHash, updatedAt: new Date(),
-    }).where(eq(users.id, userId));
+    }).where(stillCurrent).returning({ id: users.id });
+    if (updated.length === 0) { outdated(); return; }
     await clearFailures(pinKey(userId));
 
     // A changed PIN invalidates every device previously bound to the old one —

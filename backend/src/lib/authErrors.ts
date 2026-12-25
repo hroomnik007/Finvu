@@ -10,7 +10,6 @@ export const AUTH_ERRORS = {
   INVALID_CREDENTIALS: "Invalid email or password.",
   INVALID_PIN: "Invalid PIN.",
   PASSKEY_FAILED: "Passkey sign-in failed.",
-  EMAIL_NOT_VERIFIED: "Please verify your email before signing in.",
   ACCOUNT_DEACTIVATED: "This account is deactivated. Contact support to reactivate it.",
 } as const;
 

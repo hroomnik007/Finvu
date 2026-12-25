@@ -1,5 +1,5 @@
 import jwt from "jsonwebtoken";
-import { createHash, timingSafeEqual, randomBytes } from "crypto";
+import { createHash, randomUUID, timingSafeEqual, randomBytes } from "crypto";
 import { env } from "../config/env";
 
 // Refresh tokens are high-entropy, machine-generated opaque strings (unlike
@@ -33,8 +33,10 @@ export function signAccessToken(payload: AccessTokenPayload): string {
   return jwt.sign(payload, env.JWT_ACCESS_SECRET, { algorithm: JWT_ALGORITHM, expiresIn: "15m" });
 }
 
+// The random id keeps two tokens signed in the same second apart; identical ones
+// share a hash, so rotating one looked like the reuse of a stolen token.
 export function signRefreshToken(payload: AccessTokenPayload): string {
-  return jwt.sign(payload, env.JWT_REFRESH_SECRET, { algorithm: JWT_ALGORITHM, expiresIn: "30d" });
+  return jwt.sign(payload, env.JWT_REFRESH_SECRET, { algorithm: JWT_ALGORITHM, expiresIn: "30d", jwtid: randomUUID() });
 }
 
 export function verifyAccessToken(token: string): AccessTokenPayload {

@@ -72,3 +72,11 @@ describe("JWT algorithm pinning", () => {
     expect(verifyAdminToken(signAdminToken())).toMatchObject(admin);
   });
 });
+
+describe("refresh tokens signed in the same second", () => {
+  it("differ, so rotating one is not taken for the reuse of the other", () => {
+    const p = { userId: "u1", email: "a@b.sk" };
+    expect(new Set(Array.from({ length: 20 }, () => signRefreshToken(p))).size).toBe(20);
+    expect(verifyRefreshToken(signRefreshToken(p))).toMatchObject(p);
+  });
+});

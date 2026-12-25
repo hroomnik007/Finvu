@@ -8,7 +8,6 @@ export interface AuthErrorTexts {
   invalidCredentials: string
   wrongPin: string
   passkeyFailed: string
-  notVerified: string
   accountDeactivated: string
 }
 
@@ -18,7 +17,6 @@ const CODE_TO_KEY: Record<string, keyof AuthErrorTexts> = {
   INVALID_CREDENTIALS: 'invalidCredentials',
   INVALID_PIN: 'wrongPin',
   PASSKEY_FAILED: 'passkeyFailed',
-  EMAIL_NOT_VERIFIED: 'notVerified',
   ACCOUNT_DEACTIVATED: 'accountDeactivated',
 }
 

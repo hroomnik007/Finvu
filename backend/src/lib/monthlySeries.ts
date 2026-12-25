@@ -1,4 +1,4 @@
-import { monthRows, totals, type RawTx } from "./monthlySummary";
+import { rowsByMonth, totals, type RawTx } from "./monthlySummary";
 import type { StartMonths } from "./trackingStart";
 
 export interface SeriesMonth {
@@ -40,8 +40,9 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 // recurring items count in every month from their start until they end, and the
 // running month only counts expenses already due. `txs` must be ascending by date.
 export function buildSeries(txs: RawTx[], from: string, to: string, today: Date, opts: SeriesOptions = {}): SeriesMonth[] {
-  return monthsBetween(from, to).map((ym) => {
-    const rows = monthRows(txs, Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), today, opts.startMonths);
+  const months = monthsBetween(from, to);
+  return rowsByMonth(txs, months, today, opts.startMonths).map((rows, i) => {
+    const ym = months[i];
     const t = totals(rows);
     const item: SeriesMonth = { month: ym, income: round2(t.income), expense: round2(t.expense) };
 

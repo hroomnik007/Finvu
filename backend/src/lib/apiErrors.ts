@@ -45,6 +45,7 @@ export const API_ERRORS = {
   ALREADY_HOUSEHOLD_MEMBER: "You are already a member of this household.",
   HOUSEHOLD_CODE_NOT_FOUND: "No household has this code.",
   HOUSEHOLD_NOT_FOUND: "Household not found.",
+  HOUSEHOLD_FULL: "The household already has the maximum number of members.",
   HOUSEHOLD_ADMIN_ONLY: "Only the household admin can do this.",
   MEMBER_NOT_FOUND: "Member not found.",
   CANNOT_REMOVE_SELF: "You can't remove yourself. Use Leave household.",

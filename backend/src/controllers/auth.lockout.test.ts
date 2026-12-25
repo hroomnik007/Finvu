@@ -13,14 +13,14 @@ vi.mock("../db", () => {
       ? (ok: (v: unknown) => void, bad: (e: unknown) => void) => Promise.resolve(result()).then(ok, bad)
       : () => chain(result),
   });
-  return {
-    db: {
-      select: () => chain(() => state.selects.shift() ?? []),
-      insert: () => chain(() => [{ id: "s1" }]),
-      update: () => chain(() => []),
-      delete: () => chain(() => []),
-    },
+  const db = {
+    select: () => chain(() => state.selects.shift() ?? []),
+    insert: () => chain(() => [{ id: "s1" }]),
+    update: () => chain(() => []),
+    delete: () => chain(() => []),
+    transaction: (run: (tx: unknown) => unknown) => run(db),
   };
+  return { db };
 });
 vi.mock("../lib/lockoutStore", () => import("../test/memoryLockoutStore"));
 vi.mock("../lib/geoip", () => ({ lookupLocation: async () => null, formatLocation: () => null }));
@@ -69,7 +69,8 @@ describe("lockout policy", () => {
 
 describe("password login lockout", () => {
   const attempt = async (password: string, row: unknown = user, email = "a@b.sk") => {
-    state.selects = [row ? [row] : []];
+    // Read once to check the password, once more when the session is issued
+    state.selects = [row ? [row] : [], row ? [row] : []];
     const r = fakeRes();
     await login(req({ email, password }), r.res);
     return r.out;
@@ -162,7 +163,7 @@ describe("password login lockout", () => {
 describe("PIN login lockout", () => {
   const attempt = async (pin: string) => {
     // user row, then the matching pinDevice token
-    state.selects = [[user], [{ id: "d1" }]];
+    state.selects = [[user], [{ id: "d1" }], [user]];
     const r = fakeRes();
     await pinLogin(req({ email: "a@b.sk", pin }, { pinDevice: "device-token" }), r.res);
     return r.out;
@@ -201,7 +202,7 @@ describe("PIN login lockout", () => {
 
   it("is separate from the password lockout", async () => {
     for (let i = 0; i < MAX_FAILURES; i++) await attempt("0000");
-    state.selects = [[user]];
+    state.selects = [[user], [user]];
     const r = fakeRes();
     await login(req({ email: "a@b.sk", password: "correct-horse" }), r.res);
     expect(r.out.status).toBe(200);

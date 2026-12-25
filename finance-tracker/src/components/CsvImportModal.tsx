@@ -11,6 +11,7 @@ import { matchRule, suggestKeyword } from '../utils/importRules'
 import { CamtError, looksLikeXml, parseCamt053 } from '../utils/camt053'
 import { useTranslation } from '../i18n'
 import { pluralForm, pluralText } from '../utils/plural'
+import { parseStatementAmount, statementRowAmount } from '../utils/statementAmount'
 import { useFormatters } from '../hooks/useFormatters'
 import { useModalA11y } from '../hooks/useModalA11y'
 import { SettingsDropdown } from './SettingsDropdown'
@@ -96,11 +97,6 @@ function parseDate(raw: string): string {
   return raw.split(' ')[0].split('T')[0]
 }
 
-function parseAmount(raw: string): number {
-  if (!raw) return 0
-  return parseFloat(raw.replace(/\s/g,'').replace(',','.').replace(/[^\d.-]/g,'')) || 0
-}
-
 type CsvRow = Record<string, string | undefined>
 
 function parseRevolut(rows: CsvRow[]): ImportRow[] {
@@ -111,8 +107,7 @@ function parseRevolut(rows: CsvRow[]): ImportRow[] {
     })
     .map(r => {
       const rawDate = r['Date'] ?? r['Started Date'] ?? r['Completed Date'] ?? ''
-      const rawAmount = r['Amount'] ?? r['amount'] ?? '0'
-      const amount = parseAmount(rawAmount)
+      const amount = parseStatementAmount(r['Amount'] ?? r['amount'])
       return {
         date: parseDate(rawDate),
         description: r['Description'] ?? r['description'] ?? '',
@@ -129,9 +124,8 @@ function parseTatra(rows: CsvRow[]): ImportRow[] {
   return rows
     .map(r => {
       const rawDate = r['Dátum'] ?? r['Datum'] ?? r['Date'] ?? ''
-      const rawAmount = r['Suma v EUR'] ?? r['Suma'] ?? r['Amount'] ?? r['Kredit'] ?? r['Debet'] ?? '0'
       const desc = r['Popis transakcie'] ?? r['Popis'] ?? r['Description'] ?? r['Informácie o príjemcovi'] ?? ''
-      const amount = parseAmount(rawAmount)
+      const amount = statementRowAmount(r, ['Suma v EUR', 'Suma', 'Amount'])
       return {
         date: parseDate(rawDate),
         description: desc,
@@ -149,11 +143,10 @@ function parseCSOB(rows: CsvRow[]): ImportRow[] {
   return rows
     .map(r => {
       const rawDate = r['datum zauctovania'] ?? ''
-      const rawAmount = r['suma'] ?? '0'
       const txType = (r['typ transakcie'] ?? '').trim()
       const counterparty = (r['nazov protistrany'] ?? '').trim()
       const info = (r['informacia pre prijemcu'] ?? '').trim()
-      const amount = parseAmount(rawAmount)
+      const amount = parseStatementAmount(r['suma'])
 
       // Card payments carry the merchant name after "Miesto: " inside the info field;
       // other transaction types fall back to the counterparty name, then the raw info, then the type.
@@ -185,9 +178,8 @@ function parseSLSP(rows: CsvRow[]): ImportRow[] {
   return rows
     .map(r => {
       const rawDate = r['Dátum'] ?? r['Datum'] ?? r['Date'] ?? ''
-      const rawAmount = r['Suma'] ?? r['Amount'] ?? r['Kredit'] ?? r['Debet'] ?? '0'
       const desc = r['Opis'] ?? r['Popis'] ?? r['Description'] ?? r['Referencia'] ?? ''
-      const amount = parseAmount(rawAmount)
+      const amount = statementRowAmount(r, ['Suma', 'Amount'])
       return {
         date: parseDate(rawDate),
         description: desc,
@@ -256,7 +248,7 @@ function is365ReferenceLine(line: string): boolean {
 
 function extract365Amount(line: string): number | null {
   const m = line.match(/Zrealizovaná\s+(-?\d[\d\s]*,\d{2})/)
-  return m ? parseAmount(m[1]) : null
+  return m ? parseStatementAmount(m[1]) : null
 }
 
 function parse365BankPDF(text: string): ImportRow[] {
@@ -408,9 +400,8 @@ function parseMBank(rows: CsvRow[]): ImportRow[] {
   return rows
     .map(r => {
       const rawDate = r['#Data operacji'] ?? r['Dátum'] ?? r['Date'] ?? ''
-      const rawAmount = r['#Kwota'] ?? r['Suma'] ?? r['Amount'] ?? '0'
       const desc = r['#Opis operacji'] ?? r['Opis'] ?? r['Description'] ?? ''
-      const amount = parseAmount(rawAmount)
+      const amount = parseStatementAmount(r['#Kwota'] ?? r['Suma'] ?? r['Amount'])
       return {
         date: parseDate(rawDate),
         description: desc,
@@ -608,8 +599,7 @@ export function CsvImportModal({ open, onClose, filterType, initialFile }: CsvIm
     const parsed: ImportRow[] = rawCsvRows
       .map(r => {
         const rawDate = r[customMapping.date] ?? ''
-        const rawAmount = r[customMapping.amount] ?? '0'
-        const amount = parseAmount(rawAmount)
+        const amount = parseStatementAmount(r[customMapping.amount])
         return {
           date: parseDate(rawDate),
           description: customMapping.description ? (r[customMapping.description] ?? '') : '',

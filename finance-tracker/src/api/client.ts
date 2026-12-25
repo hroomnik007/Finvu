@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { noteRequestOutcome, setServerReachable } from '../lib/connectivity'
 import { shouldRefreshOn401 } from './refreshPolicy'
+import { isLogoutPending, setLogoutPending } from '../lib/pendingLogout'
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3001'
 
@@ -16,6 +17,26 @@ export function resolveAssetUrl(pathOrUrl: string): string {
 
 let accessToken: string | null = null
 let initializingAuth = true
+let sessionUserId: string | null = null
+
+/** The account this tab shows; null while signed out or starting. */
+export function setSessionUserId(userId: string | null) {
+  sessionUserId = userId
+}
+
+export function getSessionUserId(): string | null {
+  return sessionUserId
+}
+
+/** The account an access token belongs to; null when it can't be read. */
+export function tokenUserId(token: string): string | null {
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) as { userId?: unknown }
+    return typeof payload.userId === 'string' ? payload.userId : null
+  } catch {
+    return null
+  }
+}
 
 export function setAccessToken(token: string | null) {
   accessToken = token
@@ -34,7 +55,10 @@ export const apiClient = axios.create({
   withCredentials: true,
 })
 
-apiClient.interceptors.request.use((config) => {
+apiClient.interceptors.request.use(async (config) => {
+  // Signing in with a sign-out still waiting: finish it first, so that its late
+  // answer can't clear the cookie of the new session.
+  if (isLogoutPending() && !shouldRefreshOn401(config.url)) await finishPendingLogout()
   if (accessToken) {
     config.headers.Authorization = `Bearer ${accessToken}`
   }
@@ -56,12 +80,36 @@ let refreshPromise: Promise<string> | null = null
 // one, so app start falls back to the cached account and data.
 export const AUTH_REQUEST_TIMEOUT_MS = 15_000
 
+let logoutPromise: Promise<boolean> | null = null
+
+/** Sends the waiting sign-out; true once the server confirmed it. Never rejects. */
+export function finishPendingLogout(): Promise<boolean> {
+  if (!isLogoutPending()) return Promise.resolve(true)
+  // A refresh under way would replace the cookie this request is about to end.
+  logoutPromise ??= (refreshPromise ?? Promise.resolve())
+    .catch(() => {})
+    .then(() => axios.post(`${BASE_URL}/api/auth/logout`, {}, { withCredentials: true, timeout: AUTH_REQUEST_TIMEOUT_MS }))
+    .then(() => { setLogoutPending(false); return true }, () => false)
+    .finally(() => { logoutPromise = null })
+  return logoutPromise
+}
+
 export function refreshAccessToken(): Promise<string> {
+  if (isLogoutPending()) return Promise.reject(new Error('Signed out'))
   if (refreshPromise) return refreshPromise
   refreshPromise = axios
     .post(`${BASE_URL}/api/auth/refresh`, {}, { withCredentials: true, timeout: AUTH_REQUEST_TIMEOUT_MS })
     .then(({ data }) => {
       const newToken: string = data.accessToken
+      const owner = tokenUserId(newToken)
+      if (sessionUserId && owner && owner !== sessionUserId) {
+        // Another account signed in from another tab. Start over as that account
+        // and leave the waiting requests unanswered: sending them would write into
+        // it, and failing them would sign it out and clear its data on this device.
+        try { sessionStorage.removeItem('pin_verified_session') } catch { /* ignore */ }
+        window.location.reload()
+        return new Promise<string>(() => {})
+      }
       setAccessToken(newToken)
       return newToken
     })

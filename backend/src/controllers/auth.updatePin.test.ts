@@ -17,14 +17,14 @@ vi.mock("../db", () => {
       ? (ok: (v: unknown) => void, bad: (e: unknown) => void) => Promise.resolve(result()).then(ok, bad)
       : () => chain(result),
   });
-  return {
-    db: {
-      select: () => chain(() => state.selects.shift() ?? []),
-      insert: () => chain(() => [{ id: "s1" }]),
-      update: () => { state.updates++; return chain(() => []); },
-      delete: () => chain(() => []),
-    },
+  const db = {
+    select: () => chain(() => state.selects.shift() ?? []),
+    insert: () => chain(() => [{ id: "s1" }]),
+    update: () => { state.updates++; return chain(() => [{ id: "u1" }]); },
+    delete: () => chain(() => []),
+    transaction: (run: (tx: unknown) => unknown) => run(db),
   };
+  return { db };
 });
 vi.mock("../lib/lockoutStore", () => import("../test/memoryLockoutStore"));
 vi.mock("../lib/geoip", () => ({ lookupLocation: async () => null, formatLocation: () => null }));

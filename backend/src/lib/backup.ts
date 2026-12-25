@@ -10,6 +10,7 @@
 // it in the clear over the authenticated API, like any other request.
 import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
+import { restoredIconSchema } from "./icon";
 import { z } from "zod";
 import { db } from "../db";
 import { users, categories, categoryRules, tags, transactions, savingsGoals, savingsDeposits, subscriptionDismissals } from "../db/schema";
@@ -29,7 +30,7 @@ const categorySchema = z.object({
   name: z.string().min(1).max(100),
   type: z.enum(["income", "expense"]),
   color,
-  icon: z.string().max(50).nullable(),
+  icon: restoredIconSchema,
   isDefault: z.boolean(),
   budgetLimit: money.nullable(),
   autoLimit: z.boolean(),
@@ -70,7 +71,7 @@ const goalSchema = z.object({
   targetAmount: money,
   savedAmount: money,
   deadline: day.nullable(),
-  icon: z.string().max(50).nullable(),
+  icon: restoredIconSchema,
   color,
   note: z.string().max(500).nullable(),
   paused: z.boolean(),

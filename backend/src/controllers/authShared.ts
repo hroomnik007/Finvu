@@ -158,7 +158,9 @@ export function parseUA(ua: string): { deviceName: string; browser: string } {
   return { deviceName, browser }
 }
 
-export async function createSession(userId: string, req: Request): Promise<string> {
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
+
+export async function createSession(userId: string, req: Request, writer: typeof db | Tx = db): Promise<string> {
   const ua = (req.headers['user-agent'] as string | undefined) ?? ''
   // req.ip honours "trust proxy" (the address nginx saw); the first
   // X-Forwarded-For entry is client-controlled and must not be used.
@@ -166,17 +168,17 @@ export async function createSession(userId: string, req: Request): Promise<strin
   const { deviceName, browser } = parseUA(ua)
 
   if (deviceName && browser) {
-    const existing = await db.select({ id: userSessions.id })
+    const existing = await writer.select({ id: userSessions.id })
       .from(userSessions)
       .where(and(eq(userSessions.userId, userId), eq(userSessions.deviceName, deviceName), eq(userSessions.browser, browser)))
       .limit(1)
     if (existing.length > 0) {
-      await db.update(userSessions).set({ lastActive: new Date() }).where(eq(userSessions.id, existing[0].id))
+      await writer.update(userSessions).set({ lastActive: new Date() }).where(eq(userSessions.id, existing[0].id))
       return existing[0].id
     }
   }
 
-  const [session] = await db.insert(userSessions).values({
+  const [session] = await writer.insert(userSessions).values({
     userId,
     deviceName,
     browser,
@@ -194,18 +196,38 @@ export async function createSession(userId: string, req: Request): Promise<strin
   return session.id
 }
 
-export async function issueTokens(res: Response, userId: string, email: string, req?: Request): Promise<{ accessToken: string; sessionId: string }> {
+/** The credential a sign-in was checked against: the stored hash as it was read then. */
+export type CheckedCredential = { passwordHash: string } | { pinHash: string };
+
+// Null when the account was deactivated or `checked` changed since it was read: a
+// sign-in with the old password may still be comparing it while a reset or change
+// ends all sessions, and must not leave a new one behind (security audit run-2,
+// finding 5). Those flows update the user and delete the tokens in one transaction,
+// so with the row locked here either they see the new token or this sees their change.
+export async function issueTokens(
+  res: Response, userId: string, email: string, req?: Request, checked?: CheckedCredential,
+): Promise<{ accessToken: string; sessionId: string } | null> {
   const accessToken = signAccessToken({ userId, email });
   const refreshToken = signRefreshToken({ userId, email });
   const tokenHash = await hashToken(refreshToken);
 
-  const sessionId = req ? await createSession(userId, req) : randomUUID()
-  await db.insert(refreshTokens).values({
-    userId, tokenHash, expiresAt: refreshTokenExpiry(),
-    // Only a real session row can be referenced (see refresh_tokens.session_id)
-    ...(req ? { sessionId } : {}),
+  const sessionId = await db.transaction(async (tx) => {
+    const [current] = await tx
+      .select({ passwordHash: users.passwordHash, pinHash: users.pinHash, isDeactivated: users.isDeactivated })
+      .from(users).where(eq(users.id, userId)).for("no key update");
+    if (!current || current.isDeactivated) return null;
+    if (checked && ("passwordHash" in checked ? current.passwordHash !== checked.passwordHash : current.pinHash !== checked.pinHash)) return null;
+
+    const id = req ? await createSession(userId, req, tx) : randomUUID();
+    await tx.insert(refreshTokens).values({
+      userId, tokenHash, expiresAt: refreshTokenExpiry(),
+      // Only a real session row can be referenced (see refresh_tokens.session_id)
+      ...(req ? { sessionId: id } : {}),
+    });
+    await tx.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, userId));
+    return id;
   });
-  await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, userId));
+  if (!sessionId) return null;
   res.cookie(REFRESH_COOKIE, refreshToken, REFRESH_COOKIE_OPTIONS);
   return { accessToken, sessionId };
 }

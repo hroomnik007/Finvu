@@ -6,15 +6,16 @@ import {
   useEffect,
   useCallback,
   useMemo,
+  useRef,
   type ReactNode,
 } from 'react'
-import { setAccessToken, setInitializingAuth } from '../api/client'
+import { finishPendingLogout, setAccessToken, setInitializingAuth } from '../api/client'
+import { isLogoutPending, setLogoutPending, useLogoutPending } from '../lib/pendingLogout'
 import { resolveTheme, storedThemePreference, type ThemePreference } from '../utils/theme'
 import {
   login as apiLogin,
   verifyEmail as apiVerifyEmail,
   register as apiRegister,
-  logout as apiLogout,
   refreshToken,
   getMe,
   deleteAccount as apiDeleteAccount,
@@ -29,6 +30,7 @@ import { clearUserData, noteSignedInUser, OFFLINE_USER_KEY } from '../lib/userDa
 import { resolveStartupFailure } from '../lib/authStartup'
 import { kvGet, kvSet } from '../lib/kvStore'
 import { setServerReachable } from '../lib/connectivity'
+import { announceSignIn, announceSignOut, listenForOtherTabs } from '../lib/sessionSync'
 
 interface AuthContextValue {
   user: AuthUser | null
@@ -73,13 +75,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true)
   const [isGuest, setIsGuest] = useState(false)
 
+  // Raised by every sign-out: a start-up check still running then must not
+  // bring the account back.
+  const signOuts = useRef(0)
+
   const doLogout = useCallback(async (callApi = true) => {
     // Deletes still inside their undo window go out while the session is valid.
     if (callApi) await flushPendingDeletes().catch(() => {})
     else resetPendingDeletes()
-    try {
-      if (callApi && !isGuest) await apiLogout()
-    } catch { /* ignore */ }
+    signOuts.current++
+    if (callApi && !isGuest) {
+      setLogoutPending(true)
+      await finishPendingLogout()
+    }
     setAccessToken(null)
     setUser(null)
     setIsGuest(false)
@@ -104,6 +112,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     let offlineStart = false
     const initAuth = async () => {
+      if (isLogoutPending()) {
+        // Signed out without a connection: finish that and open nothing.
+        offlineStart = false
+        clearUserData()
+        await finishPendingLogout()
+        setInitializingAuth(false)
+        setIsLoading(false)
+        return
+      }
+      const startedAt = signOuts.current
+      const signedOut = () => signOuts.current !== startedAt
       try {
         let accessToken: string
         try {
@@ -117,8 +136,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await new Promise((resolve) => setTimeout(resolve, 500))
           ;({ accessToken } = await refreshToken())
         }
+        if (signedOut()) { setAccessToken(null); offlineStart = false; return }
         setAccessToken(accessToken)
         const { user: me } = await getMe()
+        if (signedOut()) { offlineStart = false; return }
         noteSignedInUser(me.id)
         setUser(me)
         if (me.theme) {
@@ -137,7 +158,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           readCachedUser: () => kvGet<AuthUser>(OFFLINE_USER_KEY),
           clearUserData,
         })
-        if (cached) {
+        if (signedOut()) {
+          offlineStart = false
+        } else if (cached) {
           offlineStart = true
           setServerReachable(false)
           noteSignedInUser(cached.id)
@@ -158,6 +181,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('online', onOnline)
   }, [])
 
+  useEffect(() => listenForOtherTabs(), [])
+
+  // A sign-out made without a connection goes out as soon as there is one.
+  const logoutPending = useLogoutPending()
+  useEffect(() => {
+    if (!logoutPending) return
+    const retry = () => { void finishPendingLogout() }
+    window.addEventListener('online', retry)
+    const timer = setInterval(retry, 30_000) // online, but the server didn't answer
+    return () => { window.removeEventListener('online', retry); clearInterval(timer) }
+  }, [logoutPending])
+
   // Remember the signed-in user for an offline start.
   useEffect(() => {
     if (user) void kvSet(OFFLINE_USER_KEY, user)
@@ -175,6 +210,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   ) => {
     setAccessToken(accessToken)
     noteSignedInUser(me.id)
+    setLogoutPending(false)
+    announceSignIn(me.id)
     setUser(me)
     setIsGuest(false)
     try {
@@ -205,6 +242,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { user: me, accessToken, sessionId } = await apiGoogleLogin(googleAccessToken, storedThemePreference()) as { user: AuthUser; accessToken: string; sessionId?: string }
     setAccessToken(accessToken)
     noteSignedInUser(me.id)
+    setLogoutPending(false)
+    announceSignIn(me.id)
     setUser(me)
     setIsGuest(false)
     try {
@@ -222,6 +261,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { user: me, accessToken, sessionId } = await apiPinLogin(email, pin) as { user: AuthUser; accessToken: string; sessionId?: string }
     setAccessToken(accessToken)
     noteSignedInUser(me.id)
+    setLogoutPending(false)
+    announceSignIn(me.id)
     setUser(me)
     setIsGuest(false)
     try {
@@ -238,6 +279,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loginWithToken = useCallback((me: AuthUser, accessToken: string, sessionId?: string) => {
     setAccessToken(accessToken)
     noteSignedInUser(me.id)
+    setLogoutPending(false)
+    announceSignIn(me.id)
     setUser(me)
     setIsGuest(false)
     try {
@@ -271,11 +314,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try { sessionStorage.setItem('auth_guest', 'true') } catch { /* ignore */ }
   }, [])
 
-  const logout = useCallback(() => doLogout(true), [doLogout])
+  const logout = useCallback(async () => {
+    await doLogout(true)
+    if (!isGuest) announceSignOut()
+  }, [doLogout, isGuest])
 
   const deleteAccount = useCallback(async (proof: DeleteAccountProof) => {
     await apiDeleteAccount(proof)
     await doLogout(false)
+    announceSignOut()
   }, [doLogout])
 
   const completeOnboarding = useCallback(async () => {

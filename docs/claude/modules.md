@@ -40,7 +40,7 @@ Detail k `finance-tracker/CLAUDE.md`. Čítaj pri práci na danom module.
 - **SavingsDetailModal**: `maxHeight: 90svh` (iOS safe area), `WebkitOverflowScrolling: touch`, bottom padding `env(safe-area-inset-bottom)`
 - **Hook**: `useSavings` — exportuje `{ goals, addGoal, updateGoal, deleteGoal, pauseGoal, resumeGoal, reload }`
 - **Spoločný cieľ (N4, migrácia 042 `savings_goal_members`)**: vlastník pozve člena **svojej domácnosti** (`POST /api/savings/:id/members`), pozvaný dostane notifikáciu (`savingsInvite`, prvá vo feede; klik otvorí Sporenie s kartou pozvania `GoalInvites`). Prijať (`POST /:id/accept`) mu zapne `savings_enabled`; Odmietnuť (`/decline`) pozvanie zmaže. `GET /api/savings` vracia vlastné aj prijaté ciele s `role` (owner/member) a pri zdieľaných `owner`, `members`, `contributions`
-  - Člen vidí cieľ a vkladá; upraviť, pozastaviť a zmazať smie len vlastník (403). Každý maže len svoje vklady. Vklad znižuje zostatok toho, kto ho vložil (`savings_deposits.user_id`). Opustiť / zrušiť pozvanie = `DELETE /:id/members/:userId`; vklady v cieli ostanú
+  - Člen vidí cieľ a vkladá; upraviť, pozastaviť a zmazať smie len vlastník (403). Každý maže len svoje vklady. Rodinný mesačný e-mail ukazuje len vlastné a prijaté ciele. Vklad znižuje zostatok toho, kto ho vložil (`savings_deposits.user_id`). Opustiť / zrušiť pozvanie = `DELETE /:id/members/:userId`; vklady v cieli ostanú
   - Odchod z domácnosti alebo odobratie z nej ukončí zdieľanie cieľov v oboch smeroch vrátane čakajúcich pozvaní (`lib/sharedGoals.ts`, migrácia 045); prijať pozvanie ide len v spoločnej domácnosti s vlastníkom cieľa
   - Cudzí cieľ = 403, neexistujúci = 404 (test `accessControl` to vyžaduje)
   - UI: štítok „Spoločný“ v riadku cieľa, v detaile blok „Spoločné sporenie“ (`components/SharedGoal.tsx`: ľudia, kto koľko vložil, Pozvať / Zrušiť / Opustiť cieľ), vo Vkladoch meno vkladateľa. Mená sa neskloňujú (tlačidlo „Danka Pozvať“, toast „Pozvanie odoslané: Danka“)
@@ -113,5 +113,7 @@ Detail k `finance-tracker/CLAUDE.md`. Čítaj pri práci na danom module.
 ## PIN lock — gotchas
 
 - `loginWithPin` v `AuthContext` musí volať `sessionStorage.setItem('pin_verified_session', 'true')` — inak `PinLock` sa ukáže druhýkrát po PIN prihlásení
+- **Odhlásenie bez pripojenia** (`lib/pendingLogout.ts`, kľúč `finvu_logout_pending`): príznak sa nastaví pred požiadavkou a zruší ho až odpoveď servera alebo nové prihlásenie. Kým platí, `refreshAccessToken` reláciu neobnoví, štart appky neotvorí uložené dáta a prihlásenie ukáže oznam; odosiela sa znova pri `online` a každých 30 s
+- **Viac kariet** (`lib/sessionSync.ts`, `BroadcastChannel`): odhlásenie alebo prihlásenie iného účtu v jednej karte obnoví ostatné. Ak obnova tokenu vráti iný účet, karta sa načíta znova a čakajúce požiadavky neodošle
 - Po logout musí `usePinLock` resetovať `locked = true` — inak ďalší login cez heslo/Google nevyvolá PinLock
 - `pin_verified_session` kľúč (sessionStorage) + `lock_method` (localStorage) sú dve rôzne veci — nemiešať

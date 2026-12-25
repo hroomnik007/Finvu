@@ -7,6 +7,7 @@ import { db } from "../db";
 import { savingsGoals, savingsDeposits, savingsGoalMembers, users, householdMembers } from "../db/schema";
 import { apiError } from "../lib/apiErrors";
 import { MAX_DEPOSITS, depositCount } from "../lib/accountLimits";
+import { iconSchema } from "../lib/icon";
 import { AuthRequest } from "../middleware/authenticate";
 import { evaluateAchievements } from "../services/achievements.service";
 
@@ -25,7 +26,7 @@ const createSchema = z.object({
   targetAmount: z.number().positive(),
   savedAmount: z.number().min(0).optional(),
   deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
-  icon: z.string().max(50).optional(),
+  icon: iconSchema.optional(),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
   note: z.string().max(500).nullable().optional(),
 });
@@ -35,7 +36,7 @@ const updateSchema = z.object({
   targetAmount: z.number().positive().optional(),
   savedAmount: z.number().min(0).optional(),
   deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
-  icon: z.string().max(50).optional(),
+  icon: iconSchema.optional(),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
   note: z.string().max(500).nullable().optional(),
 });
@@ -356,23 +357,24 @@ export async function deleteDeposit(req: AuthRequest, res: Response): Promise<vo
   const depositId = req.params["depositId"] as string;
   if (!(await goalAccess(goalId, req.userId!))?.role) { res.status(404).json({ error: "Deposit not found" }); return; }
 
-  const [deposit] = await db.select().from(savingsDeposits)
-    .where(and(
-      eq(savingsDeposits.id, depositId),
-      eq(savingsDeposits.goalId, goalId),
-      eq(savingsDeposits.userId, req.userId!),
-    ))
-    .limit(1);
-  if (!deposit) { res.status(404).json({ error: "Deposit not found" }); return; }
-
+  // Only the request that really removes the row lowers the goal: of several
+  // parallel deletes of one deposit the others find nothing.
   const updated = await db.transaction(async (tx) => {
-    await tx.delete(savingsDeposits).where(eq(savingsDeposits.id, depositId));
+    const [deposit] = await tx.delete(savingsDeposits)
+      .where(and(
+        eq(savingsDeposits.id, depositId),
+        eq(savingsDeposits.goalId, goalId),
+        eq(savingsDeposits.userId, req.userId!),
+      ))
+      .returning({ amount: savingsDeposits.amount });
+    if (!deposit) return null;
     const [row] = await tx.update(savingsGoals)
       .set({ savedAmount: sql`GREATEST(0, ${savingsGoals.savedAmount} - ${String(deposit.amount)}::numeric)`, updatedAt: new Date() })
       .where(eq(savingsGoals.id, goalId))
       .returning();
     return row;
   });
+  if (!updated) { res.status(404).json({ error: "Deposit not found" }); return; }
 
   res.json({ data: normalizeGoal(updated) });
 }

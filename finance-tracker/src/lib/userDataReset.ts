@@ -2,6 +2,7 @@ import { queryClient } from './queryClient'
 import { clearOfflineQueue } from './offlineQueue'
 import { clearPersistedQueries } from './queryPersist'
 import { kvDel } from './kvStore'
+import { setSessionUserId } from '../api/client'
 
 /** Last signed-in user, so a start without a connection can open cached data. */
 export const OFFLINE_USER_KEY = 'offline_user'
@@ -29,6 +30,7 @@ let lastUserId: string | null = null
 export function clearUserData() {
   queryClient.clear()
   lastUserId = null
+  setSessionUserId(null)
   // Offline copies: unsent creates, the cached query data and the cached user.
   void clearOfflineQueue()
   void clearPersistedQueries()
@@ -48,4 +50,5 @@ export function clearUserData() {
 export function noteSignedInUser(userId: string) {
   if (lastUserId !== userId) queryClient.clear()
   lastUserId = userId
+  setSessionUserId(userId)
 }

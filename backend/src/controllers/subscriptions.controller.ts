@@ -1,5 +1,5 @@
 import { Response } from "express";
-import { and, eq, gte } from "drizzle-orm";
+import { and, desc, eq, gte } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../db";
 import { subscriptionDismissals, transactions } from "../db/schema";
@@ -9,6 +9,8 @@ import { detectPriceChanges, detectSubscriptions, normalizeDescription } from ".
 
 // How far back to look for monthly charges
 const LOOKBACK_MONTHS = 14;
+// The newest rows only: names are compared with each other (security audit run-2, finding 1)
+const MAX_SUGGESTION_ROWS = 2_000;
 
 function lookbackStart(today: string): string {
   const y = Number(today.slice(0, 4));
@@ -25,7 +27,9 @@ export async function listSuggestions(req: AuthRequest, res: Response): Promise<
   const [variable, fixed, dismissed] = await Promise.all([
     db.select({ date: transactions.date, amount: transactions.amount, description: transactions.description, categoryId: transactions.categoryId })
       .from(transactions)
-      .where(and(eq(transactions.userId, userId), eq(transactions.type, "expense"), eq(transactions.isFixed, false), eq(transactions.isTransfer, false), gte(transactions.date, lookbackStart(today)))),
+      .where(and(eq(transactions.userId, userId), eq(transactions.type, "expense"), eq(transactions.isFixed, false), eq(transactions.isTransfer, false), gte(transactions.date, lookbackStart(today))))
+      .orderBy(desc(transactions.date), desc(transactions.id))
+      .limit(MAX_SUGGESTION_ROWS),
     db.select({ date: transactions.date, amount: transactions.amount, description: transactions.description, endedOn: transactions.endedOn })
       .from(transactions)
       .where(and(eq(transactions.userId, userId), eq(transactions.type, "expense"), eq(transactions.isFixed, true))),

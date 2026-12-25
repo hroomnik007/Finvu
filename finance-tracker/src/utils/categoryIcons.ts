@@ -12,11 +12,12 @@ import {
 // widget, expense heatmap popup) so the same category always shows the same
 // glyph. Callers fall back to the generic Tag icon for anything unmapped:
 //   const Icon = CATEGORY_ICON_MAP[cat.icon ?? ''] ?? Tag
-export const CATEGORY_ICON_MAP: Record<string, LucideIcon> = {
+// No prototype: an icon named like an inherited key ("constructor") must miss too.
+export const CATEGORY_ICON_MAP: Record<string, LucideIcon> = Object.assign(Object.create(null) as Record<string, LucideIcon>, {
   '🍔': UtensilsCrossed, '🛒': ShoppingCart, '🚗': Car, '🏠': Home, '💊': Pill,
   '🎉': PartyPopper, '👕': Shirt, '📚': BookOpen, '✈️': Plane, '🎮': Gamepad2,
   '🐾': PawPrint, '💇': Scissors, '🏋️': Dumbbell, '📱': Smartphone, '💡': Lightbulb,
   '🍕': Pizza, '☕': Coffee, '🎬': Clapperboard, '🛻': Truck, '🏥': Hospital,
   '🎓': GraduationCap, '🌿': Leaf, '🧴': Droplet, '💰': Wallet,
   '💻': Laptop, '⚡': Zap, '🛡️': Shield, '🏦': Landmark, '📈': TrendingUp,
-}
+} satisfies Record<string, LucideIcon>)

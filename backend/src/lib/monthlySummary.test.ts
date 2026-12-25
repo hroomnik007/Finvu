@@ -112,6 +112,19 @@ describe("memberSplit + render", () => {
   });
 });
 
+describe("labels of shared categories and paused goals", () => {
+  it("are filled in, never left as a placeholder", () => {
+    const html = renderSummaryHtml({
+      year: 2026, month: 10, family: true, income: 1, expense: 1, prevIncome: 1, prevExpense: 1, top: [], largest: null, upcoming: [], members: [],
+      over: [{ name: "Jedlo", limit: 200, spent: 250, shared: true, split: [] }],
+      goals: [{ name: "Dovolenka", saved: 300, target: 1000, paused: true }],
+    });
+    expect(html).toContain("(spoločná)");
+    expect(html).toContain("(pozastavený)");
+    expect(html).not.toContain("${");
+  });
+});
+
 describe("monthly e-mail language and unsubscribe link", () => {
   const base: SummaryData = {
     year: 2026, month: 10, family: false, income: 1800, expense: 800, prevIncome: 1800, prevExpense: 800,

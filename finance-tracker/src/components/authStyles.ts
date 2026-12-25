@@ -48,6 +48,13 @@ export const authErrorStyle: CSSProperties = {
   fontFamily: "'Manrope', sans-serif",
 }
 
+export const authNoticeStyle: CSSProperties = {
+  display: 'flex', gap: 10, borderRadius: 14, padding: '10px 14px', fontSize: 13, lineHeight: 1.5,
+  background: 'color-mix(in srgb, var(--aurora-violet) 12%, transparent)', color: 'var(--aurora-hi)',
+  border: '1px solid color-mix(in srgb, var(--aurora-violet) 35%, transparent)', marginBottom: 14,
+  fontFamily: "'Manrope', sans-serif",
+}
+
 export const authLinkButtonStyle: CSSProperties = {
   color: 'var(--aurora-violet-text)', fontWeight: 700, background: 'none', border: 'none',
   cursor: 'pointer', fontFamily: 'inherit', fontSize: 12.5, padding: 0,

@@ -1,14 +1,15 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useModalA11y } from '../hooks/useModalA11y'
-import { Eye, EyeOff, X } from 'lucide-react'
+import { Eye, EyeOff, WifiOff, X } from 'lucide-react'
 import { useTranslation } from '../i18n'
 import { useAuth } from '../context/AuthContext'
 import { useGoogleLogin } from '@react-oauth/google'
 import { getPinDeviceStatus, resendVerification } from '../api/auth'
 import { AuthShell } from '../components/AuthShell'
-import { authLabelStyle, authInputStyle, authButtonStyle, authErrorStyle, authFooterStyle, authLinkButtonStyle, authSpinnerStyle } from '../components/authStyles'
+import { authLabelStyle, authInputStyle, authButtonStyle, authErrorStyle, authNoticeStyle, authFooterStyle, authLinkButtonStyle, authSpinnerStyle } from '../components/authStyles'
 import { PinKeypad } from '../components/PinKeypad'
-import { authErrorMessage } from '../utils/authError'
+import { authErrorCode, authErrorMessage } from '../utils/authError'
+import { useLogoutPending } from '../lib/pendingLogout'
 
 interface LoginPageProps {
   onNavigateRegister: () => void
@@ -18,13 +19,14 @@ interface LoginPageProps {
 export function LoginPage({ onNavigateRegister, onNavigateForgotPassword }: LoginPageProps) {
   const { t } = useTranslation()
   const { login, loginWithGoogle, loginWithPin } = useAuth()
+  const logoutPending = useLogoutPending()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [focused, setFocused] = useState<string | null>(null)
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [needsVerification, setNeedsVerification] = useState(false)
+  const [offerResend, setOfferResend] = useState(false)
   const [resendSent, setResendSent] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
@@ -71,15 +73,15 @@ export function LoginPage({ onNavigateRegister, onNavigateForgotPassword }: Logi
   const handleLogin = async () => {
     if (!email || !password) { setError(t.profile.fillAllFields); return }
     setError(null)
-    setNeedsVerification(false)
+    setOfferResend(false)
     setResendSent(false)
     setIsLoading(true)
     try {
       await login(email, password)
     } catch (err: unknown) {
-      const data = (err as { response?: { data?: { error?: string; code?: string } } })?.response?.data
       setError(authErrorMessage(err, t.auth.loginFailed, t.auth))
-      setNeedsVerification(data?.code === 'EMAIL_NOT_VERIFIED')
+      // The server doesn't say which it was, so the link is there every time.
+      setOfferResend(authErrorCode(err) === 'INVALID_CREDENTIALS')
     } finally {
       setIsLoading(false)
     }
@@ -218,10 +220,17 @@ export function LoginPage({ onNavigateRegister, onNavigateForgotPassword }: Logi
   return (
     <AuthShell title={t.auth.loginTitle} subtitle={t.auth.loginSubtitle} overlay={pinOverlay}>
 
+        {logoutPending && (
+          <div role="status" style={authNoticeStyle}>
+            <WifiOff size={16} aria-hidden="true" style={{ flex: 'none', marginTop: 2, color: 'var(--aurora-violet-text)' }} />
+            <span>{t.auth.logoutPending}</span>
+          </div>
+        )}
+
         {error && (
-          <div role="alert" style={authErrorStyle}>
+          <div role="alert" style={{ ...authErrorStyle, lineHeight: 1.5 }}>
             {error}
-            {needsVerification && (
+            {offerResend && (
               resendSent ? (
                 <div style={{ marginTop: 8 }}>{t.auth.resendVerificationSent}</div>
               ) : (

@@ -161,28 +161,28 @@ export async function login(req: Request, res: Response): Promise<void> {
 
   const [user] = await db.select().from(users).where(byEmail(email)).limit(1);
 
-  // Unknown email, a Google-only account and a wrong password all get the same
-  // answer, and all of them pay for one bcrypt compare so timing doesn't tell
-  // them apart either.
+  // Unknown email, a Google-only account, a wrong password and an address that
+  // isn't verified yet all get the same answer and all count as a failed attempt,
+  // and all of them pay for one bcrypt compare so timing doesn't tell them apart
+  // either.
   const valid = await bcrypt.compare(password, user?.passwordHash ?? await dummyPasswordHash());
-  if (!user || !user.passwordHash || !valid) {
+  if (!user || !user.passwordHash || !valid || !user.emailVerified) {
     res.status(401).json(authError("INVALID_CREDENTIALS"));
     return;
   }
   await clearFailures(lockKey);
-
-  if (!user.emailVerified) {
-    res.status(403).json(authError("EMAIL_NOT_VERIFIED"));
-    return;
-  }
 
   if (user.isDeactivated) {
     res.status(403).json(authError("ACCOUNT_DEACTIVATED"));
     return;
   }
 
-  const { accessToken, sessionId } = await issueTokens(res, user.id, user.email, req);
-  res.json({ user: userPublic(user), accessToken, sessionId });
+  const issued = await issueTokens(res, user.id, user.email, req, { passwordHash: user.passwordHash });
+  if (!issued) {
+    res.status(401).json(authError("INVALID_CREDENTIALS"));
+    return;
+  }
+  res.json({ user: userPublic(user), ...issued });
 }
 
 export async function refresh(req: Request, res: Response): Promise<void> {
@@ -251,16 +251,23 @@ export async function refresh(req: Request, res: Response): Promise<void> {
 
   if (!matchedRow.revokedAt) {
     // Rotate atomically: only one concurrent request can flip revoked_at from NULL.
-    const won = await db
-      .update(refreshTokens)
-      .set({ revokedAt: new Date() })
-      .where(and(eq(refreshTokens.id, matchedRow.id), isNull(refreshTokens.revokedAt)))
-      .returning({ id: refreshTokens.id });
+    // The user row is locked first, so a password reset or change either finds the
+    // new token to delete or has already deleted the old one (see issueTokens).
+    const newRefreshToken = signRefreshToken({ userId: payload.userId, email: payload.email });
+    const newTokenHash = await hashToken(newRefreshToken);
+    const won = await db.transaction(async (tx) => {
+      await tx.select({ id: users.id }).from(users).where(eq(users.id, payload.userId)).for("no key update");
+      const rotated = await tx
+        .update(refreshTokens)
+        .set({ revokedAt: new Date() })
+        .where(and(eq(refreshTokens.id, matchedRow.id), isNull(refreshTokens.revokedAt)))
+        .returning({ id: refreshTokens.id });
+      if (rotated.length === 0) return false;
+      await tx.insert(refreshTokens).values({ userId: payload.userId, tokenHash: newTokenHash, expiresAt: refreshTokenExpiry(), sessionId: matchedRow.sessionId });
+      return true;
+    });
 
-    if (won.length > 0) {
-      const newRefreshToken = signRefreshToken({ userId: payload.userId, email: payload.email });
-      const newTokenHash = await hashToken(newRefreshToken);
-      await db.insert(refreshTokens).values({ userId: payload.userId, tokenHash: newTokenHash, expiresAt: refreshTokenExpiry(), sessionId: matchedRow.sessionId });
+    if (won) {
       res.cookie(REFRESH_COOKIE, newRefreshToken, REFRESH_COOKIE_OPTIONS);
     }
   }
@@ -428,8 +435,12 @@ export async function verifyEmail(req: Request, res: Response): Promise<void> {
     return;
   }
 
-  const { accessToken, sessionId } = await issueTokens(res, user.id, user.email, req);
-  res.json({ user: userPublic(user), accessToken, sessionId });
+  const issued = await issueTokens(res, user.id, user.email, req, { passwordHash: pending.passwordHash });
+  if (!issued) {
+    res.status(400).json(apiError("INVALID_VERIFICATION_LINK"));
+    return;
+  }
+  res.json({ user: userPublic(user), ...issued });
 }
 
 // Lets a user whose verification mail never arrived (or whose registration
@@ -525,19 +536,23 @@ export async function resetPassword(req: Request, res: Response): Promise<void> 
   }
 
   const passwordHash = await bcrypt.hash(newPassword, env.BCRYPT_ROUNDS);
-  const [resetUser] = await db
-    .update(users)
-    // Receiving the reset link proves control of the mailbox, so an account
-    // that was registered but never verified becomes usable here too.
-    // Same proof of the mailbox lifts a deactivation (the way back in after deactivateAccount).
-    .set({ passwordHash, pinHash: null, emailVerified: true, verificationToken: null, isDeactivated: false })
-    .where(eq(users.id, resetRecord.userId))
-    .returning({ email: users.email });
+  // In one transaction with ending the sessions: see issueTokens
+  const resetUser = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(users)
+      // Receiving the reset link proves control of the mailbox, so an account
+      // that was registered but never verified becomes usable here too.
+      // Same proof of the mailbox lifts a deactivation (the way back in after deactivateAccount).
+      .set({ passwordHash, pinHash: null, emailVerified: true, verificationToken: null, isDeactivated: false })
+      .where(eq(users.id, resetRecord.userId))
+      .returning({ email: users.email });
+    await tx.delete(passwordResetTokens).where(eq(passwordResetTokens.userId, resetRecord.userId));
+    await tx.delete(refreshTokens).where(eq(refreshTokens.userId, resetRecord.userId));
+    return row;
+  });
   // The link also proves who this is, so a lock from earlier guesses goes too.
   if (resetUser) await clearFailures(passwordKey(normalizeEmail(resetUser.email)));
 
-  await db.delete(passwordResetTokens).where(eq(passwordResetTokens.userId, resetRecord.userId));
-  await db.delete(refreshTokens).where(eq(refreshTokens.userId, resetRecord.userId));
   // A password reset is the account's own "I think I was compromised" flow —
   // it must invalidate every standing credential, not just the password.
   // Leaving the PIN (and any device bound to it) alive here was exactly the
@@ -718,8 +733,12 @@ export async function googleAuth(req: Request, res: Response): Promise<void> {
     if (wasUnverified) user = { ...user, passwordHash: null, verificationToken: null, googleId, emailVerified: true };
   }
 
-  const { accessToken: accessJwt, sessionId } = await issueTokens(res, user.id, user.email, req);
-  res.json({ user: userPublic(user), accessToken: accessJwt, sessionId });
+  const issued = await issueTokens(res, user.id, user.email, req);
+  if (!issued) {
+    res.status(403).json(authError("ACCOUNT_DEACTIVATED"));
+    return;
+  }
+  res.json({ user: userPublic(user), ...issued });
 }
 
 // DELETE /api/auth/account
@@ -838,10 +857,20 @@ export async function changePassword(req: AuthRequest, res: Response): Promise<v
   }
 
   const passwordHash = await bcrypt.hash(newPassword, env.BCRYPT_ROUNDS);
-  await db.update(users).set({
-    passwordHash, pinHash: null, updatedAt: new Date(),
-  }).where(eq(users.id, userId));
-  await db.delete(refreshTokens).where(eq(refreshTokens.userId, userId));
+  // Only while the password just checked is still the stored one: a request with
+  // the old password must not overwrite the one set by a reset in the meantime.
+  const changed = await db.transaction(async (tx) => {
+    const rows = await tx.update(users)
+      .set({ passwordHash, pinHash: null, updatedAt: new Date() })
+      .where(and(eq(users.id, userId), eq(users.passwordHash, user.passwordHash!)))
+      .returning({ id: users.id });
+    if (rows.length > 0) await tx.delete(refreshTokens).where(eq(refreshTokens.userId, userId));
+    return rows.length > 0;
+  });
+  if (!changed) {
+    res.status(401).json(apiError("WRONG_CURRENT_PASSWORD"));
+    return;
+  }
   await revokePinDeviceTokens(res, userId);
   res.clearCookie(REFRESH_COOKIE, clearCookieOptions(REFRESH_COOKIE_OPTIONS));
   res.json({ success: true });
@@ -898,8 +927,10 @@ export async function deactivateAccount(req: AuthRequest, res: Response): Promis
     return
   }
 
-  await db.update(users).set({ isDeactivated: true, updatedAt: new Date() }).where(eq(users.id, userId))
-  await db.delete(refreshTokens).where(eq(refreshTokens.userId, userId))
+  await db.transaction(async (tx) => {
+    await tx.update(users).set({ isDeactivated: true, updatedAt: new Date() }).where(eq(users.id, userId))
+    await tx.delete(refreshTokens).where(eq(refreshTokens.userId, userId))
+  })
   res.clearCookie(REFRESH_COOKIE, clearCookieOptions(REFRESH_COOKIE_OPTIONS))
   res.json({ success: true })
 }

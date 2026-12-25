@@ -12,7 +12,7 @@ import { evaluateAchievements } from "../services/achievements.service";
 import { familyMemberIds } from "../lib/household";
 import { escapeLike } from "../lib/search";
 import { localDateISO } from "../lib/localDate";
-import { canAddRecurring } from "../lib/accountLimits";
+import { canAddRecurring, canAddTransactions } from "../lib/accountLimits";
 import {
   isoDate,
   monthRange,
@@ -214,6 +214,7 @@ export async function createTransaction(req: AuthRequest, res: Response): Promis
     return;
   }
   if (rest.isFixed && !(await canAddRecurring(req.userId!, res))) return;
+  if (!(await canAddTransactions(req.userId!, 1, res))) return;
   const userCtx = await resolveUserHousehold(req.userId!);
 
   const [row] = await db
@@ -277,6 +278,8 @@ export async function createTransactionsBulk(req: AuthRequest, res: Response): P
       return;
     }
   }
+
+  if (!(await canAddTransactions(req.userId!, body.data.items.length, res))) return;
 
   const userCtx = await resolveUserHousehold(req.userId!);
   const householdId = userCtx?.householdEnabled && userCtx?.householdId ? userCtx.householdId : null;

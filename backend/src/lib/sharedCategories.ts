@@ -190,8 +190,8 @@ export async function propagateSharedReserve(userId: string, name: string, limit
 }
 
 // Leaving or being removed ends sharing for that user's categories.
-export async function unshareAllFor(userId: string): Promise<void> {
-  await db.update(categories).set({ shared: false }).where(eq(categories.userId, userId));
+export async function unshareAllFor(userId: string, writer: Pick<typeof db, "update"> = db): Promise<void> {
+  await writer.update(categories).set({ shared: false }).where(eq(categories.userId, userId));
 }
 
 // A member who joins later gets the household's shared categories: ones they

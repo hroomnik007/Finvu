@@ -6,6 +6,7 @@ import { z } from "zod";
 import { zodDetails } from "../lib/validation";
 import { db } from "../db";
 import { categories, transactions } from "../db/schema";
+import { iconSchema } from "../lib/icon";
 import { AuthRequest } from "../middleware/authenticate";
 import { activeSeriesTotal, hasRunningSeries } from "../lib/recurring";
 import { appToday, localDateISO } from "../lib/localDate";
@@ -93,7 +94,7 @@ const createSchema = z.object({
   name: z.string().min(1).max(100),
   type: z.enum(["income", "expense"]),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
-  icon: z.string().max(50).optional(),
+  icon: iconSchema.optional(),
   budgetLimit: z.number().positive().nullable().optional(),
   autoLimit: z.boolean().optional(),
   limitReserve: z.number().min(0).max(9_999_999_999.99).optional(),
@@ -102,7 +103,7 @@ const createSchema = z.object({
 const updateSchema = z.object({
   name: z.string().min(1).max(100).optional(),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
-  icon: z.string().max(50).optional(),
+  icon: iconSchema.optional(),
   budgetLimit: z.number().positive().nullable().optional(),
   autoLimit: z.boolean().optional(),
   limitReserve: z.number().min(0).max(9_999_999_999.99).optional(),

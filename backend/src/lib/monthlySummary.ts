@@ -1,4 +1,4 @@
-import { fixedDayOfMonth, isFixedDue, latestActiveSeries, recurringDay } from "./recurring";
+import { fixedDayOfMonth, isFixedDue, latestActiveSeries, isActiveInMonth, recurringDay, recurrenceTest } from "./recurring";
 import { isTrackedMonth, type StartMonths } from "./trackingStart";
 import { monthlyEmailText, resolveEmailLang } from "./monthlyEmailText";
 
@@ -60,8 +60,12 @@ function labelOf(description: string | null): string {
 // With `starts`, a user's month before their tracking start is empty (see
 // trackingStart.ts); their recurring rows dated earlier still count afterwards.
 export function monthRows(txs: RawTx[], year: number, month: number, today?: Date, starts?: StartMonths): MonthRow[] {
-  const ym = `${year}-${String(month).padStart(2, "0")}`;
-  if (starts) txs = txs.filter((t) => isTrackedMonth(starts, t.userId, ym));
+  return rowsByMonth(txs, [`${year}-${String(month).padStart(2, "0")}`], today, starts)[0];
+}
+
+// The same for several months (YYYY-MM, ascending) in one pass: descriptions are
+// read once per row, not once per row and month.
+export function rowsByMonth(txs: RawTx[], months: string[], today?: Date, starts?: StartMonths): MonthRow[][] {
   const toRow = (t: RawTx): MonthRow => ({
     userId: t.userId,
     type: t.type === "income" ? "income" : "expense",
@@ -71,11 +75,36 @@ export function monthRows(txs: RawTx[], year: number, month: number, today?: Dat
     date: t.date,
     fixed: t.isFixed,
   });
-  const oneOff = txs.filter((t) => !t.isFixed && t.date.startsWith(ym)).map(toRow);
-  const fixed = latestActiveSeries(txs.filter((t) => t.isFixed), year, month)
-    .filter((t) => !today || isFixedDue(recurringDay(t), year, month, today))
-    .map(toRow);
-  return [...oneOff, ...fixed];
+  const wanted = new Set(months);
+  const oneOff = new Map<string, RawTx[]>();
+  const fixed: RawTx[] = [];
+  for (const t of txs) {
+    const ym = t.date.slice(0, 7);
+    if (t.isFixed) fixed.push(t);
+    else if (wanted.has(ym)) {
+      const list = oneOff.get(ym);
+      if (list) list.push(t); else oneOff.set(ym, [t]);
+    }
+  }
+
+  fixed.sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : 0));
+
+  // Latest row of each series (user + type + description) up to the month at hand
+  const latest = new Map<string, { t: RawTx; row: MonthRow; dueDay: number; recurs: (month: number) => boolean }>();
+  let next = 0;
+  return months.map((ym) => {
+    const [year, month] = [Number(ym.slice(0, 4)), Number(ym.slice(5, 7))];
+    while (next < fixed.length && fixed[next].date.slice(0, 7) <= ym) {
+      const t = fixed[next++];
+      latest.set(`${t.userId}|${t.type}|${t.description ?? ""}`, { t, row: toRow(t), dueDay: recurringDay(t), recurs: recurrenceTest(t.description) });
+    }
+    const rows = (oneOff.get(ym) ?? []).filter((t) => isTrackedMonth(starts, t.userId, ym)).map(toRow);
+    for (const s of latest.values()) {
+      if (!isTrackedMonth(starts, s.t.userId, ym) || !isActiveInMonth(s.t.endedOn, year, month) || !s.recurs(month)) continue;
+      if (!today || isFixedDue(s.dueDay, year, month, today)) rows.push(s.row);
+    }
+    return rows;
+  });
 }
 
 export function totals(rows: MonthRow[]): { income: number; expense: number } {
@@ -312,7 +341,7 @@ export function renderSummaryHtml(d: SummaryData): string {
     <table width="100%" cellspacing="0" cellpadding="0">
       ${d.over
         .map((o) => {
-          const head = row(`${escapeHtml(o.name)}${o.shared ? " <span style=\"color:#9D84D4;\">${t.shared}</span>" : ""}`, `${formatEur(o.spent)} / ${formatEur(o.limit)}`);
+          const head = row(`${escapeHtml(o.name)}${o.shared ? ` <span style="color:#9D84D4;">${t.shared}</span>` : ""}`, `${formatEur(o.spent)} / ${formatEur(o.limit)}`);
           const split = o.split.length > 1
             ? o.split.map((s) => `<tr><td style="padding:0 0 0 14px;font-size:12px;color:#9D84D4;">${escapeHtml(s.name)}</td><td style="font-size:12px;color:#9D84D4;text-align:right;font-family:monospace;">${formatEur(s.amount)}</td></tr>`).join("")
             : "";
@@ -347,7 +376,7 @@ export function renderSummaryHtml(d: SummaryData): string {
       .map((g) => {
         const p = g.target > 0 ? Math.min(100, Math.round((g.saved / g.target) * 100)) : 0;
         const owner = g.owner ? ` <span style="color:#9D84D4;font-size:12px;">· ${escapeHtml(g.owner)}</span>` : "";
-        return `<p style="font-size:14px;margin:8px 0 4px;color:#E2D9F3;">${escapeHtml(g.name)}${owner}${g.paused ? " <span style=\"color:#9D84D4;font-size:12px;\">${t.paused}</span>" : ""}</p>
+        return `<p style="font-size:14px;margin:8px 0 4px;color:#E2D9F3;">${escapeHtml(g.name)}${owner}${g.paused ? ` <span style="color:#9D84D4;font-size:12px;">${t.paused}</span>` : ""}</p>
       <div style="background:#1E1535;border-radius:6px;height:8px;"><div style="background:#8B5CF6;border-radius:6px;height:8px;width:${p}%;"></div></div>
       <p style="font-size:12px;color:#9D84D4;margin:4px 0 0;">${formatEur(g.saved)} z ${formatEur(g.target)} · ${p} %</p>`;
       })
