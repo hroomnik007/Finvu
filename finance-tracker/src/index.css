@@ -739,7 +739,7 @@ input[type=number] { -moz-appearance: textfield; }
 .dlg-round {
   width: 32px; height: 32px; flex-shrink: 0; border: none; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  background: var(--aurora-glass); color: var(--aurora-lo); cursor: pointer;
+  background: var(--aurora-hover); color: var(--aurora-lo); cursor: pointer;
 }
 .dlg-text { margin: 0 0 16px; font-family: 'Manrope', sans-serif; font-size: 13px; line-height: 1.5; color: var(--aurora-lo); }
 .dlg-foot { display: flex; align-items: center; gap: 10px; margin-top: 16px; }

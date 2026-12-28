@@ -153,7 +153,7 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
   ]
 
   const sectionLabelStyle = { fontFamily: "'Outfit', sans-serif", fontSize: 14, color: 'var(--aurora-hi)', fontWeight: 600, margin: '0 0 4px' }
-  const secondaryBtn: React.CSSProperties = { height: 38, borderRadius: 12, background: 'var(--aurora-glass)', border: '1px solid transparent', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, cursor: 'pointer' }
+  const secondaryBtn: React.CSSProperties = { height: 38, borderRadius: 12, background: 'var(--aurora-hover)', border: '1px solid transparent', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, cursor: 'pointer' }
 
   // Shared goal (N4): a member only deposits; deposits say who made them
   const sharing = goal.sharing
@@ -248,7 +248,7 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
                 {goal.archived ? t.savings.unarchiveBtn : t.savings.archiveBtn}
               </button>
               {!goal.archived && onRaiseTarget && (
-                <button type="button" onClick={onRaiseTarget} style={{ ...actionBtn, background: 'var(--aurora-glass)', color: 'var(--aurora-hi)' }}>{t.savings.raiseTarget}</button>
+                <button type="button" onClick={onRaiseTarget} style={{ ...actionBtn, background: 'var(--aurora-hover)', color: 'var(--aurora-hi)' }}>{t.savings.raiseTarget}</button>
               )}
             </div>
           )}
@@ -281,8 +281,7 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
                 : goal.note ?? ''}
             </p>
           </div>
-          <button onClick={onClose} aria-label={t.common.close}
-            style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--aurora-glass)', border: '1px solid transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--aurora-hi)', cursor: 'pointer', flexShrink: 0 }}>
+          <button type="button" className="dlg-round hit-44" onClick={onClose} aria-label={t.common.close} title={t.common.close}>
             <X size={16} />
           </button>
         </div>
