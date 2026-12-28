@@ -1,7 +1,8 @@
 import { useState, useMemo } from 'react'
-import { useModalA11y } from '../hooks/useModalA11y'
+import { CompactModal } from '../components/CompactModal'
+import { DateInput } from '../components/DateInput'
 import { useQuery } from '@tanstack/react-query'
-import { CalendarRange, CheckCircle2, Tag, Target } from 'lucide-react'
+import { CalendarRange, CheckCircle2, ChevronDown, Tag, Target } from 'lucide-react'
 import { ExpenseHeatmap } from '../components/ExpenseHeatmap'
 import { CategoryDonutCard } from '../components/CategoryDonutCard'
 import { MonthCloseStrip } from '../components/MonthCloseStrip'
@@ -29,6 +30,7 @@ import { useAuth } from '../context/AuthContext'
 import { getSummaryCards } from '../api/transactions'
 import { updateUserSettings } from '../api/auth'
 import { BudgetAttentionCard } from '../components/BudgetAttentionCard'
+import { CategorySummaryCard } from '../components/CategorySummaryCard'
 import { useBudgetStatus } from '../hooks/useBudgetStatus'
 import { useSavings } from '../hooks/useSavings'
 import { useHousehold } from '../hooks/useHousehold'
@@ -68,7 +70,9 @@ interface DashboardProps {
 
 export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOffer }: DashboardProps) {
   const [showTrackingModal, setShowTrackingModal] = useState(false)
-  const { dialogProps: trackingModalDialogProps, panelRef: trackingModalPanelRef } = useModalA11y({ open: showTrackingModal, onClose: () => setShowTrackingModal(false) })
+  // Phone: the charts start as a short summary / one row and open in place
+  const [donutOpen, setDonutOpen] = useState(false)
+  const [heatmapOpen, setHeatmapOpen] = useState(false)
   const [trackingDate, setTrackingDate] = useState(() => todayISO())
   const [trackingSaving, setTrackingSaving] = useState(false)
 
@@ -102,7 +106,8 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
   // Every category with a limit: the grouped budget card picks what needs
   // attention (over → near), lists "as planned" ones and folds the rest into one line
   const limitedBudgetStatuses = useMemo(() => budgetStatuses.filter(b => b.limit > 0), [budgetStatuses])
-  const greeting = getGreeting(displayName, t)
+  // The first name is enough to greet with
+  const greeting = getGreeting(displayName.trim().split(/\s+/)[0] ?? '', t)
 
   const incomes = useMemo(() =>
     householdEnabled && dashView === 'personal'
@@ -380,14 +385,14 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
     />
   )
 
-  const upcomingCard = (
+  const upcomingCardOf = (max: number) => (
       <GlassCard radius={20}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 }}>
           <h3 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }}>{t.dashboard.upcomingPayments}</h3>
           {upcomingFixed.length > 0 && !familyView && (
             <button
               onClick={() => onNavigate('fixed-expenses')}
-              style={{ fontSize: 13, fontWeight: 600, color: 'var(--aurora-cyan)', background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
+              className="card-link hit-44"
             >
               {t.dashboard.showAll}
             </button>
@@ -397,7 +402,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
           // A flat list (rows split by a hairline) — a glass card per payment
           // nested in the glass panel cost the names their width ("365 inves…")
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            {upcomingFixed.map((fe, i) => {
+            {upcomingFixed.slice(0, max).map((fe, i) => {
               const badge = fe.paid ? { text: t.expenses.paid, color: 'var(--aurora-emerald)', bg: 'rgba(52,211,153,0.15)' }
                 : fe.paidToday ? { text: t.dashboard.paidToday, color: 'var(--aurora-emerald)', bg: 'color-mix(in srgb, var(--aurora-emerald) 15%, transparent)' }
                 : countdownBadge(fe.daysUntil)
@@ -453,6 +458,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
   const budgetCardOf = (wide: boolean) => (
       <BudgetAttentionCard
         wide={wide}
+        showScope={familyView}
         title={t.dashboard.budget}
         items={limitedBudgetStatuses}
         categories={categories}
@@ -469,7 +475,6 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
         )}
       />
   )
-  const budgetCard = budgetCardOf(false)
 
   const monthLast = `${year}-${String(month).padStart(2, '0')}-${String(daysInMonth).padStart(2, '0')}`
 
@@ -496,8 +501,9 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
       : { label: t.dashboard.fcVarAll, amount: minus(isFutureMonth ? totalVariable : variableSoFar) },
     ...(isCurrentMonth ? [{ label: t.dashboard.fcVarRest, sub: t.dashboard.fcVarRestSub, amount: minus(variableRest), tone: 'estimate' as const }] : []),
   ]
-  const forecastCard = (
+  const forecastCardOf = (compact: boolean) => (
       <ForecastCard
+        compact={compact}
         title={isCurrentMonth || isFutureMonth ? t.dashboard.forecastTitle : t.dashboard.monthEnd}
         note={isCurrentMonth ? pluralText(daysInMonth - dayOfMonth, t.dashboard.daysLeft, locale) : undefined}
         rows={forecastRows}
@@ -511,13 +517,13 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
       />
   )
 
-  const savingsCard = (user?.savings_enabled && savingsGoals.length > 0) && (
+  const savingsCardOf = (compact: boolean) => (user?.savings_enabled && savingsGoals.length > 0) && (
         <GlassCard radius={20}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
             <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }}>{t.savings.dashboardTitle}</p>
             <button
+              className="card-link hit-44"
               onClick={() => onNavigate('savings')}
-              style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', cursor: 'pointer', background: 'transparent', border: 'none' }}
             >
               {t.savings.viewAll}
             </button>
@@ -525,20 +531,19 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {savingsGoals.slice(0, 3).map(goal => {
               const pct = goal.targetAmount > 0 ? Math.min((goal.savedAmount / goal.targetAmount) * 100, 100) : 0
-              const pctFixed = pct.toFixed(1)
-              const pctLabel = pct === 0 ? '0%' : pctFixed === '0.0' ? '< 0.1%' : pctFixed + '%'
+              const pctLabel = pct >= 100 ? t.savings.doneChip : formatPercent(Math.floor(pct))
               return (
                 <div key={goal.id}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: compact ? 0 : 4 }}>
                     <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', display: 'flex', alignItems: 'center', gap: 5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {(() => { const Icon = SAVINGS_ICON_MAP[goal.icon ?? ''] ?? Target; return <Icon size={13} color={goal.color ?? 'var(--aurora-violet)'} strokeWidth={1.8} style={{ flexShrink: 0 }} /> })()}
                       {goal.name}
                     </span>
-                    <span style={{ fontSize: 13, fontFamily: "'Outfit', sans-serif", color: 'var(--aurora-faint)', flexShrink: 0, marginLeft: 8 }}>{pctLabel}</span>
+                    <span style={{ fontSize: 13, fontFamily: "'Outfit', sans-serif", color: pct >= 100 ? 'var(--aurora-emerald)' : 'var(--aurora-lo)', fontWeight: 600, flexShrink: 0, marginLeft: 8 }}>{pctLabel}</span>
                   </div>
-                  <div style={{ height: 6, borderRadius: 99, background: 'var(--aurora-gline)', overflow: 'hidden' }}>
+                  {!compact && <div style={{ height: 6, borderRadius: 99, background: 'var(--aurora-gline)', overflow: 'hidden' }}>
                     <div style={{ height: '100%', borderRadius: 99, width: `${pct}%`, background: goal.color ?? 'var(--aurora-violet)', transition: 'width 0.4s' }} />
-                  </div>
+                  </div>}
                 </div>
               )
             })}
@@ -552,9 +557,23 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
   // Desktop panel: payments first (the panel sits beside the balance), then
   // the month-end estimate. The budget is the full width of the left column
   // under the charts, so both columns end about level (D1, 2026-12-09).
-  const rightPanelCards = <>{upcomingCard}{forecastCard}{savingsCard}</>
-  // Phone: the payments come right under the balance (see below), then month end and budget.
-  const mobileCards = <>{forecastCard}{budgetCard}{savingsCard}</>
+  const rightPanelCards = <>{upcomingCardOf(4)}{forecastCardOf(false)}{savingsCardOf(false)}</>
+  // Phone: every card is short, the detail opens in place (audit 2026-12-28)
+  const showLessBtn = (onClick: () => void) => (
+    <button type="button" className="card-link hit-44" onClick={onClick} style={{ alignSelf: 'center' }}>{t.dashboard.showLess}</button>
+  )
+  const mobileDonut = donutOpen
+    ? <>{pieChartCard}{showLessBtn(() => setDonutOpen(false))}</>
+    : dashLoading || dashFailed || pieData.length === 0 ? pieChartCard
+    : <CategorySummaryCard data={pieData} title={familyView ? t.dashboard.topSpendingFamily : t.dashboard.topSpending} onShowAll={() => setDonutOpen(true)} />
+  const mobileHeatmap = heatmapOpen ? <>{heatmapCard}{showLessBtn(() => setHeatmapOpen(false))}</> : (
+    <GlassCard radius={20} style={{ padding: '4px 16px' }}>
+      <button type="button" className="fold-btn" aria-expanded={false} onClick={() => setHeatmapOpen(true)}>
+        <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14 }}>{t.dashboard.heatmapTitle}</span>
+        <ChevronDown size={16} aria-hidden />
+      </button>
+    </GlassCard>
+  )
 
   return (
     <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
@@ -568,58 +587,18 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
 
 
       {/* Tracking date modal */}
-      {showTrackingModal && (
-        <div
-          style={{ position: 'fixed', inset: 0, zIndex: 500, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}
-          onClick={e => { if (e.target === e.currentTarget) setShowTrackingModal(false) }}
-        >
-          <div ref={trackingModalPanelRef} {...trackingModalDialogProps} style={{ outline: 'none', background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', borderRadius: 20, padding: 24, width: '100%', maxWidth: 400, display: 'flex', flexDirection: 'column', gap: 20 }}>
-            <div>
-              <h3 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 18, fontWeight: 700, color: 'var(--aurora-hi)', margin: '0 0 6px' }}>{t.dashboard.trackingFromTitle}</h3>
-              <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0 }}>{t.dashboard.trackingFromNote}</p>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <label style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-lo)' }}>{t.onboarding.trackingLabel}</label>
-              <input
-                type="date"
-                value={trackingDate}
-                onChange={e => setTrackingDate(e.target.value)}
-                style={{
-                  background: 'var(--aurora-glass)', border: '1px solid transparent',
-                  borderRadius: 10, padding: '12px 14px', fontSize: 14,
-                  color: 'var(--aurora-hi)', width: '100%', outline: 'none',
-                  fontFamily: "'Manrope', sans-serif", boxSizing: 'border-box', colorScheme: 'var(--aurora-color-scheme)',
-                }}
-              />
-            </div>
-            <div style={{ display: 'flex', gap: 10 }}>
-              <button
-                onClick={() => setShowTrackingModal(false)}
-                style={{
-                  flex: 1, padding: '12px', borderRadius: 10,
-                  background: 'var(--aurora-glass)', border: '1px solid transparent',
-                  color: 'var(--aurora-lo)', fontSize: 14, fontWeight: 500, cursor: 'pointer', fontFamily: "'Outfit', sans-serif",
-                }}
-              >
-                {t.common.cancel}
-              </button>
-              <button
-                onClick={handleSaveTrackingDate}
-                disabled={trackingSaving || !trackingDate}
-                style={{
-                  flex: 1, padding: '12px', borderRadius: 10,
-                  background: 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))',
-                  color: 'white', fontSize: 14, fontWeight: 600, border: 'none',
-                  cursor: trackingSaving ? 'not-allowed' : 'pointer', fontFamily: "'Outfit', sans-serif",
-                  opacity: (trackingSaving || !trackingDate) ? 0.6 : 1,
-                }}
-              >
-                {trackingSaving ? t.common.saving : t.common.save}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <CompactModal
+        open={showTrackingModal} onClose={() => setShowTrackingModal(false)}
+        icon={CalendarRange} iconColor="var(--aurora-cyan)" iconBg="color-mix(in srgb, var(--aurora-cyan) 14%, transparent)"
+        title={t.dashboard.trackingFromTitle}
+        onSubmit={handleSaveTrackingDate}
+        submitDisabled={!trackingDate}
+        submitting={trackingSaving}
+        maxWidth={380}
+      >
+        <p className="dlg-text" style={{ margin: 0 }}>{t.settings.trackingStartDesc}</p>
+        <DateInput value={trackingDate} onChange={setTrackingDate} />
+      </CompactModal>
 
       {/* ════════════════════════════════════════
           MOBILE LAYOUT
@@ -628,16 +607,14 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
         <div>{greetingRow}</div>
         {heroSection}
         {monthCloseStrip}
-        {/* Daily-use order: balance → upcoming payments → month end → budget → charts */}
-        {upcomingCard}
+        {/* Daily-use order: balance → month end → upcoming payments → budget → spending → savings */}
+        {forecastCardOf(true)}
+        {upcomingCardOf(3)}
         {subscriptionHints}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {mobileCards}
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {pieChartCard}
-          {heatmapCard}
-        </div>
+        {budgetCardOf(false)}
+        {mobileDonut}
+        {savingsCardOf(true)}
+        {mobileHeatmap}
       </div>
 
       {/* ════════════════════════════════════════

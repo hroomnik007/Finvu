@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   getSavingsGoals,
@@ -7,6 +7,7 @@ import {
   deleteSavingsGoal,
   pauseSavingsGoal as apiPause,
   resumeSavingsGoal as apiResume,
+  archiveSavingsGoal as apiArchive,
 } from '../api/savings'
 import type { SavingsGoal, ApiSavingsGoal } from '../types'
 
@@ -21,6 +22,7 @@ function toSavingsGoal(g: ApiSavingsGoal): SavingsGoal {
     color: g.color ?? undefined,
     note: g.note ?? undefined,
     paused: g.paused ?? false,
+    archived: !!g.archivedAt,
     sharing: { role: g.role ?? 'owner', owner: g.owner, members: g.members, contributions: g.contributions },
   }
 }
@@ -31,10 +33,12 @@ export async function fetchSavingsData(): Promise<SavingsGoal[]> {
   return data.map(toSavingsGoal)
 }
 
+const NO_GOALS: SavingsGoal[] = []
+
 export function useSavings() {
   const qc = useQueryClient()
 
-  const { data: goals = [], isLoading, isError, refetch } = useQuery({
+  const { data: all = NO_GOALS, isLoading, isError, refetch } = useQuery({
     queryKey: ['savings'],
     queryFn: fetchSavingsData,
   })
@@ -90,5 +94,14 @@ export function useSavings() {
     await invalidate()
   }, [invalidate])
 
-  return { goals, isLoading, isError, refetch, addGoal, updateGoal, deleteGoal, pauseGoal, resumeGoal, reload: invalidate }
+  const archiveGoal = useCallback(async (id: string, archived: boolean): Promise<void> => {
+    await apiArchive(id, archived)
+    await invalidate()
+  }, [invalidate])
+
+  // `goals` are the live ones; archived goals only show in their own folded list
+  const goals = useMemo(() => all.filter(g => !g.archived), [all])
+  const archivedGoals = useMemo(() => all.filter(g => g.archived), [all])
+
+  return { goals, archivedGoals, isLoading, isError, refetch, addGoal, updateGoal, deleteGoal, pauseGoal, resumeGoal, archiveGoal, reload: invalidate }
 }

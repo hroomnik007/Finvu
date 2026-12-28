@@ -17,7 +17,7 @@ export interface BudgetOverviewItem {
   percentage: number
   spent: number
   limit: number
-  /** Shared category: the family's spend against the common limit. The number stays the user's own, the bar and state are the family's. */
+  /** Shared category: the family's spend against the common limit. The amount, percent and bar are the family's, a second line says the user's part. */
   shared?: SharedBudget
 }
 
@@ -58,13 +58,13 @@ export function BudgetOverviewCard({ title, items, categories, onRowClick, empty
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
             <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.categoryName}</span>
             <span style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
-              <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-hi)' }}>{formatAmount(b.spent)}</span>
+              <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-hi)' }}>{formatAmount(st.spent)}</span>
               <span title={level === 'planned' ? t.expenses.categories.paidAsPlanned : undefined} style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: barColor, marginLeft: 6 }}>{level === 'planned' ? '✓ ' : ''}{formatPercent(st.percentage)}</span>
             </span>
           </div>
           {b.shared && Math.round(b.shared.spent * 100) !== Math.round(b.spent * 100) && (
-            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: level === 'over' ? barColor : 'var(--aurora-faint)', marginTop: 1, fontVariantNumeric: 'tabular-nums' }}>
-              {t.expenses.categories.togetherOf.replace('{spent}', formatAmount(b.shared.spent)).replace('{limit}', formatAmount(b.shared.limit))}
+            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', marginTop: 1, fontVariantNumeric: 'tabular-nums' }}>
+              {t.expenses.categories.ofItYou.replace('{amount}', formatAmount(b.spent))}
             </div>
           )}
           <div style={{ marginTop: 5 }}>

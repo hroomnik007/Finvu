@@ -1,8 +1,9 @@
 // Settings → Bezpečnosť → Zariadenia a relácie: the account's sign-in
 // sessions and, with a PIN, the devices allowed to sign in with it.
-import { Laptop, Monitor, Smartphone, Tablet, X } from 'lucide-react'
+import { Laptop, Monitor, Smartphone, Tablet } from 'lucide-react'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { GlassCard } from '../../components/GlassCard'
+import { DialogHeader } from '../../components/DialogHeader'
 import { useModalA11y } from '../../hooks/useModalA11y'
 import { useTranslation } from '../../i18n'
 import { formatDateLocale } from '../../utils/format'
@@ -23,12 +24,9 @@ export function DevicesModal({ open, onClose, hasPin, devices }: {
   return (
     <>
   {open && (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 fade-in" style={{ background: 'rgba(4,3,8,0.6)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }} onClick={() => onClose()}>
-      <div ref={panelRef} {...dialogProps} style={{ outline: 'none', background: 'var(--aurora-bg-image)', border: '1px solid var(--aurora-gline)', borderRadius: 20, padding: 24, width: '100%', maxWidth: 420, maxHeight: '80vh', overflowY: 'auto' }} className="modal-in" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-4">
-          <h2 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 16, fontWeight: 700, color: 'var(--aurora-hi)', margin: 0 }}>{t.settings.devicesAndSessionsTitle}</h2>
-          <button type="button" className="hit-44" aria-label={t.common.close} title={t.common.close} onClick={() => onClose()} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--aurora-faint)', padding: 4 }}><X size={16} /></button>
-        </div>
+    <div className="dlg-overlay fade-in" onClick={() => onClose()}>
+      <div ref={panelRef} {...dialogProps} className="dlg dlg-in" onClick={e => e.stopPropagation()}>
+        <DialogHeader title={t.settings.devicesAndSessionsTitle} onClose={onClose} />
 
         {/* Sekcia 1: Aktívne relácie (userSessions / refreshTokens) */}
         <h3 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-faint)', margin: '0 0 10px' }}>{t.settings.activeSessions}</h3>

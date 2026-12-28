@@ -1,16 +1,20 @@
-import { pluralForm as pluralFormOf } from '../utils/plural'
+import { pluralForm as pluralFormOf, pluralText } from '../utils/plural'
+import { useHousehold } from '../hooks/useHousehold'
 import { appBadgeEnabled, appBadgeSupported, setAppBadgeEnabled } from '../utils/appBadge'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import {
-  X, Palette, Droplet, Image as ImageIcon, Bell, Shield, Database, Wallet, Monitor,
+  Palette, Droplet, Image as ImageIcon, Bell, Shield, Database, Wallet, Monitor,
   CalendarClock, KeyRound, Hash, ChevronRight, Check, Sun, Moon, SunMoon,
   AlertTriangle, Trash2, RotateCcw, UserX, Ban, ArrowLeft,
-  ShieldCheck, SlidersHorizontal,
+  ShieldCheck, SlidersHorizontal, CalendarRange,
 } from 'lucide-react'
 import { CsvImportModal } from '../components/CsvImportModal'
 import { BackupModal } from '../components/BackupModal'
 import { GlassCard } from '../components/GlassCard'
 import { getNotificationsEnabled, setNotificationsEnabled } from '../hooks/useFixedExpenseNotifications'
+import { DialogHeader } from '../components/DialogHeader'
+import { CompactModal } from '../components/CompactModal'
+import { DateInput } from '../components/DateInput'
 import { useModalA11y } from '../hooks/useModalA11y'
 import { updateWeeklyEmail, updateUserSettings } from '../api/auth'
 import { DeleteAccountModal } from '../components/DeleteAccountModal'
@@ -412,6 +416,7 @@ export function SettingsPage() {
   // ── Household ─────────────────────────────────────────────────────────────
   const householdEnabled = user?.household_enabled ?? false
   const householdId = user?.household_id ?? null
+  const { household } = useHousehold()
   const [householdToggling, setHouseholdToggling] = useState(false)
   const [createName, setCreateName] = useState('')
   const [createLoading, setCreateLoading] = useState(false)
@@ -478,7 +483,6 @@ export function SettingsPage() {
   if (dangerAction !== errorFor) { setErrorFor(dangerAction); setDangerError(null) }
   const { dialogProps: dangerModalDialogProps, panelRef: dangerModalPanelRef } = useModalA11y({ open: !!dangerAction, onClose: dangerLoading ? undefined : () => setDangerAction(null) })
   const { dialogProps: deactivationModalDialogProps, panelRef: deactivationModalPanelRef } = useModalA11y({ open: deactivationModalOpen, onClose: () => setDeactivationModalOpen(false) })
-  const { dialogProps: trackingModalDialogProps, panelRef: trackingModalPanelRef } = useModalA11y({ open: trackingModalOpen, onClose: trackingSaving ? undefined : () => setTrackingModalOpen(false) })
 
   async function handleSaveTrackingDate() {
     setTrackingSaving(true)
@@ -709,7 +713,6 @@ export function SettingsPage() {
           {activeSection === 'general' && (
             <div className="settings-general-compact">
               <SectionCard>
-                <SectionHeader icon={SlidersHorizontal} label={t.settings.generalSection} />
                 <div className="divide-y divide-white/[0.04]">
                   <SettingRow label={t.settings.language} sublabel={t.settings.languageNote}>
                     <LanguageSwitcher
@@ -761,7 +764,6 @@ export function SettingsPage() {
               {/* Section 1: Mena a začiatok týždňa */}
               <div className="settings-general-compact">
               <SectionCard>
-                <SectionHeader icon={Wallet} label={t.settings.sectionFinance} />
                 {/* One layout for all widths: label left, control right (the desktop
                     2x2 grid put each small control inside a big sunken box) */}
                 <div className="divide-y divide-white/[0.04]">
@@ -813,7 +815,7 @@ export function SettingsPage() {
               <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:gap-5 lg:items-start">
               <SectionCard>
                 <div className="divide-y divide-white/[0.04]">
-                  <SettingRow label={t.settings.householdTitle} sublabel={householdId ? t.settings.householdSubtitleJoined : t.settings.householdSubtitleNew}>
+                  <SettingRow label={t.settings.householdTitle} sublabel={!householdId ? t.settings.householdSubtitleNew : household ? t.settings.householdSubtitleJoined.replace('{name}', household.name).replace('{members}', pluralText(household.members.length, t.settings.householdMembers, locale)) : undefined}>
                     <Toggle checked={householdEnabled} onChange={householdId ? () => {} : handleHouseholdToggle} disabled={householdToggling || !!householdId} />
                   </SettingRow>
                 </div>
@@ -948,7 +950,6 @@ export function SettingsPage() {
             <>
               <div ref={securityRef} id="bezpecnost-section">
               <SectionCard>
-                <SectionHeader icon={Shield} label={t.settings.sectionSecurity} />
                 <div className="divide-y divide-white/[0.04]">
 
                   {/* Zmeniť heslo */}
@@ -957,7 +958,6 @@ export function SettingsPage() {
                     iconColor="var(--aurora-violet)"
                     iconBg="color-mix(in srgb, var(--aurora-violet) 12%, transparent)"
                     label={t.settings.changePasswordAction}
-                    sublabel={t.settings.changePasswordSub}
                     onClick={() => setChangePwOpen(true)}
                   />
 
@@ -1023,7 +1023,6 @@ export function SettingsPage() {
                   iconColor="var(--aurora-rose)"
                   iconBg="rgba(251,113,133,0.12)"
                   label={t.settings.deactivationSection}
-                  sublabel={t.settings.dangerZoneSub}
                   onClick={() => setDeactivationModalOpen(true)}
                 />
               </SectionCard>
@@ -1092,16 +1091,9 @@ export function SettingsPage() {
 
       {/* ── PIN REMOVE MODAL ── */}
       {pinRemoveOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 fade-in">
-          <div
-            ref={pinRemoveModalPanelRef} {...pinRemoveModalDialogProps}
-            style={{ outline: 'none', background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', borderRadius: 16, padding: 24, width: '100%', maxWidth: 340 }}
-            className="modal-in"
-          >
-            <div className="flex items-center justify-between mb-4">
-              <h2 style={{ fontSize: 15, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }}>{t.profile.removePin}</h2>
-              <button type="button" className="hit-44" aria-label={t.common.close} title={t.common.close} onClick={() => setPinRemoveOpen(false)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--aurora-faint)', padding: 4, display: 'flex' }}><X size={16} /></button>
-            </div>
+        <div className="dlg-overlay fade-in">
+          <div ref={pinRemoveModalPanelRef} {...pinRemoveModalDialogProps} className="dlg dlg-in" style={{ maxWidth: 340 }}>
+            <DialogHeader title={t.profile.removePin} onClose={() => setPinRemoveOpen(false)} closeDisabled={pinRemoveLoading} />
             <p style={{ fontSize: 13, color: 'var(--aurora-faint)', marginBottom: 20 }}>{t.settings.removePinConfirm}</p>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
               <PinKeypad length={4} digits={pinRemoveInput.length} shake={pinRemoveShake} disabled={pinRemoveLoading} onKey={handlePinRemoveKey} />
@@ -1115,28 +1107,25 @@ export function SettingsPage() {
 
       {/* ── DANGER CONFIRM MODAL ── */}
       {dangerAction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 fade-in">
-          <div ref={dangerModalPanelRef} {...dangerModalDialogProps} style={{ outline: 'none', background: 'var(--aurora-panel)', border: '1px solid rgba(251,113,133,0.3)', borderRadius: 16, padding: 24, width: '100%', maxWidth: 384 }} className="modal-in">
-            <div className="flex items-center justify-between mb-4">
-              <h2 style={{ fontSize: 15, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }}>
-                {dangerAction === 'transactions' ? t.settings.deleteAllTransactions : t.settings.dangerResetTitle}
-              </h2>
-              <button type="button" className="hit-44" aria-label={t.common.close} title={t.common.close} onClick={() => setDangerAction(null)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--aurora-faint)', padding: 4, display: 'flex' }}>
-                <X size={16} />
-              </button>
-            </div>
-            <p className="text-sm text-[color:var(--aurora-faint)] mb-5">
+        <div className="dlg-overlay fade-in">
+          <div ref={dangerModalPanelRef} {...dangerModalDialogProps} className="dlg dlg-in" style={{ maxWidth: 384 }}>
+            <DialogHeader
+              title={dangerAction === 'transactions' ? t.settings.deleteAllTransactions : t.settings.dangerResetTitle}
+              onClose={() => setDangerAction(null)} closeDisabled={dangerLoading} danger
+            />
+            <p className="dlg-text">
               {dangerAction === 'reset' ? t.settings.dangerResetDesc : t.settings.dangerDeleteDesc}
             </p>
             {dangerError && (
-              <p role="alert" className="text-sm mb-4" style={{ color: 'var(--aurora-rose)' }}>{dangerError}</p>
+              <p role="alert" className="dlg-text" style={{ color: 'var(--aurora-rose)' }}>{dangerError}</p>
             )}
             {dangerAction === 'reset' && (
-              <div className="mb-4">
-                <label className="text-[12px] font-semibold text-red-400 mb-2 block">
+              <div style={{ marginBottom: 4 }}>
+                <label htmlFor="danger-confirm" className="dlg-text" style={{ display: 'block', marginBottom: 6 }}>
                   {t.settings.dangerResetConfirmLabel}
                 </label>
                 <input
+                  id="danger-confirm"
                   type="text"
                   placeholder={t.settings.resetConfirmWord}
                   value={dangerConfirmText}
@@ -1145,17 +1134,20 @@ export function SettingsPage() {
                 />
               </div>
             )}
-            <div className="flex gap-3">
+            <div className="dlg-foot">
               <button
+                type="button"
                 onClick={() => setDangerAction(null)}
-                className="flex-1 py-2.5 rounded-xl text-sm font-medium bg-white/5 border border-white/10 text-[color:var(--aurora-faint)] hover:bg-white/10 transition-colors cursor-pointer"
+                style={{ flex: 1, minHeight: 46, borderRadius: 14, border: '1px solid transparent', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 600, cursor: 'pointer' }}
               >
                 {t.common.cancel}
               </button>
               <button
+                type="button"
                 onClick={executeDangerAction}
                 disabled={dangerLoading || (dangerAction === 'reset' && dangerConfirmText.trim().toUpperCase() !== t.settings.resetConfirmWord)}
-                className="flex-1 py-2.5 rounded-xl text-sm font-medium bg-red-500/20 border border-red-500/30 text-red-400 hover:bg-red-500/30 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="disabled:opacity-40 disabled:cursor-not-allowed"
+                style={{ flex: 1, minHeight: 46, borderRadius: 14, border: 'none', background: 'linear-gradient(135deg,#FB7185,#e11d48)', color: '#fff', fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 700 }}
               >
                 {dangerLoading ? t.settings.dangerDeleting : t.settings.dangerDeleteBtn}
               </button>
@@ -1178,12 +1170,9 @@ export function SettingsPage() {
 
       {/* ── DEACTIVATION MODAL ── */}
       {deactivationModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 fade-in" onClick={() => setDeactivationModalOpen(false)}>
-          <div ref={deactivationModalPanelRef} {...deactivationModalDialogProps} style={{ outline: 'none', background: 'var(--aurora-panel)', border: '1px solid rgba(251,113,133,0.3)', borderRadius: 20, padding: 24, width: '100%', maxWidth: 420 }} className="modal-in" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-4">
-              <h2 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 16, fontWeight: 700, color: 'var(--aurora-hi)', margin: 0 }}>{t.settings.deactivationSection}</h2>
-              <button type="button" className="hit-44" aria-label={t.common.close} title={t.common.close} onClick={() => setDeactivationModalOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--aurora-faint)', padding: 4 }}><X size={16} /></button>
-            </div>
+        <div className="dlg-overlay fade-in" onClick={() => setDeactivationModalOpen(false)}>
+          <div ref={deactivationModalPanelRef} {...deactivationModalDialogProps} className="dlg dlg-in" onClick={e => e.stopPropagation()}>
+            <DialogHeader title={t.settings.deactivationSection} onClose={() => setDeactivationModalOpen(false)} />
             {/* Each action closes this sheet first: its dialog is rendered earlier in the
                 tree with the same z-index, so it would otherwise open hidden behind it. */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -1212,58 +1201,23 @@ export function SettingsPage() {
         </div>
       )}
 
-      {/* ── OPENING BALANCE MODAL ── */}
       {/* ── TRACKING DATE MODAL ── */}
-      {trackingModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 fade-in" onClick={() => setTrackingModalOpen(false)}>
-          <div ref={trackingModalPanelRef} {...trackingModalDialogProps} style={{ outline: 'none', background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', borderRadius: 20, padding: 24, width: '100%', maxWidth: 380 }} className="modal-in" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-4">
-              <h2 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 16, fontWeight: 700, color: 'var(--aurora-hi)', margin: 0 }}>{t.settings.trackingStartLabel}</h2>
-              <button type="button" className="hit-44" aria-label={t.common.close} title={t.common.close} onClick={() => setTrackingModalOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--aurora-faint)', padding: 4 }}><X size={16} /></button>
-            </div>
-            <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: '0 0 16px', lineHeight: 1.5 }}>
-              {t.settings.trackingStartDesc}
-            </p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
-              <label style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-faint)' }}>
-                {t.settings.trackingFromShort}
-              </label>
-              <input
-                type="date"
-                value={trackingDate}
-                onChange={e => setTrackingDate(e.target.value)}
-                style={{
-                  background: 'var(--aurora-glass)', border: '1px solid transparent',
-                  borderRadius: 10, padding: '11px 14px', fontSize: 14,
-                  color: 'var(--aurora-hi)', width: '100%', outline: 'none',
-                  fontFamily: "'Manrope', sans-serif", boxSizing: 'border-box', colorScheme: 'var(--aurora-color-scheme)',
-                }}
-              />
-            </div>
-            {trackingOk && (
-              <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-emerald)', margin: '0 0 12px', display: 'flex', alignItems: 'center', gap: 6 }}><Check size={13} /> {t.settings.trackingSaved}</p>
-            )}
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button
-                onClick={handleSaveTrackingDate}
-                disabled={trackingSaving}
-                style={{ flex: 1, height: 44, borderRadius: 10, fontSize: 14, fontWeight: 600, background: 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))', color: 'white', border: 'none', cursor: 'pointer', fontFamily: "'Outfit', sans-serif", opacity: trackingSaving ? 0.6 : 1 }}
-              >
-                {trackingSaving ? t.common.saving : t.common.save}
-              </button>
-              {user?.tracking_start_date && (
-                <button
-                  onClick={handleClearTrackingDate}
-                  disabled={trackingSaving}
-                  style={{ flex: 1, height: 44, borderRadius: 10, fontSize: 14, fontWeight: 500, background: 'var(--aurora-glass)', border: '1px solid transparent', color: 'var(--aurora-lo)', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", opacity: trackingSaving ? 0.6 : 1 }}
-                >
-                  {t.settings.trackingClear}
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      <CompactModal
+        open={trackingModalOpen} onClose={() => setTrackingModalOpen(false)}
+        icon={CalendarRange} iconColor="var(--aurora-cyan)" iconBg="color-mix(in srgb, var(--aurora-cyan) 14%, transparent)"
+        title={t.settings.trackingStartLabel}
+        onSubmit={handleSaveTrackingDate}
+        submitting={trackingSaving}
+        maxWidth={380}
+        onDelete={user?.tracking_start_date ? handleClearTrackingDate : undefined}
+        deleteLabel={t.settings.trackingClear}
+      >
+        <p className="dlg-text" style={{ margin: 0 }}>{t.settings.trackingStartDesc}</p>
+        <DateInput value={trackingDate} onChange={setTrackingDate} />
+        {trackingOk && (
+          <p role="status" style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-emerald)', margin: 0, display: 'flex', alignItems: 'center', gap: 6 }}><Check size={13} /> {t.settings.trackingSaved}</p>
+        )}
+      </CompactModal>
 
       {/* ── EXPORT DATA MODAL ── */}
       <ExportDataModal

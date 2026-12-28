@@ -32,13 +32,14 @@ Detail k `finance-tracker/CLAUDE.md`. Čítaj pri práci na danom module.
 - **Pozastaviť/Obnoviť**: `PATCH /api/savings/:id/pause` a `/resume` — nastavujú `paused` boolean v DB
   - **Finvu nerobí automatické prevody ani pripomienky** (S1/S2 2026-12-09): „Treba mesačne“ = zostáva ÷ mesiace do termínu (`goalMonthly`), len informácia; po termíne sa nepočíta, cieľ dostane štítok „Termín uplynul …“. Žiadne texty typu „automaticky“, „Mesačný prevod“, „Pripomienka“
   - UI: štítok „Pozastavené“ v riadku cieľa aj v detaile; tlačidlo prepína medzi `Pozastaviť`/`Obnoviť`
+- **Archív (migrácia 046 `archived_at`)**: `PATCH /:id/archive` a `/unarchive`, len vlastník. Archivovaný cieľ zmizne zo zoznamu, súčtov, Prehľadu, Domácnosti, notifikácií aj mesačného e-mailu; vklady a zostatok sa nemenia. Zoznam je zbalený dole v Sporení, odtiaľ sa dá cieľ vrátiť. `useSavings` vracia `goals` (živé) a `archivedGoals`
+- **Splnený cieľ** má v detaile „Archivovať cieľ“ a „Zvýšiť cieľovú sumu“ (otvorí úpravu v tom poli); Upraviť/Zmazať sú pod „…“, Vložiť a Plán tam nie sú
 - **Stránka (S1 A)**: hero (odložené „z X“, Odporúčaný vklad v mesiaci, Zostáva, lišta pod celým riadkom), karta „Ciele“ s riadkami (ikona, názov, stav, lišta, „X z Y · chýba Z“, vpravo „Treba mesačne“ len pri budúcom termíne) a tlačidlom Nový cieľ; desktop vpravo 300 px (`.savings-layout`): „Odporúčaný vklad v decembri“ (súčet cieľov s budúcim termínom, nie pozastavených ani splnených) a „Posledné vklady“ zo všetkých cieľov
-- **Detail (S2 A)**: suma „z X“ + lišta + „% · zostáva“, modré Vložiť, textové Upraviť / Pozastaviť / Zmazať, „Plán“ (Cieľová suma, Termín, Treba mesačne), „Vklady“. Mobil: panel zdola (`.savings-sheet`)
+- **Detail (S2 A)**: suma „z X“ + lišta + „% · zostáva“, modré Vložiť, textové Upraviť / Pozastaviť / Zmazať, „Plán“ (Cieľová suma, Termín, Treba mesačne), „Vklady“. Mobil: panel zdola (spoločný `.dlg`)
 - **Deep link**: otvorenie detailu cieľa zapíše `#sporenie?id=GOAL_ID` do URL
   - F5 / zdieľanie URL: `useEffect` v `SavingsPage` pri načítaní goals skontroluje hash parameter `?id=` a auto-otvorí detail
   - `App.tsx → getPageFromHash()` stripuje query params (`split('?')[0]`), takže `#sporenie?id=X` zostane na savings stránke
-- **SavingsDetailModal**: `maxHeight: 90svh` (iOS safe area), `WebkitOverflowScrolling: touch`, bottom padding `env(safe-area-inset-bottom)`
-- **Hook**: `useSavings` — exportuje `{ goals, addGoal, updateGoal, deleteGoal, pauseGoal, resumeGoal, reload }`
+- **Hook**: `useSavings` — exportuje `{ goals, archivedGoals, addGoal, updateGoal, deleteGoal, pauseGoal, resumeGoal, archiveGoal, reload }`
 - **Spoločný cieľ (N4, migrácia 042 `savings_goal_members`)**: vlastník pozve člena **svojej domácnosti** (`POST /api/savings/:id/members`), pozvaný dostane notifikáciu (`savingsInvite`, prvá vo feede; klik otvorí Sporenie s kartou pozvania `GoalInvites`). Prijať (`POST /:id/accept`) mu zapne `savings_enabled`; Odmietnuť (`/decline`) pozvanie zmaže. `GET /api/savings` vracia vlastné aj prijaté ciele s `role` (owner/member) a pri zdieľaných `owner`, `members`, `contributions`
   - Člen vidí cieľ a vkladá; upraviť, pozastaviť a zmazať smie len vlastník (403). Každý maže len svoje vklady. Rodinný mesačný e-mail ukazuje len vlastné a prijaté ciele. Vklad znižuje zostatok toho, kto ho vložil (`savings_deposits.user_id`). Opustiť / zrušiť pozvanie = `DELETE /:id/members/:userId`; vklady v cieli ostanú
   - Odchod z domácnosti alebo odobratie z nej ukončí zdieľanie cieľov v oboch smeroch vrátane čakajúcich pozvaní (`lib/sharedGoals.ts`, migrácia 045); prijať pozvanie ide len v spoločnej domácnosti s vlastníkom cieľa
@@ -56,6 +57,7 @@ Detail k `finance-tracker/CLAUDE.md`. Čítaj pri práci na danom module.
 - **Spoločná kategória (`shared`)** s fixnými výdavkami ktoréhokoľvek člena: limit = súčet aktívnych fixných výdavkov domácnosti + spoločná rezerva (`limit_reserve`, pri úprave sa prepíše na všetkých zdieľaných kópiách). API vracia pri zdieľaných kategóriách `sharedFixedTotal` (len súčet) a `sharedReserve`; UI vtedy namiesto limitu upravuje rezervu. Bez fixných výdavkov platí ručný limit (najvyšší z limitov členov)
 
 - **Limit spoločnej kategórie je rodinný všade** (2026-12-22): Prehľad, Variabilné, Fixné, Kategórie, Domácnosť aj formulár výdavku rátajú výdavky všetkých členov (`hooks/useSharedBudgets.ts`), pod pásom je podiel členov (`SplitBar`, `MemberSplit`). Rovnako upozornenie vo zvončeku (`othersInShared` v `notifications.controller.ts`); jeho zavretie platí len do konca mesiaca (mesiac je v id `budget-<kategória>-YYYY-MM`), pri fixnej platbe len pre daný termín (`fixed-<transakcia>-YYYY-MM`). Vlastné kategórie ostávajú len tvoje
+- **Farba človeka** je všade rovnaká (`usePersonColors`, `utils/personColor.ts`): avatar, Domácnosť, rozdelenie limitov
 - Kategória partnera sa zobrazuje tvojou ikonou a farbou, ak máš rovnomennú (`utils/ownCategory.ts`)
 
 ## Prevod v domácnosti (migrácia 044)
@@ -107,6 +109,7 @@ Detail k `finance-tracker/CLAUDE.md`. Čítaj pri práci na danom module.
 
 - **Celý onboarding je checklist „Prvé kroky“** na dashboarde (`components/FirstRunChecklist.tsx`, logika v `utils/firstRun.ts`). Žiadna blokujúca obrazovka, tutoriál ani bannery (zrušené 2026-11)
 - Povinné kroky: príjem, výdavok, limit (odškrtávajú sa samé z dát). Nepovinné: šablóna rozpočtu (len kým je ponuka otvorená), dátum začiatku sledovania (otvorí okno v Dashboarde; bez neho platí deň registrácie), PIN (Nastavenia → Bezpečnosť cez `settings_open_section`), domácnosť
+- Modré tlačidlo má len najbližší nesplnený povinný krok, nepovinné sú zbalené pod „Nepovinné kroky“
 - Checklist sa skryje po splnení povinných krokov alebo zatvorení; vtedy sa zapíše `user.onboarding_complete` (DB) a ponuka šablóny zmizne
 - **Budget template**: výber šablóny **nahradí** existujúce kategórie (nie pridá k nim) — `replaceCategories` flag
 

@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react'
 import { useGoogleLogin } from '@react-oauth/google'
-import { X, Delete, Check } from 'lucide-react'
+import { Delete, Check } from 'lucide-react'
 import { useTranslation } from '../i18n'
+import { DialogHeader } from './DialogHeader'
 import { useModalA11y } from '../hooks/useModalA11y'
 
 export interface PinIdentity { currentPassword?: string; currentPin?: string; googleAccessToken?: string }
@@ -169,15 +170,8 @@ export function PinSetupModal({ open, onClose, onSetPin, identityCheck = null, o
 
   if (step === 'success') {
     return (
-      <div style={{ position: 'fixed', inset: 0, zIndex: 300, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-        <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(8px)' }} />
-        <div ref={panelRef} {...dialogProps} style={{
-          outline: 'none',
-          position: 'relative', width: '100%', maxWidth: 340,
-          background: 'var(--bg2)', border: '1px solid var(--border)',
-          borderRadius: 24, overflow: 'hidden', boxShadow: '0 24px 64px rgba(0,0,0,0.5)',
-          padding: '40px 24px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16,
-        }}>
+      <div className="dlg-overlay fade-in">
+        <div ref={panelRef} {...dialogProps} className="dlg dlg-in" style={{ maxWidth: 340, alignItems: 'center', gap: 16, paddingTop: 40, paddingBottom: 40 }}>
           <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'rgba(52,211,153,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Check size={28} color="#34d399" />
           </div>
@@ -190,20 +184,11 @@ export function PinSetupModal({ open, onClose, onSetPin, identityCheck = null, o
 
   if (step === 'identity') {
     return (
-      <div style={{ position: 'fixed', inset: 0, zIndex: 300, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-        <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(8px)' }} onClick={handleClose} />
-        <div ref={panelRef} {...dialogProps} style={{
-          outline: 'none',
-          position: 'relative', width: '100%', maxWidth: 340,
-          background: 'var(--bg2)', border: '1px solid var(--border)',
-          borderRadius: 24, overflow: 'hidden', boxShadow: '0 24px 64px rgba(0,0,0,0.5)',
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 24px', borderBottom: '1px solid var(--border)' }}>
-            <h2 id={titleId} tabIndex={-1} style={{ outline: 'none', fontSize: 16, fontWeight: 600, color: 'var(--text)' }}>{t.pin.identityTitle}</h2>
-            <button type="button" className="hit-44" aria-label={t.common.close} title={t.common.close} onClick={handleClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text3)', padding: 4 }}><X size={18} /></button>
-          </div>
+      <div className="dlg-overlay fade-in" onClick={e => { if (e.target === e.currentTarget) handleClose() }}>
+        <div ref={panelRef} {...dialogProps} className="dlg dlg-in" style={{ maxWidth: 340 }}>
+          <DialogHeader title={t.pin.identityTitle} titleId={titleId} onClose={handleClose} />
 
-          <div style={{ padding: '32px 24px 40px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 24 }}>
+          <div style={{ padding: '8px 0 12px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 24 }}>
             {identityCheck === 'google' ? (
               <>
                 <p style={{ fontSize: 13, color: 'var(--text3)', textAlign: 'center' }}>{t.pin.identityGoogleHint}</p>
@@ -298,20 +283,11 @@ export function PinSetupModal({ open, onClose, onSetPin, identityCheck = null, o
   const sub = step === 'enter' ? t.pin.choose : t.pin.confirmDesc
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 300, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-      <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(8px)' }} onClick={handleClose} />
-      <div ref={panelRef} {...dialogProps} style={{
-        outline: 'none',
-        position: 'relative', width: '100%', maxWidth: 340,
-        background: 'var(--bg2)', border: '1px solid var(--border)',
-        borderRadius: 24, overflow: 'hidden', boxShadow: '0 24px 64px rgba(0,0,0,0.5)',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '20px 24px', borderBottom: '1px solid var(--border)' }}>
-          <h2 id={titleId} tabIndex={-1} style={{ outline: 'none', fontSize: 16, fontWeight: 600, color: 'var(--text)' }}>{title}</h2>
-          <button type="button" className="hit-44" aria-label={t.common.close} title={t.common.close} onClick={handleClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text3)', padding: 4 }}><X size={18} /></button>
-        </div>
+    <div className="dlg-overlay fade-in" onClick={e => { if (e.target === e.currentTarget) handleClose() }}>
+      <div ref={panelRef} {...dialogProps} className="dlg dlg-in" style={{ maxWidth: 340 }}>
+          <DialogHeader title={title} titleId={titleId} onClose={handleClose} />
 
-        <div style={{ padding: '32px 24px 40px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 32 }}>
+        <div style={{ padding: '8px 0 12px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 32 }}>
           <p style={{ fontSize: 13, color: 'var(--text3)', textAlign: 'center' }}>{sub}</p>
 
           <div style={{ display: 'flex', gap: 16 }} className={shake ? 'pin-shake' : ''}>

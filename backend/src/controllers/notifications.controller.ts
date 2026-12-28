@@ -1,6 +1,6 @@
 import { appToday } from "../lib/localDate";
 import { Response } from "express";
-import { eq, and, gte, lte, desc, asc, inArray } from "drizzle-orm";
+import { eq, and, gte, lte, desc, asc, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../db";
 import { notificationsDismissed, transactions, categories, savingsGoals, users, savingsGoalMembers } from "../db/schema";
@@ -108,7 +108,7 @@ export async function getFeed(req: AuthRequest, res: Response): Promise<void> {
       .limit(1),
     db.select()
       .from(savingsGoals)
-      .where(and(eq(savingsGoals.userId, userId), eq(savingsGoals.paused, false)))
+      .where(and(eq(savingsGoals.userId, userId), eq(savingsGoals.paused, false), isNull(savingsGoals.archivedAt)))
       .orderBy(asc(savingsGoals.createdAt)),
     db.select({ trackingStartDate: users.trackingStartDate, createdAt: users.createdAt })
       .from(users)

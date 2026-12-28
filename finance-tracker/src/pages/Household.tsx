@@ -3,6 +3,7 @@ import { Copy, Check, ChevronDown, Crown, Users } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { SharedGoalsCard } from '../components/SharedGoal'
 import { useSavings } from '../hooks/useSavings'
+import { usePersonColors } from '../hooks/usePersonColors'
 import { MemberAvatar } from '../components/MemberAvatar'
 import { BottomSheet } from '../components/BottomSheet'
 import { ConfirmDialog } from '../components/ConfirmDialog'
@@ -256,12 +257,8 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
   // "Podiel členov": each member's part of the shared categories' spend next
   // to their part of the income (the same per-member stats as the tiles)
   const monthResult = totalIncome - totalExpenses
-  // Member colours: the user blue, the others from the palette in household order
-  const memberColorOf = useCallback((id: string) => {
-    const palette = ['#C084FC', '#34D399', '#FBBF24', '#F472B6']
-    const others = (householdData?.members ?? []).filter(m => m.id !== user?.id)
-    return id === user?.id ? '#60A5FA' : palette[Math.max(0, others.findIndex(o => o.id === id)) % palette.length]
-  }, [householdData, user?.id])
+  const { colorOf: personColorOf } = usePersonColors()
+  const memberColorOf = useCallback((id: string) => personColorOf(id).from, [personColorOf])
   const { goals: savingsGoals } = useSavings()
   const whoPays = useMemo(() => {
     const members = householdData?.members ?? []
@@ -325,7 +322,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
         </div>
 
         <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 8, paddingRight: 28 + Math.min(memberCount, 5) * 24 }}>
-          Rodina {householdData?.name ?? ''} · {t.dashboard.heroMonthChange.replace('{month}', t.dashboard.monthsIn[month - 1])}
+          {ht.familyName.replace('{name}', householdData?.name ?? '')} · {t.dashboard.heroMonthChange.replace('{month}', t.dashboard.monthsIn[month - 1])}
         </div>
         {/* Hero (HM, phone and desktop): the bar is what of the income is left (green) and spent (rose) */}
         <HeroLedger
@@ -392,12 +389,12 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
       {/* ── Member cards grid ── */}
       {householdData && (
         <div className="grid grid-cols-1 lg:grid-cols-3" style={{ gap: 14 }}>
-          {householdData.members.map((m, mi) => {
+          {householdData.members.map(m => {
             const memberStats = stats?.per_member.find(p => p.user_id === m.id)
             const inc = memberStats?.income ?? 0
             const exp = memberStats?.expenses ?? 0
             const bal = inc - exp
-            const memberColor = CAT_COLORS[mi % CAT_COLORS.length]
+            const memberColor = memberColorOf(m.id)
             const catBreakdown = (memberStats?.category_breakdown ?? [])
               .filter(c => c.amount > 0)
               .sort((a, b) => b.amount - a.amount)

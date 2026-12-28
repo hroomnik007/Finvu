@@ -3,8 +3,7 @@ import { ChevronUp, LayoutGrid, Tag } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
 import { useTranslation } from '../i18n'
-
-const CHIP_WIDTH = 76
+import { CHIP_GAP, CHIP_WIDTH, wholeChipWidth } from '../utils/chipWidth'
 
 export function CategoryCircle({ icon: Icon, label, selected, accent, accent2 = accent, tint, onClick }: {
   icon: LucideIcon; label: string; selected: boolean; accent: string; accent2?: string
@@ -16,7 +15,7 @@ export function CategoryCircle({ icon: Icon, label, selected, accent, accent2 = 
     <button
       type="button" onClick={onClick} aria-pressed={selected}
       data-selected={selected || undefined}
-      style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, flexShrink: 0, background: 'none', border: 'none', cursor: 'pointer', padding: 0, width: CHIP_WIDTH, scrollSnapAlign: 'start' }}
+      style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, flexShrink: 0, background: 'none', border: 'none', cursor: 'pointer', padding: 0, width: `var(--chip-w, ${CHIP_WIDTH}px)`, scrollSnapAlign: 'start' }}
     >
       <div style={{
         width: 42, height: 42, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -25,7 +24,7 @@ export function CategoryCircle({ icon: Icon, label, selected, accent, accent2 = 
       }}>
         <Icon size={18} color={selected ? '#fff' : tint ?? 'var(--aurora-lo)'} strokeWidth={1.8} />
       </div>
-      <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: selected ? 'var(--aurora-hi)' : 'var(--aurora-lo)', textAlign: 'center', lineHeight: 1.2, maxWidth: CHIP_WIDTH, overflowWrap: 'break-word', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{label}</span>
+      <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: selected ? 'var(--aurora-hi)' : 'var(--aurora-lo)', textAlign: 'center', lineHeight: 1.2, maxWidth: '100%', overflowWrap: 'break-word', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{label}</span>
     </button>
   )
 }
@@ -34,8 +33,8 @@ export interface PickerCategory { id?: string; name: string; icon?: string | nul
 
 /**
  * Category choice for the add forms. Folded, the categories sit in one row that scrolls
- * sideways (most used first, the right edge fades while more is hidden), so the form and
- * the number pad fit one phone screen. The last chip ("All") unfolds a grid of everything;
+ * sideways by whole chips (most used first), so the form and the number pad fit one
+ * phone screen. The last chip ("All") unfolds a grid of everything;
  * picking from the grid folds it back.
  */
 export function CategoryPicker({ categories, selectedId, onPick, gradient = false, extra }: {
@@ -49,26 +48,20 @@ export function CategoryPicker({ categories, selectedId, onPick, gradient = fals
 }) {
   const { t } = useTranslation()
   const [expanded, setExpanded] = useState(false)
-  const [moreRight, setMoreRight] = useState(false)
-  const [moreLeft, setMoreLeft] = useState(false)
+  const [chipWidth, setChipWidth] = useState(CHIP_WIDTH)
   const rowRef = useRef<HTMLDivElement>(null)
 
-  const updateEdges = () => {
+  // Chips stretch so that a whole number of them fills the row: no category is cut in half
+  useLayoutEffect(() => {
     const el = rowRef.current
-    if (!el || expanded) { setMoreLeft(false); setMoreRight(false); return }
-    setMoreLeft(el.scrollLeft > 4)
-    setMoreRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4)
-  }
-
-  useLayoutEffect(updateEdges)
-
-  useEffect(() => {
-    const el = rowRef.current
-    if (!el || typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver(() => updateEdges())
+    if (!el || expanded) return
+    const fit = () => setChipWidth(wholeChipWidth(el.clientWidth))
+    fit()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(fit)
     ro.observe(el)
     return () => ro.disconnect()
-  })
+  }, [expanded])
 
   // A mouse wheel only scrolls vertically and the row hides its scrollbar, so
   // without a touchpad the folded row could only be moved with Shift + wheel.
@@ -98,15 +91,9 @@ export function CategoryPicker({ categories, selectedId, onPick, gradient = fals
     if (!chip) return
     const left = chip.offsetLeft - el.offsetLeft
     if (left < el.scrollLeft || left + chip.offsetWidth > el.scrollLeft + el.clientWidth) {
-      el.scrollTo({ left: Math.max(0, left - 8), behavior: 'smooth' })
+      el.scrollTo({ left, behavior: 'smooth' })
     }
   }, [selectedId, expanded])
-
-  const mask = moreLeft && moreRight
-    ? 'linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 40px),transparent)'
-    : moreRight ? 'linear-gradient(90deg,#000 calc(100% - 40px),transparent)'
-    : moreLeft ? 'linear-gradient(90deg,transparent,#000 28px)'
-    : undefined
 
   const toggle = (
     <CategoryCircle
@@ -147,9 +134,8 @@ export function CategoryPicker({ categories, selectedId, onPick, gradient = fals
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 4, padding: '2px 2px 4px' }}>
       <div
         ref={rowRef}
-        onScroll={updateEdges}
         data-testid="category-picker"
-        style={{ display: 'flex', flex: 1, minWidth: 0, flexWrap: 'nowrap', gap: 4, overflowX: 'auto', scrollbarWidth: 'none', scrollSnapType: 'x proximity', maskImage: mask, WebkitMaskImage: mask }}
+        style={{ display: 'flex', flex: 1, minWidth: 0, flexWrap: 'nowrap', gap: CHIP_GAP, overflowX: 'auto', scrollbarWidth: 'none', scrollSnapType: 'x mandatory', '--chip-w': `${chipWidth}px` } as React.CSSProperties}
       >
         {chips}
       </div>

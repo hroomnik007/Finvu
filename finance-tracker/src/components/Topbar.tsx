@@ -4,6 +4,7 @@ import type { Page } from '../App'
 import { ChevronLeft, ChevronRight, ChevronDown, Sun, Moon, Search } from 'lucide-react'
 import { useTranslation } from '../i18n'
 import { useAuth } from '../context/AuthContext'
+import { usePersonColors } from '../hooks/usePersonColors'
 import { isPhotoUrl, avatarSrc, monogramGradientFor } from '../utils/avatar'
 import { NotificationCenter } from './NotificationCenter'
 import type { ProfileOrigin } from '../pages/Profile'
@@ -229,6 +230,8 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
   )
 
   const avatarMonogram = monogramGradientFor(user?.avatarUrl)
+  const { colorOf, known } = usePersonColors()
+  const own = user && known(user.id) ? colorOf(user.id) : { from: 'var(--aurora-violet)', to: 'var(--aurora-fuchsia)' }
 
   const avatarEl = (size: number) => (
     <button
@@ -236,7 +239,7 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
       onClick={e => { const r = e.currentTarget.getBoundingClientRect(); onOpenProfile({ x: r.left + r.width / 2, y: r.top + r.height / 2, size: r.width }) }}
       aria-label={t.nav.profile}
       title={t.nav.profile}
-      style={{ width: size, height: size, borderRadius: '50%', overflow: 'hidden', background: isPhotoUrl(user?.avatarUrl) ? 'transparent' : avatarMonogram ? `linear-gradient(135deg,${avatarMonogram[0]},${avatarMonogram[1]})` : 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))', border: '1px solid var(--aurora-gline)', cursor: 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+      style={{ width: size, height: size, borderRadius: '50%', overflow: 'hidden', background: isPhotoUrl(user?.avatarUrl) ? 'transparent' : avatarMonogram ? `linear-gradient(135deg,${avatarMonogram[0]},${avatarMonogram[1]})` : `linear-gradient(135deg,${own.from},${own.to})`, border: '1px solid var(--aurora-gline)', cursor: 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
     >
       {isPhotoUrl(user?.avatarUrl) ? (
         <img src={avatarSrc(user!.avatarUrl!)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />

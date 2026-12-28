@@ -5,6 +5,7 @@ import { showErrorToast } from '../lib/toastStore'
 import { pluralForm } from '../utils/plural'
 import { formatDateLocale } from '../utils/format'
 import { apiErrorMessage } from '../utils/apiError'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { useModalA11y } from '../hooks/useModalA11y'
 import { updateAvatar, updateUserSettings } from '../api/auth'
 import { getTransactions } from '../api/transactions'
@@ -12,6 +13,7 @@ import { getAchievements, type AchievementState } from '../api/achievements'
 import { visibleAchievements } from '../data/achievements'
 import { AchievementDetailModal } from '../components/AchievementDetailModal'
 import { useSettingsContext } from '../context/SettingsContext'
+import { usePersonColors } from '../hooks/usePersonColors'
 import { isPhotoUrl, avatarSrc, MONOGRAM_PREFIX, MONOGRAM_GRADIENTS, monogramGradientFor } from '../utils/avatar'
 import { useAuth } from '../context/AuthContext'
 
@@ -97,6 +99,7 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
   // eslint-disable-next-line react-hooks/exhaustive-deps -- helpers only read refs
   }, [close, origin])
 
+  const { colorOf, known } = usePersonColors()
   const { profileName: ctxName, profileAvatar: ctxAvatar, setProfile } = useSettingsContext()
   const { user, refreshUser } = useAuth()
   const { t, locale } = useTranslation()
@@ -130,7 +133,6 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
   }, [])
 
   const { dialogProps: profileModalDialogProps, panelRef: profileModalPanelRef } = useModalA11y({ open: true, onClose })
-  const { dialogProps: logoutModalDialogProps, panelRef: logoutModalPanelRef } = useModalA11y({ open: logoutConfirm, onClose: () => setLogoutConfirm(false), role: 'alertdialog' })
 
   // Saved as soon as it is confirmed (Enter, ✓ or leaving the field)
   async function saveName() {
@@ -207,10 +209,12 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
     ? monogramGradientFor(user?.avatarUrl && !isPhotoUrl(user.avatarUrl) ? user.avatarUrl : profileAvatarDraft)
     : null
 
+  // The same colour as in the lists and the share bars
+  const own = user && known(user.id) ? colorOf(user.id) : { from: 'var(--aurora-violet)', to: 'var(--aurora-fuchsia)' }
+
   const stats = [
     { n: txnCount !== null ? String(txnCount) : '—', l: txnCount !== null ? pluralForm(txnCount, t.profile.transactionsForms, locale) : t.profile.transactionsForms.many },
     { n: trackingDays !== null ? String(trackingDays) : '—', l: trackingDays !== null ? pluralForm(trackingDays, t.profile.trackingDaysForms, locale) : t.profile.trackingDaysForms.many },
-    { n: achievementsOf, l: t.profile.achievementsStat },
   ]
 
   return (
@@ -243,15 +247,13 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
           {/* ── Header ── */}
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 4, marginBottom: 16 }}>
             <div style={{ position: 'relative', marginBottom: 8 }}>
-              <div ref={avatarEl} style={{ width: 84, height: 84, borderRadius: '50%', overflow: 'hidden', background: photoUrl ? 'transparent' : avatarMonogram ? `linear-gradient(135deg,${avatarMonogram[0]},${avatarMonogram[1]})` : 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: photoUploading ? 0.6 : 1 }}>
+              <div ref={avatarEl} style={{ width: 84, height: 84, borderRadius: '50%', overflow: 'hidden', background: photoUrl ? 'transparent' : avatarMonogram ? `linear-gradient(135deg,${avatarMonogram[0]},${avatarMonogram[1]})` : `linear-gradient(135deg,${own.from},${own.to})`, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: photoUploading ? 0.6 : 1 }}>
                 {photoUrl ? (
                   <img src={avatarSrc(photoUrl)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
                 ) : avatarMonogram ? (
                   <span style={{ color: 'white', fontWeight: 700, fontSize: 30, fontFamily: "'Outfit', sans-serif" }}>{initial}</span>
                 ) : user?.avatarUrl && !isPhotoUrl(user.avatarUrl) ? (
                   <span style={{ fontSize: 36, lineHeight: 1 }}>{user.avatarUrl}</span>
-                ) : profileAvatarDraft && !isPhotoUrl(profileAvatarDraft) ? (
-                  <span style={{ fontSize: 36, lineHeight: 1 }}>{profileAvatarDraft}</span>
                 ) : (
                   <span style={{ color: 'white', fontWeight: 700, fontSize: 30, fontFamily: "'Outfit', sans-serif" }}>{initial}</span>
                 )}
@@ -297,7 +299,7 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
           </div>
 
           {/* ── Stats that hold for everyone ── */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginBottom: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, marginBottom: 12 }}>
             {stats.map((st, i) => (
               <div key={i} style={{ background: 'var(--aurora-glass)', borderRadius: 14, padding: '10px 6px', textAlign: 'center', minWidth: 0 }}>
                 <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 17, fontWeight: 700, color: 'var(--aurora-hi)', whiteSpace: 'nowrap' }}>{st.n}</div>
@@ -429,42 +431,14 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
       )}
 
       {/* ── Logout confirm ── */}
-      {logoutConfirm && (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60"
-          onClick={() => setLogoutConfirm(false)}
-        >
-          <div
-            ref={logoutModalPanelRef} {...logoutModalDialogProps}
-            style={{ outline: 'none', background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', borderRadius: 20, padding: 28, width: '100%', maxWidth: 340 }}
-            onClick={e => e.stopPropagation()}
-          >
-            <div style={{ width: 52, height: 52, borderRadius: 16, background: 'color-mix(in srgb, var(--aurora-violet) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--aurora-violet) 20%, transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
-              <LogOut size={22} color="var(--aurora-violet)" />
-            </div>
-            <h3 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 17, fontWeight: 700, color: 'var(--aurora-hi)', textAlign: 'center', margin: '0 0 8px' }}>
-              {t.profile.logoutTitle}
-            </h3>
-            <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 14, color: 'var(--aurora-faint)', textAlign: 'center', margin: '0 0 24px', lineHeight: 1.5 }}>
-              {t.profile.logoutRedirect}
-            </p>
-            <div style={{ display: 'flex', gap: 12 }}>
-              <button
-                onClick={() => setLogoutConfirm(false)}
-                style={{ flex: 1, height: 48, borderRadius: 14, background: 'var(--aurora-glass)', border: '1px solid transparent', color: 'var(--aurora-lo)', fontSize: 14, fontWeight: 500, cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
-              >
-                {t.common.cancel}
-              </button>
-              <button
-                onClick={() => { setLogoutConfirm(false); onLogout?.() }}
-                style={{ flex: 1, height: 48, borderRadius: 14, background: 'linear-gradient(135deg, #ef4444, #dc2626)', border: 'none', color: 'white', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: "'Outfit', sans-serif" }}
-              >
-                {t.auth.logout}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={logoutConfirm}
+        neutral
+        message={t.profile.logoutTitle}
+        confirmLabel={t.auth.logout}
+        onConfirm={() => { setLogoutConfirm(false); onLogout?.() }}
+        onCancel={() => setLogoutConfirm(false)}
+      />
     </div>
   )
 }

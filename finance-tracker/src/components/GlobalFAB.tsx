@@ -416,8 +416,6 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
         <NameField label={t.expenses.variable.nameLabel} placeholder={t.expenses.variable.namePlaceholderShort} value={varNote} onChange={setVarNote} />
         <SuggestedCategoryHint name={categoryName(varSuggestion.suggestedId)} />
 
-        {canTransfer && <TransferToggle value={varTransfer} onChange={setVarTransfer} />}
-
         {varTransfer ? null : !varNewCatMode ? (
           <CategoryPicker
             categories={quickCategories} selectedId={varCatId} gradient
@@ -446,7 +444,10 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
           <BudgetPreview name={liveBudget?.categoryName ?? ''} spent={liveSpent} limit={liveLimit} showAfter={liveVarAmt > 0} shared={sharedNow && withTyped(sharedNow, liveVarAmt)} />
         )}
 
-        <DateInput compact quick value={varDate} onChange={setVarDate} />
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <DateInput compact quick value={varDate} onChange={setVarDate} />
+          {canTransfer && <TransferToggle value={varTransfer} onChange={setVarTransfer} />}
+        </div>
         {!varTransfer && <TagPicker tags={tags} value={varTagId} onChange={setVarTagId} />}
       </CompactModal>
 

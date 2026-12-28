@@ -3,6 +3,7 @@ import { PieChart, Pie, Cell, Sector, ResponsiveContainer } from 'recharts'
 import { Tag } from 'lucide-react'
 import { GlassCard } from './GlassCard'
 import { distinctColors } from '../utils/distinctColors'
+import { wholePercents } from '../utils/wholePercents'
 import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
 import { useFormatters } from '../hooks/useFormatters'
 import { useTranslation } from '../i18n'
@@ -58,23 +59,7 @@ export function CategoryDonutCard({ data, title, total }: CategoryDonutCardProps
   const sortedPieData = pieData
   const denom = total ?? pieData.reduce((s, d) => s + d.value, 0)
 
-  // Integer percentages that always sum to exactly 100 (largest-remainder
-  // method) — plain per-slice Math.round can land on 99 % or 101 %. Aligned to
-  // pieData order.
-  const pctByIndex = useMemo(() => {
-    const sum = pieData.reduce((s, d) => s + d.value, 0)
-    if (sum <= 0) return pieData.map(() => 0)
-    const raw = pieData.map(d => (d.value / sum) * 100)
-    const result = raw.map(Math.floor)
-    let remainder = 100 - result.reduce((a, b) => a + b, 0)
-    const byFraction = raw
-      .map((v, i) => ({ i, frac: v - Math.floor(v) }))
-      .sort((a, b) => b.frac - a.frac)
-    for (let k = 0; k < byFraction.length && remainder > 0; k++, remainder--) {
-      result[byFraction[k].i] += 1
-    }
-    return result
-  }, [pieData])
+  const pctByIndex = useMemo(() => wholePercents(pieData.map(d => d.value)), [pieData])
 
   // Effective active index: clicked (locked) > legend hover > pie hover
   const pieDisplayIndex = clickedIndex ?? legendHoverIndex ?? activeIndex

@@ -64,7 +64,7 @@ export function AmountEntry({ value, onValueChange, accent }: {
   }, [touch, padOpen])
 
   const pad = touch && padOpen ? (
-        <div ref={padRef} role="group" aria-label={t.common.numberPad} className="amount-keypad" style={padSlot ? { marginBottom: 16 } : undefined}>
+        <div ref={padRef} role="group" aria-label={t.common.numberPad} className="amount-keypad" style={padSlot ? { marginTop: 12 } : undefined}>
           {keys.map(k => (
             <button
               key={k}
@@ -78,18 +78,10 @@ export function AmountEntry({ value, onValueChange, accent }: {
         </div>
   ) : null
 
-  // When the pad opens in a form taller than the screen, scroll the form just
-  // enough to show the whole pad, but never so far that the amount being typed
-  // leaves the top (short phones then scroll the rest by hand).
+  // The pad takes its height from the scrolling fields above it: keep the
+  // amount being typed in view.
   useEffect(() => {
-    if (!padOpen) return
-    const pad = padRef.current, field = boxRef.current
-    const scroller = pad?.closest<HTMLElement>('[role=dialog]')
-    if (!pad || !field || !scroller || scroller.scrollHeight <= scroller.clientHeight) return
-    const view = scroller.getBoundingClientRect()
-    const hidden = pad.getBoundingClientRect().bottom - view.bottom
-    const room = field.getBoundingClientRect().top - view.top - 8
-    if (hidden > 0 && room > 0) scroller.scrollBy({ top: Math.min(hidden, room) })
+    if (padOpen) boxRef.current?.scrollIntoView({ block: 'nearest' })
   }, [padOpen])
 
   return (

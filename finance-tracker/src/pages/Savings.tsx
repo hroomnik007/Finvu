@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect } from 'react'
 import { ConfirmDialog } from '../components/ConfirmDialog'
-import { PiggyBank, Target, Plus } from 'lucide-react'
+import { ChevronDown, PiggyBank, Target, Plus } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSaveFeedback } from '../hooks/useSaveFeedback'
 import { CompactModal } from '../components/CompactModal'
@@ -84,8 +84,8 @@ function needsDeposit(goal: SavingsGoal): boolean {
 }
 
 export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
-  const { goals, isLoading: listLoading, isError: listError, refetch: listRetry, addGoal, updateGoal, deleteGoal, pauseGoal, resumeGoal, reload: reloadGoals } = useSavings()
-  const listFailed = listError && goals.length === 0
+  const { goals, archivedGoals, isLoading: listLoading, isError: listError, refetch: listRetry, addGoal, updateGoal, deleteGoal, pauseGoal, resumeGoal, archiveGoal, reload: reloadGoals } = useSavings()
+  const listFailed = listError && goals.length + archivedGoals.length === 0
   const { formatAmount, formatAmountParts } = useFormatters()
   const { t, locale } = useTranslation()
   const { user } = useAuth()
@@ -103,6 +103,9 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
   const [formColor, setFormColor] = useState('#7C3AED')
   const [formNote, setFormNote] = useState('')
   const [saving, setSaving] = useState(false)
+  // "Zvýšiť cieľovú sumu" opens the edit form right in that field
+  const [focusTarget, setFocusTarget] = useState(false)
+  const [archiveOpen, setArchiveOpen] = useState(false)
 
   useEffect(() => {
     if (openAddTrigger) openAdd()
@@ -114,10 +117,10 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
   })
 
   useEffect(() => {
-    if (!initialGoalId || goals.length === 0) return
-    const goal = goals.find(g => g.id === initialGoalId)
+    if (!initialGoalId || goals.length + archivedGoals.length === 0) return
+    const goal = [...goals, ...archivedGoals].find(g => g.id === initialGoalId)
     if (goal && view === 'list') openDetail(goal)
-  }, [goals]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [goals, archivedGoals]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // A goal just joined from an invitation opens (the accept already refetched the list)
   const qc = useQueryClient()
@@ -127,7 +130,7 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
   }
 
   // The detail shows the live sharing state (an invite or a leave refetches the list)
-  const detailGoal = selectedGoal ? { ...selectedGoal, sharing: goals.find(g => g.id === selectedGoal.id)?.sharing ?? selectedGoal.sharing } : null
+  const detailGoal = selectedGoal ? { ...selectedGoal, sharing: [...goals, ...archivedGoals].find(g => g.id === selectedGoal.id)?.sharing ?? selectedGoal.sharing } : null
 
   const totalSaved = goals.reduce((s, g) => s + g.savedAmount, 0)
   const totalTarget = goals.reduce((s, g) => s + g.targetAmount, 0)
@@ -151,6 +154,7 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
   const animatedTotalSaved = useCountUp(totalSaved, 800)
 
   function openAdd() {
+    setFocusTarget(false)
     setSelectedGoal(null)
     setFormName('')
     setFormTarget('')
@@ -195,7 +199,8 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
     void reloadGoals()
   }
 
-  function openEdit(goal: SavingsGoal) {
+  function openEdit(goal: SavingsGoal, atTarget = false) {
+    setFocusTarget(atTarget)
     setSelectedGoal(goal)
     setFormName(goal.name)
     setFormTarget(formatAmountInput(goal.targetAmount, decimalSeparator(locale)))
@@ -275,6 +280,20 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
     setSelectedGoal(prev => prev ? { ...prev, paused: false } : null)
   }, [selectedGoal, resumeGoal])
 
+  // The archive only tidies the list: the money and the deposits stay
+  const handleArchive = async (archived: boolean) => {
+    const goal = selectedGoal
+    if (!goal?.id) return
+    const id = goal.id
+    try {
+      await archiveGoal(id, archived)
+      closeDetail()
+      feedback.saved(() => archiveGoal(id, !archived))
+    } catch (err) {
+      feedback.failed(err)
+    }
+  }
+
   const form = (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '0 0 8px' }}>
       {/* Icon row */}
@@ -323,7 +342,7 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
           <label style={labelStyle}>{t.savings.targetAmount} (€)</label>
           <AmountInput
             style={inputStyle}
-
+            data-autofocus={focusTarget || undefined}
             value={formTarget}
             onValueChange={setFormTarget}
             placeholder="1000"
@@ -455,6 +474,20 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
             ))}
           </GlassCard>
         )}
+        {archivedGoals.length > 0 && (
+          <GlassCard radius={20} style={{ padding: '4px 16px' }}>
+            <button type="button" onClick={() => setArchiveOpen(o => !o)} aria-expanded={archiveOpen} className="fold-btn">
+              <span style={cardTitle}>{t.savings.archivedTitle}</span>
+              <span className="fold-count">{archivedGoals.length}</span>
+              <ChevronDown size={16} aria-hidden style={{ transform: archiveOpen ? 'rotate(180deg)' : 'none' }} />
+            </button>
+            {archiveOpen && archivedGoals.map(goal => (
+              <div key={goal.id} style={{ borderTop: '1px solid var(--aurora-gline)' }}>
+                <GoalRow goal={goal} onClick={() => openDetail(goal)} />
+              </div>
+            ))}
+          </GlassCard>
+        )}
         </div>
 
         {/* Right on desktop, under the goals on the phone */}
@@ -513,6 +546,8 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
         onDeleteDeposit={handleDeleteDeposit}
         onPause={handlePause}
         onResume={handleResume}
+        onArchive={handleArchive}
+        onRaiseTarget={() => { if (selectedGoal) openEdit(selectedGoal, true) }}
         formatAmount={formatAmount}
       />
 

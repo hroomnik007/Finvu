@@ -109,8 +109,19 @@ describe("shared savings goal", () => {
   it("lets only the owner edit, pause or delete", async () => {
     expect((await call(partner, "PATCH", `/${goalId}`, { name: "Moje" })).status).toBe(403);
     expect((await call(partner, "PATCH", `/${goalId}/pause`)).status).toBe(403);
+    expect((await call(partner, "PATCH", `/${goalId}/archive`)).status).toBe(403);
     expect((await call(partner, "DELETE", `/${goalId}`)).status).toBe(403);
     expect((await call(partner, "DELETE", `/${goalId}/members/${owner.id}`)).status).toBe(403);
+  });
+
+  it("the owner archives a goal and takes it back, the money stays in it", async () => {
+    const archived = await call(owner, "PATCH", `/${goalId}/archive`);
+    expect(archived.status).toBe(200);
+    expect(archived.body.data).toMatchObject({ savedAmount: 250, archivedAt: expect.any(String) });
+    expect((await call(owner, "GET", "/")).body.data[0].archivedAt).toEqual(expect.any(String));
+    const feed = await fetch(`${base}/api/notifications/feed`, { headers: { Authorization: `Bearer ${owner.token}` } });
+    expect(JSON.stringify(await feed.json())).not.toContain('"kind":"savings"');
+    expect((await call(owner, "PATCH", `/${goalId}/unarchive`)).body.data.archivedAt).toBeNull();
   });
 
   it("a member who leaves loses access; the deposits stay in the goal", async () => {

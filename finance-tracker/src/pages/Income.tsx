@@ -260,7 +260,6 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
               <div className="empty-state">
                 <PiggyBank size={40} color="var(--aurora-faint)" style={{ marginBottom: 4 }} />
                 <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 16, fontWeight: 700, color: 'var(--aurora-hi)', margin: 0 }}>{t.income.noIncome}</p>
-                <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0 }}>{t.income.noIncomeSubtitle}</p>
                 <EmptyStateAction label={t.firstRun.emptyIncome} onClick={openAdd} />
               </div>
             </GlassCard>
@@ -425,7 +424,7 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
 
       <ConfirmDialog
         open={confirmId !== null}
-        message={t.income.deleteConfirm}
+        message={t.income.deleteConfirm.replace('{name}', [...incomes, ...transfers].find(i => i.id === confirmId)?.label ?? '')}
         onConfirm={handleDelete}
         onCancel={() => { setConfirmId(null); setOpenSwipeId(null) }}
       />

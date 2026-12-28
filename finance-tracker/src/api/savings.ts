@@ -46,6 +46,10 @@ export async function resumeSavingsGoal(id: string): Promise<{ data: ApiSavingsG
   return data as { data: ApiSavingsGoal }
 }
 
+export async function archiveSavingsGoal(id: string, archived: boolean): Promise<void> {
+  await apiClient.patch(`/api/savings/${id}/${archived ? 'archive' : 'unarchive'}`)
+}
+
 export async function listDeposits(goalId: string): Promise<Deposit[]> {
   const { data } = await apiClient.get(`/api/savings/${goalId}/deposits`)
   return (data as { data: Deposit[] }).data

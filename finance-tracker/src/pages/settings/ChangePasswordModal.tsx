@@ -1,8 +1,9 @@
 // Settings → Bezpečnosť → Zmeniť heslo. Mounted only while open, so every
 // opening starts with empty fields.
 import { useState } from 'react'
-import { Check, X } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { changePassword } from '../../api/auth'
+import { DialogHeader } from '../../components/DialogHeader'
 import { useModalA11y } from '../../hooks/useModalA11y'
 import { useTranslation } from '../../i18n'
 import { apiErrorMessage } from '../../utils/apiError'
@@ -36,12 +37,9 @@ export function ChangePasswordModal({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 fade-in" onClick={() => onClose()}>
-      <div ref={panelRef} {...dialogProps} style={{ outline: 'none', background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', borderRadius: 16, padding: 24, width: '100%', maxWidth: 360 }} className="modal-in" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-4">
-          <h2 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 16, fontWeight: 700, color: 'var(--aurora-hi)', margin: 0 }}>{t.settings.changePasswordAction}</h2>
-          <button type="button" className="hit-44" aria-label={t.common.close} title={t.common.close} onClick={() => onClose()} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--aurora-faint)', padding: 4 }}><X size={16} /></button>
-        </div>
+    <div className="dlg-overlay fade-in" onClick={() => { if (!loading) onClose() }}>
+      <div ref={panelRef} {...dialogProps} className="dlg dlg-in" style={{ maxWidth: 360 }} onClick={e => e.stopPropagation()}>
+        <DialogHeader title={t.settings.changePasswordAction} onClose={onClose} closeDisabled={loading} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {error && <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-rose)', margin: 0 }}>{error}</p>}
           {ok ? (

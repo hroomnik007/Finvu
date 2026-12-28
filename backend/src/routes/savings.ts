@@ -9,6 +9,8 @@ import {
   deleteSavingsGoal,
   pauseSavingsGoal,
   resumeSavingsGoal,
+  archiveSavingsGoal,
+  unarchiveSavingsGoal,
   listDeposits,
   addDeposit,
   deleteDeposit,
@@ -32,6 +34,8 @@ router.post("/",    idempotent, createSavingsGoal);
 router.patch("/:id", updateSavingsGoal);
 router.patch("/:id/pause", pauseSavingsGoal);
 router.patch("/:id/resume", resumeSavingsGoal);
+router.patch("/:id/archive", archiveSavingsGoal);
+router.patch("/:id/unarchive", unarchiveSavingsGoal);
 router.delete("/:id", deleteSavingsGoal);
 router.get("/:id/deposits", listDeposits);
 router.post("/:id/deposits", idempotent, addDeposit);

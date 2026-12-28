@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
-import { X, Lock, Upload, AlertTriangle, CheckCircle2, ShieldCheck } from 'lucide-react'
+import { Lock, Upload, AlertTriangle, CheckCircle2, ShieldCheck } from 'lucide-react'
 import { useTranslation } from '../i18n'
 import { useAuth } from '../context/AuthContext'
 import { fetchBackup, restoreBackup, type RestoreCounts } from '../api/backup'
@@ -10,6 +10,8 @@ import {
   type BackupCounts, type BackupErrorCode,
 } from '../utils/backupCrypto'
 import { ConfirmDialog } from './ConfirmDialog'
+import { DialogHeader } from './DialogHeader'
+import { useModalA11y } from '../hooks/useModalA11y'
 import { todayISO } from '../utils/format'
 
 const GRADIENT = 'linear-gradient(135deg, var(--aurora-violet), var(--aurora-fuchsia))'
@@ -82,12 +84,7 @@ export function BackupModal({ open, mode, onClose }: BackupModalProps) {
     }
   }
 
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !busy && !confirmOpen) onClose() }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [open, busy, confirmOpen, onClose])
+  const { panelRef, titleId, dialogProps } = useModalA11y({ open, onClose: busy ? undefined : onClose })
 
   if (!open) return null
 
@@ -194,17 +191,11 @@ export function BackupModal({ open, mode, onClose }: BackupModalProps) {
   const title = mode === 'download' ? b.downloadTitle : b.restoreTitle
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-      <div style={{ position: 'absolute', inset: 0, background: 'rgba(4,3,8,0.6)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }} onClick={() => { if (!busy) onClose() }} />
-      <div role="dialog" aria-modal="true" aria-label={title} style={{ position: 'relative', width: '100%', maxWidth: 460, maxHeight: '92vh', background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', borderRadius: 26, display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 30px 70px rgba(0,0,0,0.6)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', borderBottom: '1px solid var(--aurora-gline)' }}>
-          <h2 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 16, fontWeight: 700, color: 'var(--aurora-hi)', margin: 0 }}>{title}</h2>
-          <button onClick={onClose} disabled={busy} aria-label={t.common.close} style={{ width: 28, height: 28, borderRadius: '50%', background: 'var(--aurora-glass)', border: '1px solid transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--aurora-lo)', cursor: 'pointer', flexShrink: 0 }}>
-            <X size={14} />
-          </button>
-        </div>
+    <div className="dlg-overlay fade-in" onClick={e => { if (e.target === e.currentTarget && !busy) onClose() }}>
+      <div ref={panelRef} {...dialogProps} className="dlg dlg-in" style={{ maxWidth: 460 }}>
+        <DialogHeader title={title} titleId={titleId} onClose={onClose} closeDisabled={busy} />
 
-        <div style={{ flex: 1, overflowY: 'auto', padding: 16 }}>
+        <div className="dlg-body">
           {mode === 'download' ? (
             done ? (
               <div style={{ textAlign: 'center', padding: '28px 0 8px' }}>

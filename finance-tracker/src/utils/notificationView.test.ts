@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { sk } from '../i18n/sk'
 import { notificationView } from './notificationView'
 
@@ -15,9 +15,11 @@ describe('notificationView', () => {
     expect(count(all, '150,50 €')).toBe(1)
     expect(count(all, '150,00 €')).toBe(1)
   })
-  it('fixedDue: label as title, the date stays in time', () => {
+  it('fixedDue: label as title, the due day as a date', () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 28, 12) })
     const v = notificationView({ id: 'f', kind: 'fixedDue', label: 'Nájom', dayOfMonth: 5, daysUntil: 1, amount: 600 }, sk, fmt)
-    expect(v).toMatchObject({ title: 'Nájom', amount: '600,00 €', time: 'zajtra', desc: 'Splatnosť 5. dňa v mesiaci' })
+    expect(v).toMatchObject({ title: 'Nájom', amount: '600,00 €', time: 'zajtra', desc: '29. decembra' })
+    vi.useRealTimers()
   })
   it('income: amount once, description as text', () => {
     const v = notificationView({ id: 'i', kind: 'income', description: 'Výplata', amount: 2000, daysAgo: 2 }, sk, fmt)

@@ -149,14 +149,15 @@ const MODALS = [
   'components/CsvImportModal.tsx', 'components/DeleteAccountModal.tsx', 'components/ExportDataModal.tsx',
   'components/PinLock.tsx', 'components/PinSetupModal.tsx',
   'components/SavingsDetailModal.tsx',
-  'pages/Categories.tsx', 'pages/Dashboard.tsx', 'pages/Login.tsx', 'pages/Profile.tsx', 'pages/Settings.tsx',
+  'components/BackupModal.tsx',
+  'pages/Categories.tsx', 'pages/Login.tsx', 'pages/Profile.tsx', 'pages/Settings.tsx',
 ]
 
 describe('modal wiring', () => {
   it.each(MODALS)('%s uses the shared hook and no own Esc / body-overflow code', f => {
     const s = src(f)
     expect(s).toContain('useModalA11y(')
-    expect(s).toMatch(/ref=\{\w*[Rr]ef\}|ref=\{\w+\.panelRef\}/)
+    expect(s).toMatch(/ref=\{\w*[Rr]ef\}|ref=\{\w+\.panelRef\}|ref=\{el => \{ \w*[Rr]ef\.current = el/)
     expect(s).not.toMatch(/body\.style\.overflow/)
     expect(s).not.toMatch(/key === 'Escape'/)
   })
@@ -164,7 +165,7 @@ describe('modal wiring', () => {
   it('every fixed full-screen overlay in a modal file has a dialog panel', () => {
     for (const f of MODALS) {
       const s = src(f)
-      const overlays = (s.match(/fixed inset-0|position: 'fixed', inset: 0/g) ?? []).length
+      const overlays = (s.match(/fixed inset-0|position: 'fixed', inset: 0|className="dlg-overlay/g) ?? []).length
       const panels = (s.match(/\{\.\.\.\w*(dialogProps|Props|\.dialogProps)\}/g) ?? []).length
       expect(panels, f).toBeGreaterThanOrEqual(overlays)
     }
@@ -172,7 +173,7 @@ describe('modal wiring', () => {
 
   it('Settings wires each inline modal', () => {
     const s = src('pages/Settings.tsx')
-    for (const m of ['pinRemoveModal', 'dangerModal', 'deactivationModal', 'trackingModal']) {
+    for (const m of ['pinRemoveModal', 'dangerModal', 'deactivationModal']) {
       expect(s).toContain(`ref={${m}PanelRef} {...${m}DialogProps}`)
     }
     // The modals moved to their own files wire the hook there
@@ -180,6 +181,10 @@ describe('modal wiring', () => {
       expect(src(f)).toContain('ref={panelRef} {...dialogProps}')
     }
     expect(src('pages/settings/ChangePasswordModal.tsx')).toMatch(/onClose: loading \? undefined : onClose/)
+  })
+
+  it('Back closes a dialog: the shared hook keeps a history entry for each one that can be dismissed', () => {
+    expect(src('hooks/useModalA11y.ts')).toMatch(/modalHistory\.opened\(/)
   })
 
   it('Esc is off while busy, and not offered where the dialog must not be dismissed', () => {

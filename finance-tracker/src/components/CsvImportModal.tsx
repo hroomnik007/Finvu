@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { X, Upload, Check, Landmark, FileText, Trash2 } from 'lucide-react'
+import { Upload, Check, Landmark, FileText, Trash2 } from 'lucide-react'
 import { createTransactionsBulk, findDuplicateRows } from '../api/transactions'
 import { getCategoryRules, saveCategoryRule, deleteCategoryRule } from '../api/categoryRules'
 import { useCategories } from '../hooks/useCategories'
@@ -13,6 +13,8 @@ import { useTranslation } from '../i18n'
 import { pluralForm, pluralText } from '../utils/plural'
 import { parseStatementAmount, statementRowAmount } from '../utils/statementAmount'
 import { useFormatters } from '../hooks/useFormatters'
+import { useCoarsePointer } from '../hooks/useCoarsePointer'
+import { DialogHeader } from './DialogHeader'
 import { useModalA11y } from '../hooks/useModalA11y'
 import { SettingsDropdown } from './SettingsDropdown'
 import type { ParseResult } from 'papaparse'
@@ -433,6 +435,8 @@ export function CsvImportModal({ open, onClose, filterType, initialFile }: CsvIm
   const { user, refreshUser } = useAuth()
   const { categories } = useCategories()
   const { data: rules = [] } = useQuery({ queryKey: ['categoryRules'], queryFn: getCategoryRules, enabled: open })
+  // A finger cannot drag a file in
+  const touch = useCoarsePointer()
   const { panelRef, titleId, dialogProps } = useModalA11y({ open, onClose: importing ? undefined : onClose })
   const loadedFile = useRef<File | null>(null)
 
@@ -666,20 +670,12 @@ export function CsvImportModal({ open, onClose, filterType, initialFile }: CsvIm
   const selectedCount = rows.filter(r => r.selected).length
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-      <div style={{ position: 'absolute', inset: 0, background: 'rgba(4,3,8,0.6)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }} onClick={onClose} />
-      <div ref={panelRef} {...dialogProps} style={{ outline: 'none', position: 'relative', width: '100%', maxWidth: 560, maxHeight: '92vh', background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', borderRadius: 26, display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 30px 70px rgba(0,0,0,0.6)' }}>
-
-        {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', borderBottom: '1px solid var(--aurora-gline)' }}>
-          <h2 id={titleId} tabIndex={-1} style={{ outline: 'none', fontFamily: "'Outfit', sans-serif", fontSize: 16, fontWeight: 700, color: 'var(--aurora-hi)', margin: 0 }}>{t.csv.title}</h2>
-          <button onClick={onClose} aria-label={t.common.close} style={{ width: 28, height: 28, borderRadius: '50%', background: 'var(--aurora-glass)', border: '1px solid transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--aurora-lo)', cursor: 'pointer', flexShrink: 0 }}>
-            <X size={14} />
-          </button>
-        </div>
+    <div className="dlg-overlay fade-in" onClick={e => { if (e.target === e.currentTarget && !importing) onClose() }}>
+      <div ref={panelRef} {...dialogProps} className="dlg dlg-in" style={{ maxWidth: 560 }}>
+        <DialogHeader title={t.csv.title} titleId={titleId} onClose={onClose} closeDisabled={importing} />
 
         {/* Body */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: 16 }}>
+        <div className="dlg-body">
           {importedCount !== null ? (
             <div style={{ textAlign: 'center', padding: '40px 0' }}>
               <div style={{ fontSize: 48, marginBottom: 12 }}>✅</div>
@@ -700,7 +696,7 @@ export function CsvImportModal({ open, onClose, filterType, initialFile }: CsvIm
 
               <div
                 style={{ border: '2px dashed var(--aurora-gline)', borderRadius: 14, padding: '20px 16px', textAlign: 'center', cursor: 'pointer', background: 'color-mix(in srgb, var(--aurora-violet) 3%, transparent)' }}
-                aria-label={t.csv.orClick}
+                aria-label={t.csv.pickFile}
                 {...clickable(() => fileRef.current?.click())}
                 onDragOver={e => { e.preventDefault(); (e.currentTarget as HTMLDivElement).style.borderColor = 'var(--aurora-violet)' }}
                 onDragLeave={e => { (e.currentTarget as HTMLDivElement).style.borderColor = 'var(--aurora-gline)' }}
@@ -708,9 +704,9 @@ export function CsvImportModal({ open, onClose, filterType, initialFile }: CsvIm
               >
                 <Upload size={24} style={{ color: 'var(--aurora-violet-text)', margin: '0 auto 8px', display: 'block' }} />
                 <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', marginBottom: 4 }}>
-                  {format === 'camt053' ? t.csv.dragHereXml : format === 'bank365' ? t.csv.dragHerePdf : format === 'revolut' ? t.csv.dragHereCsvOrPdf : t.csv.dragHere}
+                  {touch ? t.csv.pickFile : format === 'camt053' ? t.csv.dragHereXml : format === 'bank365' ? t.csv.dragHerePdf : format === 'revolut' ? t.csv.dragHereCsvOrPdf : t.csv.dragHere}
                 </p>
-                <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0 }}>{t.csv.orClick}</p>
+                {!touch && <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0 }}>{t.csv.orClick}</p>}
                 <input ref={fileRef} type="file" accept={format === 'camt053' ? XML_ACCEPT : format === 'bank365' ? '.pdf,application/pdf' : format === 'revolut' ? `.csv,text/csv,.pdf,application/pdf,${XML_ACCEPT}` : `.csv,text/csv,${XML_ACCEPT}`} style={{ display: 'none' }}
                   onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = '' }} />
               </div>

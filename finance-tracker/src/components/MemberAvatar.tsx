@@ -1,20 +1,5 @@
 import { isPhotoUrl, avatarSrc, monogramGradientFor } from '../utils/avatar'
-
-const MEMBER_COLORS = [
-  'linear-gradient(135deg, #7C3AED, #6D28D9)',
-  'linear-gradient(135deg, #ec4899, #db2777)',
-  'linear-gradient(135deg, #10b981, #059669)',
-  'linear-gradient(135deg, #f59e0b, #d97706)',
-  'linear-gradient(135deg, #3b82f6, #2563eb)',
-]
-
-function hashUserId(userId: string): number {
-  let hash = 0
-  for (let i = 0; i < userId.length; i++) {
-    hash = ((hash * 31) + userId.charCodeAt(i)) | 0
-  }
-  return Math.abs(hash)
-}
+import { usePersonColors } from '../hooks/usePersonColors'
 
 interface MemberAvatarProps {
   userId: string
@@ -24,7 +9,8 @@ interface MemberAvatarProps {
 }
 
 export function MemberAvatar({ userId, userName, size = 24, avatarUrl }: MemberAvatarProps) {
-  const color = MEMBER_COLORS[hashUserId(userId) % MEMBER_COLORS.length]
+  const { colorOf } = usePersonColors()
+  const { from, to } = colorOf(userId)
   const initials = userName.charAt(0).toUpperCase()
 
   if (isPhotoUrl(avatarUrl)) {
@@ -94,7 +80,7 @@ export function MemberAvatar({ userId, userName, size = 24, avatarUrl }: MemberA
         width: size,
         height: size,
         borderRadius: '50%',
-        background: color,
+        background: `linear-gradient(135deg, ${from}, ${to})`,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',

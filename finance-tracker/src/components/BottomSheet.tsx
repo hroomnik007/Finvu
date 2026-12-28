@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react'
-import { FileUp } from 'lucide-react'
-import { useTranslation } from '../i18n'
+import { DialogHeader } from './DialogHeader'
 import { useModalA11y } from '../hooks/useModalA11y'
 
 interface BottomSheetProps {
@@ -8,12 +7,9 @@ interface BottomSheetProps {
   onClose: () => void
   title: string
   children: React.ReactNode
-  footer?: React.ReactNode
-  onImportCsv?: () => void
 }
 
-export function BottomSheet({ open, onClose, title, children, footer, onImportCsv }: BottomSheetProps) {
-  const { t } = useTranslation()
+export function BottomSheet({ open, onClose, title, children }: BottomSheetProps) {
   const [translateY, setTranslateY] = useState(0)
   const [isDragging, setIsDragging] = useState(false)
   const startYRef = useRef(0)
@@ -61,37 +57,15 @@ export function BottomSheet({ open, onClose, title, children, footer, onImportCs
   if (!open) return null
 
   return (
-    <div
-      style={{
-        position: 'fixed', inset: 0,
-        background: 'rgba(0,0,0,0.65)',
-        backdropFilter: 'blur(12px)',
-        WebkitBackdropFilter: 'blur(12px)',
-        zIndex: 1000,
-        display: 'flex',
-        alignItems: isMobile ? 'flex-end' : 'center',
-        justifyContent: 'center',
-      }}
-      onClick={e => { if (e.target === e.currentTarget) onClose() }}
-    >
+    <div className="dlg-overlay fade-in" onClick={e => { if (e.target === e.currentTarget) onClose() }}>
       <div
         ref={panelRef}
         {...dialogProps}
-        className={isMobile ? 'slide-up' : 'modal-in'}
+        className="dlg dlg-in"
         style={{
-          background: 'var(--bg2)',
-          border: '1px solid var(--aurora-gline)',
-          borderRadius: isMobile ? '24px 24px 0 0' : 20,
-          width: isMobile ? '100%' : 440,
-          maxHeight: '90svh',
-          overflow: 'hidden',
-          display: 'flex',
-          flexDirection: 'column',
-          boxShadow: '0 -8px 60px rgba(0,0,0,0.45)',
           transform: `translateY(${translateY}px)`,
           transition: isDragging ? 'none' : 'transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
           touchAction: 'none',
-          outline: 'none',
         }}
       >
         {/* Drag handle — mobile only, touch area */}
@@ -100,7 +74,7 @@ export function BottomSheet({ open, onClose, title, children, footer, onImportCs
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
-            style={{ padding: '12px 0 4px', cursor: 'grab', flexShrink: 0 }}
+            style={{ padding: '0 0 12px', marginTop: -8, cursor: 'grab', flexShrink: 0 }}
           >
             <div style={{
               width: 36, height: 4,
@@ -111,75 +85,19 @@ export function BottomSheet({ open, onClose, title, children, footer, onImportCs
           </div>
         )}
 
-        {/* Header */}
         <div
           onTouchStart={isMobile ? handleTouchStart : undefined}
           onTouchMove={isMobile ? handleTouchMove : undefined}
           onTouchEnd={isMobile ? handleTouchEnd : undefined}
-          style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            padding: '16px 24px',
-            borderBottom: '1px solid var(--border)',
-            flexShrink: 0,
-            cursor: isMobile ? 'grab' : 'default',
-          }}
         >
-          <h2 id={titleId} tabIndex={-1} style={{ outline: 'none',
-            fontSize: 17, fontWeight: 700, color: 'var(--text)',
-            fontFamily: "'DM Sans', sans-serif", margin: 0,
-          }}>{title}</h2>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            {onImportCsv && isMobile && (
-              <button
-                type="button"
-                onClick={onImportCsv}
-                style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  width: 36, height: 36, borderRadius: 10,
-                  background: 'var(--aurora-glass)',
-                  border: '1px solid transparent',
-                  color: 'var(--aurora-hi)', cursor: 'pointer',
-                }}
-                title={t.settings.importStatement}
-                aria-label={t.settings.importStatement}
-              >
-                <FileUp size={17} />
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={t.common.close}
-              style={{
-                width: 30, height: 30, borderRadius: '50%',
-                background: 'var(--bg3)', border: 'none',
-                color: 'var(--text2)', cursor: 'pointer',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 14,
-              }}
-            >✕</button>
-          </div>
+          <DialogHeader title={title} titleId={titleId} onClose={onClose} />
         </div>
 
         {/* Body */}
-        <div style={{ padding: '20px 24px', overflowY: 'auto', flex: 1 }}>
+        <div className="dlg-body">
           {children}
         </div>
 
-        {/* Footer */}
-        {footer && (
-          <div style={{
-            padding: '16px 24px',
-            paddingBottom: isMobile
-              ? 'calc(24px + var(--safe-bottom))'
-              : '24px',
-            borderTop: '1px solid var(--border)',
-            flexShrink: 0,
-          }}>
-            {footer}
-          </div>
-        )}
       </div>
     </div>
   )

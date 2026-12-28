@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef, lazy, Suspense } from 'react'
+import { PersonColorsProvider } from './components/PersonColorsProvider'
+import { modalStack } from './utils/modalA11y'
 import { useQueryClient } from '@tanstack/react-query'
 import { AppNav } from './components/AppNav'
 import { BottomNav } from './components/BottomNav'
@@ -246,10 +248,16 @@ function App() {
         const m = loginDate.getMonth() + 1
         const y = loginDate.getFullYear()
         const trackingStart = trackingStartOf(user)
+        const startPage = getPageFromHash()
         let cancelled = false
 
         const doNavigate = () => {
           if (cancelled) return
+          // The person opened something while the data was loading: leave them there
+          if (getPageFromHash() !== startPage || modalStack.size() > 0) {
+            setPostLoginReady(v => v + 1)
+            return
+          }
           const target = (user?.defaultPage ?? settings.defaultPage ?? 'dashboard') as Page
           const dest = VALID_PAGES.includes(target) ? target : 'dashboard'
           setPage(dest)
@@ -682,7 +690,7 @@ function Root() {
   }, [])
 
   if (routeKey.startsWith('#admin')) return <Suspense fallback={null}><AdminPage /></Suspense>
-  return <PinLockProvider><App /></PinLockProvider>
+  return <PinLockProvider><PersonColorsProvider><App /></PersonColorsProvider></PinLockProvider>
 }
 
 export default Root

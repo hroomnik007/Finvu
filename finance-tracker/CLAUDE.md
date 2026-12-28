@@ -63,7 +63,7 @@ npm run test:e2e  # pozri docs/claude/testing.md
 - Po zmene overiť `npm run build`
 
 ## Key constraints
-- `BottomSheet` `onImportCsv` musí byť `undefined` v edit mode; nikdy nerenderovať mobilné aj desktopové Import CSV tlačidlo naraz (`hidden lg:flex` / `lg:hidden`)
+- `CompactModal` `onImportCsv` musí byť `undefined` v edit mode; nikdy nerenderovať mobilné aj desktopové Import CSV tlačidlo naraz (`hidden lg:flex` / `lg:hidden`)
 - `dashView` force-reset na `'personal'` až po načítaní `user` (`&& user` guard)
 - `LanguageSwitcher` dropdown: `position: fixed` + `getBoundingClientRect()` (nie `absolute`, `SectionCard` má `overflow: hidden`)
 - `App.tsx → getPageFromHash()` stripuje `?` params — inak `#sporenie?id=X` padne na dashboard

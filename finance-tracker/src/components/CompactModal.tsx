@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react'
 import { AmountPadSlot } from './amountPadSlot'
-import { X, Check, FileUp, Loader2, Trash2 } from 'lucide-react'
+import { Check, FileUp, Loader2, Trash2 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from '../i18n'
 import { useSubmitGuard } from '../hooks/useSubmitGuard'
+import { DialogHeader } from './DialogHeader'
 import { useModalA11y } from '../hooks/useModalA11y'
 
 interface CompactModalProps {
@@ -28,13 +29,15 @@ interface CompactModalProps {
   autoFocusAmount?: boolean
   /** Shows a visible "Zmazať" button next to save (edit forms). */
   onDelete?: () => void
+  /** Text of that button when it does not delete, e.g. "Zrušiť dátum". */
+  deleteLabel?: string
   /** Text of the save button, e.g. "Uložiť výdavok" (default: "Uložiť"). */
   submitLabel?: string
 }
 
 export function CompactModal({
   open, onClose, icon: Icon, iconColor, iconBg, title,
-  onSubmit, submitDisabled, submitHint, submitting, onImportCsv, children, maxWidth = 420, autoFocusAmount, onDelete, submitLabel,
+  onSubmit, submitDisabled, submitHint, submitting, onImportCsv, children, maxWidth = 420, autoFocusAmount, onDelete, deleteLabel, submitLabel,
 }: CompactModalProps) {
   const { t } = useTranslation()
   const [padSlot, setPadSlot] = useState<HTMLDivElement | null>(null)
@@ -68,74 +71,39 @@ export function CompactModal({
   if (!open) return null
 
   return (
-    <div
-      className="fade-in"
-      style={{
-        position: 'fixed', inset: 0, zIndex: 1000,
-        background: 'rgba(4,3,8,0.6)',
-        backdropFilter: 'blur(6px)',
-        WebkitBackdropFilter: 'blur(6px)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        padding: 20,
-      }}
-      onClick={e => { if (e.target === e.currentTarget) requestClose() }}
-    >
+    <div className="dlg-overlay fade-in" onClick={e => { if (e.target === e.currentTarget) requestClose() }}>
       <div
-        className="modal-in"
+        className="dlg dlg-in"
         ref={panelRef}
         {...dialogProps}
         onKeyDown={onKeyDown}
-        style={{
-          width: '100%', maxWidth,
-          background: 'var(--aurora-panel)',
-          border: '1px solid var(--aurora-gline)',
-          borderRadius: 26,
-          padding: 20,
-          boxShadow: '0 30px 70px rgba(0,0,0,0.6)',
-          maxHeight: '94svh',
-          overflowY: 'auto',
-          overscrollBehavior: 'contain',
-          outline: 'none',
-          display: 'flex', flexDirection: 'column',
-        }}
+        style={{ maxWidth }}
         onClick={e => e.stopPropagation()}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18, flexShrink: 0 }}>
-          <div style={{ width: 34, height: 34, borderRadius: 11, background: iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <Icon size={17} color={iconColor} strokeWidth={2.2} />
-          </div>
-          <h2 id={titleId} tabIndex={-1} style={{ margin: 0, outline: 'none', fontFamily: "'Outfit', sans-serif", fontSize: 15, fontWeight: 700, color: 'var(--aurora-hi)', flex: 1, minWidth: 0 }}>{title}</h2>
-          {onImportCsv && (
-            <button
-              type="button"
-              onClick={onImportCsv}
-              aria-label={t.settings.importStatement}
-              title={t.settings.importStatement}
-              style={{ width: 28, height: 28, borderRadius: '50%', background: 'var(--aurora-glass)', border: '1px solid transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--aurora-lo)', cursor: 'pointer', flexShrink: 0 }}
-            >
-              <FileUp size={13} />
+        <DialogHeader
+          title={title} titleId={titleId} onClose={requestClose} closeDisabled={busy}
+          icon={(
+            <div style={{ width: 34, height: 34, borderRadius: 11, background: iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <Icon size={17} color={iconColor} strokeWidth={2.2} />
+            </div>
+          )}
+          action={onImportCsv && (
+            <button type="button" className="dlg-round hit-44" onClick={onImportCsv} aria-label={t.settings.importStatement} title={t.settings.importStatement}>
+              <FileUp size={15} />
             </button>
           )}
-          <button
-            type="button"
-            onClick={requestClose}
-            disabled={busy}
-            aria-label={t.common.close}
-            style={{ width: 28, height: 28, borderRadius: '50%', background: 'var(--aurora-glass)', border: '1px solid transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--aurora-lo)', cursor: 'pointer', flexShrink: 0 }}
-          >
-            <X size={14} />
-          </button>
-        </div>
+        />
 
         <AmountPadSlot.Provider value={padSlot}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 16 }}>
+          <div className="dlg-body" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {children}
           </div>
         </AmountPadSlot.Provider>
-        {/* An amount field's number pad (AmountEntry) lands here, above save */}
-        <div ref={setPadSlot} />
+        {/* An amount field's number pad (AmountEntry) lands here, above save. Pad
+            and save stay in place, only the fields above them scroll. */}
+        <div ref={setPadSlot} style={{ flexShrink: 0 }} />
 
-        <div style={{ display: 'flex', justifyContent: onDelete ? 'space-between' : 'flex-end', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+        <div className="dlg-foot" style={{ justifyContent: onDelete ? 'space-between' : 'flex-end' }}>
           {onDelete && (
             <button
               type="button"
@@ -143,13 +111,13 @@ export function CompactModal({
               disabled={busy}
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: 7, minHeight: 44, padding: '0 14px',
-                borderRadius: 14, background: 'rgba(251,113,133,.10)', border: '1px solid rgba(251,113,133,.35)',
-                color: 'var(--aurora-rose, #FB7185)', fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 700,
+                borderRadius: 14, background: deleteLabel ? 'var(--aurora-glass)' : 'rgba(251,113,133,.10)', border: `1px solid ${deleteLabel ? 'transparent' : 'rgba(251,113,133,.35)'}`,
+                color: deleteLabel ? 'var(--aurora-lo)' : 'var(--aurora-rose, #FB7185)', fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 700,
                 cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? 0.6 : 1,
               }}
             >
-              <Trash2 size={15} strokeWidth={2.2} aria-hidden />
-              {t.common.delete}
+              {!deleteLabel && <Trash2 size={15} strokeWidth={2.2} aria-hidden />}
+              {deleteLabel ?? t.common.delete}
             </button>
           )}
           {submitDisabled && !busy && submitHint && (

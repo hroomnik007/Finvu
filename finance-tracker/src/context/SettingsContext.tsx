@@ -54,7 +54,7 @@ const SettingsContext = createContext<SettingsContextValue>({
   refreshSettings: async () => {},
   updateSettings: () => {},
   profileName: '',
-  profileAvatar: '👤',
+  profileAvatar: '',
   setProfile: () => {},
 })
 
@@ -65,12 +65,12 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     () => localStorage.getItem('profile_name') ?? ''
   )
   const [profileAvatar, setProfileAvatar] = useState<string>(
-    () => localStorage.getItem('profile_avatar') ?? '👤'
+    () => localStorage.getItem('profile_avatar') ?? ''
   )
 
   // Logout wipes profile_name/profile_avatar from storage; drop the copy in state too.
   useEffect(() => {
-    const handler = () => { setProfileName(''); setProfileAvatar('👤') }
+    const handler = () => { setProfileName(''); setProfileAvatar('') }
     window.addEventListener(USER_DATA_CLEARED_EVENT, handler)
     return () => window.removeEventListener(USER_DATA_CLEARED_EVENT, handler)
   }, [])

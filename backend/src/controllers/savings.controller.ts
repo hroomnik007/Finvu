@@ -285,6 +285,24 @@ export async function resumeSavingsGoal(req: AuthRequest, res: Response): Promis
   res.json({ data: normalizeGoal(updated) });
 }
 
+// PATCH /api/savings/:id/archive and /unarchive — owner only; the goal and its deposits stay
+async function setArchived(req: AuthRequest, res: Response, archivedAt: Date | null): Promise<void> {
+  const id = req.params["id"] as string;
+  const [existing] = await db.select({ userId: savingsGoals.userId }).from(savingsGoals).where(eq(savingsGoals.id, id)).limit(1);
+  if (!existing) { res.status(404).json({ error: "Savings goal not found" }); return; }
+  if (existing.userId !== req.userId) { res.status(403).json({ error: "Forbidden" }); return; }
+  const [updated] = await db.update(savingsGoals).set({ archivedAt, updatedAt: new Date() }).where(eq(savingsGoals.id, id)).returning();
+  res.json({ data: normalizeGoal(updated) });
+}
+
+export async function archiveSavingsGoal(req: AuthRequest, res: Response): Promise<void> {
+  await setArchived(req, res, new Date());
+}
+
+export async function unarchiveSavingsGoal(req: AuthRequest, res: Response): Promise<void> {
+  await setArchived(req, res, null);
+}
+
 export async function deleteSavingsGoal(req: AuthRequest, res: Response): Promise<void> {
   const id = req.params["id"] as string;
 

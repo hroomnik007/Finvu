@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from 'react'
 import type { RefObject } from 'react'
 import { FIELD, FOCUSABLE, KEEP_SELECTOR, inertOutside, lockBodyScroll, modalStack, touchMayScroll, trapTarget } from '../utils/modalA11y'
 import type { InertNode, ScrollBox } from '../utils/modalA11y'
+import { modalHistory } from '../utils/modalHistory'
 
 export interface ModalA11yOptions {
   open: boolean
@@ -20,7 +21,7 @@ export interface ModalA11yOptions {
 
 /**
  * Shared modal behaviour: focus moves in on open and back to the opener on
- * close, Tab stays inside, Esc closes the topmost modal, the page behind is
+ * close, Tab stays inside, Esc and Back close the topmost modal, the page behind is
  * inert and does not scroll (iOS included). Spread `dialogProps` on the panel
  * together with `ref={panelRef}`, and put `id={titleId}` on the heading.
  */
@@ -29,6 +30,13 @@ export function useModalA11y({ open, onClose, initialFocus = 'heading', role = '
   const titleId = useId()
   const latest = useRef({ onClose, initialFocus })
   useEffect(() => { latest.current = { onClose, initialFocus } })
+
+  // Back closes the dialog, not the page behind it. A dialog that cannot be
+  // dismissed (the PIN lock) stays out of the history.
+  useEffect(() => {
+    if (!open || !latest.current.onClose) return
+    return modalHistory.opened(() => latest.current.onClose?.())
+  }, [open])
 
   useEffect(() => {
     if (!open) return

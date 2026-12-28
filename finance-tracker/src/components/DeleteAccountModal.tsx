@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { X } from 'lucide-react'
 import { useGoogleLogin } from '@react-oauth/google'
 import { useTranslation } from '../i18n'
+import { DialogHeader } from './DialogHeader'
 import { useModalA11y } from '../hooks/useModalA11y'
 import { useAuth } from '../context/AuthContext'
 import { getPinDeviceStatus, deactivateAccount } from '../api/auth'
@@ -102,12 +102,9 @@ export function DeleteAccountModal({ onClose, mode = 'delete' }: { onClose: () =
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 fade-in">
-      <div ref={panelRef} {...dialogProps} style={{ outline: 'none', background: 'var(--aurora-panel)', border: '1px solid rgba(251,113,133,0.3)', borderRadius: 16, padding: 24, width: '100%', maxWidth: 384 }} className="modal-in">
-        <div className="flex items-center justify-between mb-4">
-          <h2 id={titleId} tabIndex={-1} style={{ outline: 'none', fontSize: 15, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }}>{deactivating ? t.settings.deactivateAccount : t.settings.deleteAccount}</h2>
-          <button onClick={onClose} aria-label={t.common.cancel} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--aurora-faint)', padding: 4, display: 'flex' }}><X size={16} /></button>
-        </div>
+    <div className="dlg-overlay fade-in">
+      <div ref={panelRef} {...dialogProps} style={{ maxWidth: 384 }} className="dlg dlg-in">
+        <DialogHeader title={deactivating ? t.settings.deactivateAccount : t.settings.deleteAccount} titleId={titleId} onClose={onClose} closeDisabled={busy} />
         <p style={{ fontSize: 13, color: 'var(--aurora-faint)', marginBottom: 16 }}>{deactivating ? t.settings.deactivateAccountDesc : t.settings.deleteAccountDesc}</p>
 
         {methods && methods.length > 1 && (
