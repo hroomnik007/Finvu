@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react'
-import { useModalA11y } from '../hooks/useModalA11y'
+import { CompactModal } from '../components/CompactModal'
+import { DateInput } from '../components/DateInput'
 import { useQuery } from '@tanstack/react-query'
 import { CalendarRange, CheckCircle2, Tag, Target } from 'lucide-react'
 import { ExpenseHeatmap } from '../components/ExpenseHeatmap'
@@ -68,7 +69,6 @@ interface DashboardProps {
 
 export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOffer }: DashboardProps) {
   const [showTrackingModal, setShowTrackingModal] = useState(false)
-  const { dialogProps: trackingModalDialogProps, panelRef: trackingModalPanelRef } = useModalA11y({ open: showTrackingModal, onClose: () => setShowTrackingModal(false) })
   const [trackingDate, setTrackingDate] = useState(() => todayISO())
   const [trackingSaving, setTrackingSaving] = useState(false)
 
@@ -568,58 +568,18 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
 
 
       {/* Tracking date modal */}
-      {showTrackingModal && (
-        <div
-          style={{ position: 'fixed', inset: 0, zIndex: 500, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}
-          onClick={e => { if (e.target === e.currentTarget) setShowTrackingModal(false) }}
-        >
-          <div ref={trackingModalPanelRef} {...trackingModalDialogProps} style={{ outline: 'none', background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', borderRadius: 20, padding: 24, width: '100%', maxWidth: 400, display: 'flex', flexDirection: 'column', gap: 20 }}>
-            <div>
-              <h3 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 18, fontWeight: 700, color: 'var(--aurora-hi)', margin: '0 0 6px' }}>{t.dashboard.trackingFromTitle}</h3>
-              <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0 }}>{t.dashboard.trackingFromNote}</p>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <label style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-lo)' }}>{t.onboarding.trackingLabel}</label>
-              <input
-                type="date"
-                value={trackingDate}
-                onChange={e => setTrackingDate(e.target.value)}
-                style={{
-                  background: 'var(--aurora-glass)', border: '1px solid transparent',
-                  borderRadius: 10, padding: '12px 14px', fontSize: 14,
-                  color: 'var(--aurora-hi)', width: '100%', outline: 'none',
-                  fontFamily: "'Manrope', sans-serif", boxSizing: 'border-box', colorScheme: 'var(--aurora-color-scheme)',
-                }}
-              />
-            </div>
-            <div style={{ display: 'flex', gap: 10 }}>
-              <button
-                onClick={() => setShowTrackingModal(false)}
-                style={{
-                  flex: 1, padding: '12px', borderRadius: 10,
-                  background: 'var(--aurora-glass)', border: '1px solid transparent',
-                  color: 'var(--aurora-lo)', fontSize: 14, fontWeight: 500, cursor: 'pointer', fontFamily: "'Outfit', sans-serif",
-                }}
-              >
-                {t.common.cancel}
-              </button>
-              <button
-                onClick={handleSaveTrackingDate}
-                disabled={trackingSaving || !trackingDate}
-                style={{
-                  flex: 1, padding: '12px', borderRadius: 10,
-                  background: 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))',
-                  color: 'white', fontSize: 14, fontWeight: 600, border: 'none',
-                  cursor: trackingSaving ? 'not-allowed' : 'pointer', fontFamily: "'Outfit', sans-serif",
-                  opacity: (trackingSaving || !trackingDate) ? 0.6 : 1,
-                }}
-              >
-                {trackingSaving ? t.common.saving : t.common.save}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <CompactModal
+        open={showTrackingModal} onClose={() => setShowTrackingModal(false)}
+        icon={CalendarRange} iconColor="var(--aurora-cyan)" iconBg="color-mix(in srgb, var(--aurora-cyan) 14%, transparent)"
+        title={t.dashboard.trackingFromTitle}
+        onSubmit={handleSaveTrackingDate}
+        submitDisabled={!trackingDate}
+        submitting={trackingSaving}
+        maxWidth={380}
+      >
+        <p className="dlg-text" style={{ margin: 0 }}>{t.settings.trackingStartDesc}</p>
+        <DateInput value={trackingDate} onChange={setTrackingDate} />
+      </CompactModal>
 
       {/* ════════════════════════════════════════
           MOBILE LAYOUT

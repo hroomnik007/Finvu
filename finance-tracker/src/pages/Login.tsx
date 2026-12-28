@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { DialogHeader } from '../components/DialogHeader'
 import { useModalA11y } from '../hooks/useModalA11y'
-import { Eye, EyeOff, WifiOff, X } from 'lucide-react'
+import { Eye, EyeOff, WifiOff } from 'lucide-react'
 import { useTranslation } from '../i18n'
 import { useAuth } from '../context/AuthContext'
 import { useGoogleLogin } from '@react-oauth/google'
@@ -160,30 +161,11 @@ export function LoginPage({ onNavigateRegister, onNavigateForgotPassword }: Logi
   const pinOverlay = (
     <>
       {pinModalOpen && (
-        <div
-          className="fade-in"
-          style={{ position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, background: 'var(--aurora-bg-image)', zIndex: 200 }}
-          onClick={() => setPinModalOpen(false)}
-        >
-          <div
-            ref={pinModalRef} {...pinModalProps}
-            className="modal-in"
-            style={{ outline: 'none', width: '100%', maxWidth: 340, padding: 24, borderRadius: 26, background: 'var(--aurora-bg-image)', border: '1px solid var(--aurora-gline)', boxShadow: '0 30px 70px rgba(0,0,0,0.6)', display: 'flex', flexDirection: 'column', alignItems: 'center' }}
-            onClick={e => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', width: '100%', marginBottom: 20 }}>
-              <div style={{ flex: 1, textAlign: 'center' }}>
-                <h2 id={pinModalTitleId} tabIndex={-1} style={{ outline: 'none', fontFamily: "'Outfit', sans-serif", fontSize: 16, fontWeight: 700, color: 'var(--aurora-hi)', margin: 0 }}>{t.auth.enterPinTitle}</h2>
-                <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', margin: '4px 0 0' }}>{t.auth.pin4Digit}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPinModalOpen(false)}
-                aria-label={t.common.close}
-                style={{ position: 'absolute', top: 24, right: 24, width: 28, height: 28, borderRadius: '50%', background: 'var(--aurora-glass)', border: '1px solid transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--aurora-lo)', cursor: 'pointer' }}
-              >
-                <X size={14} />
-              </button>
+        <div className="dlg-overlay fade-in" onClick={() => setPinModalOpen(false)}>
+          <div ref={pinModalRef} {...pinModalProps} className="dlg dlg-in" style={{ maxWidth: 340, alignItems: 'center' }} onClick={e => e.stopPropagation()}>
+            <div style={{ width: '100%' }}>
+              <DialogHeader title={t.auth.enterPinTitle} titleId={pinModalTitleId} onClose={() => setPinModalOpen(false)} />
+              <p className="dlg-text" style={{ textAlign: 'center' }}>{t.auth.pin4Digit}</p>
             </div>
 
             {pinDeviceRegistered === false ? (

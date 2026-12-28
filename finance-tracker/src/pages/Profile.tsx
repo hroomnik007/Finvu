@@ -5,6 +5,7 @@ import { showErrorToast } from '../lib/toastStore'
 import { pluralForm } from '../utils/plural'
 import { formatDateLocale } from '../utils/format'
 import { apiErrorMessage } from '../utils/apiError'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { useModalA11y } from '../hooks/useModalA11y'
 import { updateAvatar, updateUserSettings } from '../api/auth'
 import { getTransactions } from '../api/transactions'
@@ -130,7 +131,6 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
   }, [])
 
   const { dialogProps: profileModalDialogProps, panelRef: profileModalPanelRef } = useModalA11y({ open: true, onClose })
-  const { dialogProps: logoutModalDialogProps, panelRef: logoutModalPanelRef } = useModalA11y({ open: logoutConfirm, onClose: () => setLogoutConfirm(false), role: 'alertdialog' })
 
   // Saved as soon as it is confirmed (Enter, ✓ or leaving the field)
   async function saveName() {
@@ -429,42 +429,14 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
       )}
 
       {/* ── Logout confirm ── */}
-      {logoutConfirm && (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60"
-          onClick={() => setLogoutConfirm(false)}
-        >
-          <div
-            ref={logoutModalPanelRef} {...logoutModalDialogProps}
-            style={{ outline: 'none', background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', borderRadius: 20, padding: 28, width: '100%', maxWidth: 340 }}
-            onClick={e => e.stopPropagation()}
-          >
-            <div style={{ width: 52, height: 52, borderRadius: 16, background: 'color-mix(in srgb, var(--aurora-violet) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--aurora-violet) 20%, transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
-              <LogOut size={22} color="var(--aurora-violet)" />
-            </div>
-            <h3 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 17, fontWeight: 700, color: 'var(--aurora-hi)', textAlign: 'center', margin: '0 0 8px' }}>
-              {t.profile.logoutTitle}
-            </h3>
-            <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 14, color: 'var(--aurora-faint)', textAlign: 'center', margin: '0 0 24px', lineHeight: 1.5 }}>
-              {t.profile.logoutRedirect}
-            </p>
-            <div style={{ display: 'flex', gap: 12 }}>
-              <button
-                onClick={() => setLogoutConfirm(false)}
-                style={{ flex: 1, height: 48, borderRadius: 14, background: 'var(--aurora-glass)', border: '1px solid transparent', color: 'var(--aurora-lo)', fontSize: 14, fontWeight: 500, cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
-              >
-                {t.common.cancel}
-              </button>
-              <button
-                onClick={() => { setLogoutConfirm(false); onLogout?.() }}
-                style={{ flex: 1, height: 48, borderRadius: 14, background: 'linear-gradient(135deg, #ef4444, #dc2626)', border: 'none', color: 'white', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: "'Outfit', sans-serif" }}
-              >
-                {t.auth.logout}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={logoutConfirm}
+        neutral
+        message={t.profile.logoutTitle}
+        confirmLabel={t.auth.logout}
+        onConfirm={() => { setLogoutConfirm(false); onLogout?.() }}
+        onCancel={() => setLogoutConfirm(false)}
+      />
     </div>
   )
 }

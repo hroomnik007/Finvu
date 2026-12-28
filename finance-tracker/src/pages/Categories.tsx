@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useCallback } from 'react'
 import type { Page } from '../App'
 import { TagsSection } from '../components/TagsSection'
 import { usePageAdd } from '../hooks/usePageAdd'
+import { DialogHeader } from '../components/DialogHeader'
 import { useModalA11y } from '../hooks/useModalA11y'
 import { Trash2, Tag, Users } from 'lucide-react'
 import { EmptyStateAction } from '../components/EmptyStateAction'
@@ -859,18 +860,9 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
 
       {/* Auto-limit overwrite warning */}
       {autoLimitWarning && (
-        <div
-          className="fade-in"
-          style={{ position: 'fixed', inset: 0, zIndex: 1100, background: 'rgba(4,3,8,0.6)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}
-          onClick={() => setAutoLimitWarning(false)}
-        >
-          <div
-            ref={autoLimitModalRef} {...autoLimitModalProps}
-            className="modal-in"
-            style={{ outline: 'none', width: '100%', maxWidth: 380, background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', borderRadius: 26, padding: 20, boxShadow: '0 30px 70px rgba(0,0,0,0.6)' }}
-            onClick={e => e.stopPropagation()}
-          >
-            <h2 id={autoLimitModalTitleId} tabIndex={-1} style={{ outline: 'none', fontFamily: "'Outfit', sans-serif", fontSize: 15, fontWeight: 700, color: 'var(--aurora-hi)', margin: '0 0 10px' }}>{t.expenses.overrideLimitTitle}</h2>
+        <div className="dlg-overlay fade-in" style={{ zIndex: 1100 }} onClick={() => setAutoLimitWarning(false)}>
+          <div ref={autoLimitModalRef} {...autoLimitModalProps} className="dlg dlg-in" style={{ maxWidth: 380 }} onClick={e => e.stopPropagation()}>
+            <DialogHeader title={t.expenses.overrideLimitTitle} titleId={autoLimitModalTitleId} onClose={() => setAutoLimitWarning(false)} />
             <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', lineHeight: 1.5, margin: '0 0 18px' }}>
               {t.expenses.overrideLimitManual} <strong style={{ color: 'var(--aurora-hi)' }}>{formatAmount(Number(editing?.budgetLimit ?? 0))}</strong>.
               {t.expenses.overrideLimitQuestion}

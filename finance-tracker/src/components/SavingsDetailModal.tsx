@@ -199,25 +199,8 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
   )
 
   return (
-    <div
-      className="fixed inset-0 flex items-end lg:items-center justify-center lg:p-4 fade-in"
-      style={{ background: 'rgba(4,3,8,0.6)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)', zIndex: 60 }}
-      onClick={onClose}
-    >
-      <div
-        className="modal-in savings-sheet"
-        ref={panelRef}
-        {...dialogProps}
-        style={{
-          outline: 'none', overscrollBehavior: 'contain',
-          width: '100%', maxWidth: 440,
-          background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)',
-          borderRadius: 26, padding: 22,
-          maxHeight: '90vh', overflowY: 'auto',
-          boxShadow: '0 30px 70px rgba(0,0,0,0.6)',
-        }}
-        onClick={e => e.stopPropagation()}
-      >
+    <div className="dlg-overlay fade-in" style={{ zIndex: 60 }} onClick={onClose}>
+      <div className="dlg dlg-in" ref={panelRef} {...dialogProps} style={{ maxWidth: 440 }} onClick={e => e.stopPropagation()}>
         {/* Header: name, state, deadline */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
           <div style={{ width: 42, height: 42, borderRadius: '50%', flexShrink: 0, background: `color-mix(in srgb, ${accent} 16%, transparent)`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

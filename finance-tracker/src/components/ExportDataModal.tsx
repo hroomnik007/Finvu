@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { X, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from '../i18n'
+import { DialogHeader } from './DialogHeader'
 import { useModalA11y } from '../hooks/useModalA11y'
 
 export type ExportFormat = 'CSV' | 'PDF' | 'XLSX'
@@ -45,44 +46,9 @@ function MonthPicker({
   const { panelRef, titleId, dialogProps } = useModalA11y({ open: true, onClose })
 
   return (
-    <div
-      className="fade-in"
-      style={{
-        position: 'fixed', inset: 0, zIndex: 1100,
-        background: 'rgba(4,3,8,0.6)',
-        backdropFilter: 'blur(6px)',
-        WebkitBackdropFilter: 'blur(6px)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        padding: 20,
-      }}
-      onClick={e => { if (e.target === e.currentTarget) onClose() }}
-    >
-      <div
-        className="modal-in"
-        ref={panelRef}
-        {...dialogProps}
-        style={{
-          outline: 'none',
-          width: '100%', maxWidth: 320,
-          background: 'var(--aurora-panel)',
-          border: '1px solid var(--aurora-gline)',
-          borderRadius: 20,
-          padding: 18,
-          boxShadow: '0 30px 70px rgba(0,0,0,0.6)',
-        }}
-        onClick={e => e.stopPropagation()}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-          <h2 id={titleId} tabIndex={-1} style={{ margin: 0, outline: 'none', fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, color: 'var(--aurora-hi)' }}>{title}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t.common.close}
-            style={{ width: 26, height: 26, borderRadius: '50%', background: 'var(--aurora-glass)', border: '1px solid transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--aurora-lo)', cursor: 'pointer' }}
-          >
-            <X size={13} />
-          </button>
-        </div>
+    <div className="dlg-overlay fade-in" style={{ zIndex: 1100 }} onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="dlg dlg-in" ref={panelRef} {...dialogProps} style={{ maxWidth: 320 }}>
+        <DialogHeader title={title} titleId={titleId} onClose={onClose} />
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, marginBottom: 14 }}>
           <button
@@ -199,48 +165,9 @@ export function ExportDataModal({ open, onClose, onGenerate, generating }: Expor
 
   return (
     <>
-      <div
-        className="fade-in"
-        style={{
-          position: 'fixed', inset: 0, zIndex: 1000,
-          background: 'rgba(4,3,8,0.6)',
-          backdropFilter: 'blur(6px)',
-          WebkitBackdropFilter: 'blur(6px)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          padding: 20,
-        }}
-        onClick={e => { if (e.target === e.currentTarget) onClose() }}
-      >
-        <div
-          className="modal-in"
-          ref={panelRef}
-          {...dialogProps}
-          style={{
-            outline: 'none', overscrollBehavior: 'contain',
-            width: '100%', maxWidth: 380,
-            background: 'var(--aurora-panel)',
-            border: '1px solid var(--aurora-gline)',
-            borderRadius: 20,
-            padding: 20,
-            boxShadow: '0 30px 70px rgba(0,0,0,0.6)',
-            maxHeight: '90svh',
-            overflowY: 'auto',
-          }}
-          onClick={e => e.stopPropagation()}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
-            <h2 id={titleId} tabIndex={-1} style={{ margin: 0, outline: 'none', fontFamily: "'Outfit', sans-serif", fontSize: 16, fontWeight: 700, color: 'var(--aurora-hi)' }}>
-              {t.settings.exportModalTitle}
-            </h2>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={t.common.close}
-              style={{ width: 28, height: 28, borderRadius: '50%', background: 'var(--aurora-glass)', border: '1px solid transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--aurora-lo)', cursor: 'pointer' }}
-            >
-              <X size={14} />
-            </button>
-          </div>
+      <div className="dlg-overlay fade-in" style={{ zIndex: 1000 }} onClick={e => { if (e.target === e.currentTarget) onClose() }}>
+        <div className="dlg dlg-in" ref={panelRef} {...dialogProps} style={{ maxWidth: 380 }}>
+          <DialogHeader title={t.settings.exportModalTitle} titleId={titleId} onClose={onClose} />
 
           {/* Format segmented control */}
           <div

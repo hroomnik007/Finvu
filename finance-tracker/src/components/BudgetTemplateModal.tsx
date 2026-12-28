@@ -1,6 +1,6 @@
 import { useState } from 'react'
+import { DialogHeader } from './DialogHeader'
 import { useModalA11y } from '../hooks/useModalA11y'
-import { X } from 'lucide-react'
 import { useCategories } from '../hooks/useCategories'
 import { deleteAllCategories } from '../api/categories'
 import { useTranslation } from '../i18n'
@@ -92,68 +92,12 @@ export function BudgetTemplateModal({ onComplete, onClose }: BudgetTemplateModal
   }
 
   return (
-    <div
-      onClick={e => { if (e.target === e.currentTarget && !loading) onClose() }}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 1000,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '16px',
-        backgroundColor: 'rgba(13,10,26,0.88)',
-        backdropFilter: 'blur(8px)',
-      }}
-    >
-      <div
-        ref={panelRef}
-        {...dialogProps}
-        style={{
-          outline: 'none',
-          position: 'relative',
-          width: '100%',
-          maxWidth: '460px',
-          maxHeight: '90vh',
-          background: 'var(--aurora-panel)',
-          border: '1px solid var(--aurora-gline)',
-          borderRadius: '24px',
-          boxShadow: '0 24px 64px rgba(0,0,0,0.5)',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-        }}
-      >
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={loading}
-          aria-label={bt.close}
-          title={bt.close}
-          style={{
-            position: 'absolute', top: 12, right: 12, zIndex: 1,
-            width: 36, height: 36, borderRadius: 10,
-            background: 'rgba(255,255,255,0.06)', border: '1px solid var(--aurora-gline)',
-            color: 'var(--aurora-hi)', cursor: 'pointer',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-          }}
-        >
-          <X size={18} strokeWidth={2} />
-        </button>
-        {/* Scrollable content */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: '28px 24px 0' }}>
-          <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-            <div style={{ fontSize: '44px', marginBottom: '10px' }}>🏦</div>
-            <h2 id={titleId} tabIndex={-1} style={{ outline: 'none', fontSize: '19px', fontWeight: 700, color: 'var(--aurora-hi)', marginBottom: '8px' }}>
-              {bt.title}
-            </h2>
-            <p style={{ fontSize: '13px', color: 'var(--aurora-lo)', lineHeight: 1.5 }}>
-              {bt.subtitle}
-            </p>
-            <p style={{ fontSize: '12px', color: '#FBBF24', lineHeight: 1.5, marginTop: '6px' }}>
-              {bt.replaceWarning}
-            </p>
-          </div>
+    <div className="dlg-overlay fade-in">
+      <div ref={panelRef} {...dialogProps} className="dlg dlg-in" style={{ maxWidth: 460 }}>
+        <DialogHeader title={bt.title} titleId={titleId} onClose={onClose} closeDisabled={loading} />
+        <div className="dlg-body">
+          <p className="dlg-text" style={{ marginBottom: 6 }}>{bt.subtitle}</p>
+          <p className="dlg-text" style={{ color: 'var(--aurora-amber)' }}>{bt.replaceWarning}</p>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', paddingBottom: '8px' }}>
             {TEMPLATES.map(tpl => (
@@ -180,11 +124,11 @@ export function BudgetTemplateModal({ onComplete, onClose }: BudgetTemplateModal
                   <p style={{ fontSize: '15px', fontWeight: 600, color: 'var(--aurora-hi)', marginBottom: '2px' }}>
                     {bt.templates[tpl.id].label}
                   </p>
-                  <p style={{ fontSize: '12px', color: 'var(--aurora-lo)', marginBottom: '6px' }}>{bt.templates[tpl.id].description}</p>
+                  <p style={{ fontSize: '13px', color: 'var(--aurora-lo)', marginBottom: '6px' }}>{bt.templates[tpl.id].description}</p>
                   <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
                     {tpl.categories.map(c => (
                       <span key={c.key} style={{
-                        fontSize: '12px',
+                        fontSize: '13px',
                         padding: '2px 7px',
                         borderRadius: '20px',
                         backgroundColor: c.color + '22',
@@ -202,14 +146,7 @@ export function BudgetTemplateModal({ onComplete, onClose }: BudgetTemplateModal
         </div>
 
         {/* Pinned buttons */}
-        <div style={{
-          padding: '16px 24px',
-          display: 'flex',
-          gap: '12px',
-          borderTop: '1px solid rgba(76,58,138,0.4)',
-          background: 'rgba(13,10,26,0.3)',
-          flexShrink: 0,
-        }}>
+        <div className="dlg-foot">
           <button
             onClick={handleSkip}
             style={{
@@ -232,7 +169,7 @@ export function BudgetTemplateModal({ onComplete, onClose }: BudgetTemplateModal
             style={{
               flex: 2,
               height: '48px',
-              background: selected ? 'var(--aurora-violet)' : 'var(--aurora-glass)',
+              background: selected ? 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))' : 'var(--aurora-glass)',
               border: 'none',
               borderRadius: '14px',
               color: 'white',

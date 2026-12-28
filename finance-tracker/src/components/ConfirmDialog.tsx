@@ -40,26 +40,13 @@ export function ConfirmDialog({ open, message, onConfirm, onCancel, neutral = fa
   const accent = neutral ? 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))' : 'linear-gradient(135deg,#FB7185,#e11d48)'
 
   return createPortal(
-    <div className="fixed inset-0 flex items-center justify-center fade-in" style={{ zIndex: 1200 }}>
-      <div
-        className="absolute inset-0"
-        style={{ backgroundColor: 'rgba(4,3,8,0.6)', backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)' }}
-        onClick={() => { if (!guard.pending) onCancel() }}
-      />
+    <div className="dlg-overlay fade-in" style={{ zIndex: 1200 }} onClick={e => { if (e.target === e.currentTarget && !guard.pending) onCancel() }}>
       <div
         ref={panelRef}
         {...dialogProps}
         aria-describedby={detail ? detailId : undefined}
-        className="relative mx-4 w-full max-w-sm modal-in"
-        style={{
-          background: 'var(--aurora-panel)',
-          border: '1px solid var(--aurora-gline)',
-          borderRadius: 22,
-          padding: 22,
-          boxShadow: '0 30px 70px rgba(0,0,0,0.45)',
-          textAlign: 'center',
-          outline: 'none',
-        }}
+        className="dlg dlg-in"
+        style={{ maxWidth: 384, textAlign: 'center' }}
       >
         {!neutral && (
           <div aria-hidden style={{ width: 44, height: 44, borderRadius: 14, margin: '0 auto 12px', background: 'rgba(251,113,133,.14)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

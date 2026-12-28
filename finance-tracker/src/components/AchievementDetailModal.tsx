@@ -24,14 +24,12 @@ export function AchievementDetailModal({ emoji, color, name, desc, hint, unlocke
     : null
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60"
-      onClick={onClose}
-    >
+    <div className="dlg-overlay fade-in" onClick={onClose}>
       <div
         ref={panelRef}
         {...dialogProps}
-        style={{ background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 22, width: '100%', maxWidth: 360, overflow: 'hidden', outline: 'none' }}
+        className="dlg dlg-in"
+        style={{ maxWidth: 360, padding: 0 }}
         onClick={e => e.stopPropagation()}
       >
         {/* Hero */}
