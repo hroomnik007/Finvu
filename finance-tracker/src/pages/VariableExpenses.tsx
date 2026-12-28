@@ -579,8 +579,6 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
         <NameField label={t.expenses.variable.nameLabel} placeholder={t.expenses.variable.namePlaceholderShort} value={form.note} onChange={note => setForm(f => ({ ...f, note }))} />
         <SuggestedCategoryHint name={quickCategories.find(c => c.id === suggestion.suggestedId)?.name} />
 
-        {canTransfer || form.transfer ? <TransferToggle value={form.transfer} onChange={transfer => setForm(f => ({ ...f, transfer }))} /> : null}
-
         {form.transfer ? null : !newCatMode ? (
           <CategoryPicker
             categories={quickCategories} selectedId={form.categoryId}
@@ -612,6 +610,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
 
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <DateInput compact quick value={form.date} onChange={date => setForm(f => ({ ...f, date }))} />
+          {canTransfer || form.transfer ? <TransferToggle value={form.transfer} onChange={transfer => setForm(f => ({ ...f, transfer }))} /> : null}
         </div>
         {!form.transfer && <TagPicker tags={tags} value={form.tagId} onChange={tagId => setForm(f => ({ ...f, tagId }))} />}
       </CompactModal>

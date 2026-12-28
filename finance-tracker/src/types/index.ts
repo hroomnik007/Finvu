@@ -242,6 +242,8 @@ export interface ApiSavingsGoal {
   color: string | null
   note: string | null
   paused: boolean
+  /** Missing from a backend older than the archive */
+  archivedAt?: string | null
   createdAt: string
   updatedAt: string
   role?: 'owner' | 'member'
@@ -260,6 +262,7 @@ export interface SavingsGoal {
   color?: string
   note?: string
   paused?: boolean
+  archived?: boolean
   sharing?: GoalSharing
 }
 

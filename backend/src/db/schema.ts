@@ -223,6 +223,7 @@ export const savingsGoals = pgTable("savings_goals", {
   color: varchar("color", { length: 7 }),
   note: varchar("note", { length: 500 }),
   paused: boolean("paused").notNull().default(false),
+  archivedAt: timestamp("archived_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

@@ -1,6 +1,6 @@
 import { describeError } from "../lib/safeErrorLog";
 import cron from "node-cron";
-import { and, asc, eq, inArray, lt, or, gte } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lt, or, gte } from "drizzle-orm";
 import { db } from "../db";
 import { users, transactions, categories, savingsGoalMembers, savingsGoals } from "../db/schema";
 import { sendEmail } from "../lib/email";
@@ -83,9 +83,9 @@ export async function buildSummary(
     .select({ owner: users.name, name: savingsGoals.name, saved: savingsGoals.savedAmount, target: savingsGoals.targetAmount, paused: savingsGoals.paused })
     .from(savingsGoals)
     .innerJoin(users, eq(users.id, savingsGoals.userId))
-    .where(family
+    .where(and(isNull(savingsGoals.archivedAt), family
       ? or(eq(savingsGoals.userId, user.id), inArray(savingsGoals.id, acceptedGoals))
-      : eq(savingsGoals.userId, user.id))
+      : eq(savingsGoals.userId, user.id)))
     .orderBy(asc(savingsGoals.createdAt));
 
   // A month before a member's tracking start is empty for that member.

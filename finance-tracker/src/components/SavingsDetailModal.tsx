@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { X, Plus, Trash2, Calendar, Target, CalendarClock } from 'lucide-react'
+import { X, Plus, Trash2, Calendar, Target, CalendarClock, Check, Ellipsis } from 'lucide-react'
 import type { SavingsGoal, Deposit } from '../types'
 import { useTranslation } from '../i18n'
 import { formatDateLocale } from '../utils/format'
@@ -10,6 +10,7 @@ import { useSubmitGuard } from '../hooks/useSubmitGuard'
 import { useSaveFeedback } from '../hooks/useSaveFeedback'
 import { useModalA11y } from '../hooks/useModalA11y'
 import { useFormatters } from '../hooks/useFormatters'
+import { pluralText } from '../utils/plural'
 
 interface SavingsDetailModalProps {
   goal: SavingsGoal | null
@@ -21,6 +22,8 @@ interface SavingsDetailModalProps {
   onDeleteDeposit?: (depositId: string) => Promise<void>
   onPause?: () => Promise<void>
   onResume?: () => Promise<void>
+  onArchive?: (archived: boolean) => Promise<void>
+  onRaiseTarget?: () => void
   formatAmount: (n: number) => string
   /** Shared goal block (N4), shown above Plán */
   shared?: React.ReactNode
@@ -45,7 +48,7 @@ function daysUntil(deadline: string): number {
   return Math.round((target.getTime() - today.getTime()) / 86400000)
 }
 
-export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDelete, onDeposit, onDeleteDeposit, onPause, onResume, formatAmount, shared, currentUserId }: SavingsDetailModalProps) {
+export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDelete, onDeposit, onDeleteDeposit, onPause, onResume, onArchive, onRaiseTarget, formatAmount, shared, currentUserId }: SavingsDetailModalProps) {
   const { t, locale } = useTranslation()
   const { formatPercent } = useFormatters()
   const [depositMode, setDepositMode] = useState(false)
@@ -55,6 +58,7 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
   const feedback = useSaveFeedback()
   const [pauseLoading, setPauseLoading] = useState(false)
   const [animated, setAnimated] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
 
@@ -64,6 +68,7 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
   if (goalId !== animatedFor) {
     setAnimatedFor(goalId)
     setAnimated(false)
+    setMenuOpen(false)
   }
   useEffect(() => {
     if (!goalId) return
@@ -81,8 +86,8 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
   const accent = goal.color ?? 'var(--aurora-violet)'
   const displayPct = animated ? pct : 0
   const remaining = Math.max(0, goal.targetAmount - goal.savedAmount)
-  const passed = !isCompleted && !!goal.deadline && daysUntil(goal.deadline) < 0
-  const monthly = !isCompleted && !goal.paused && goal.deadline && !passed ? calcMonthly(goal) : 0
+  const passed = !!goal.deadline && daysUntil(goal.deadline) < 0
+  const monthly = !goal.paused && goal.deadline && !passed ? calcMonthly(goal) : 0
   const longDate = (d: string) => formatDateLocale(d, locale, { day: 'numeric', month: 'long', year: 'numeric' })
   const numDate = (d: string) => formatDateLocale(d, locale, { day: 'numeric', month: 'numeric', year: 'numeric' })
 
@@ -198,6 +203,65 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
     </div>
   )
 
+  // A reached goal needs a decision, not another deposit; an archived one can only come back
+  if (isCompleted || goal.archived) {
+    const actionBtn: React.CSSProperties = { width: '100%', height: 44, borderRadius: 14, fontSize: 14, fontWeight: 700, border: 'none', cursor: 'pointer', fontFamily: "'Outfit', sans-serif" }
+    const archive = () => { void depositGuard.run(async () => { await onArchive?.(!goal.archived) }) }
+    return (
+      <div className="dlg-overlay fade-in" style={{ zIndex: 60 }} onClick={onClose}>
+        <div className="dlg dlg-in" ref={panelRef} {...dialogProps} style={{ maxWidth: 440 }} onClick={e => { e.stopPropagation(); setMenuOpen(false) }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', position: 'relative' }}>
+            {isMember ? <span /> : (
+              <button type="button" className="dlg-round hit-44" aria-label={t.common.moreActions} title={t.common.moreActions} aria-expanded={menuOpen}
+                onClick={e => { e.stopPropagation(); setMenuOpen(o => !o) }}>
+                <Ellipsis size={16} />
+              </button>
+            )}
+            {menuOpen && (
+              <div className="dlg-menu">
+                <button type="button" onClick={onEdit}>{t.common.edit}</button>
+                {onDelete && <button type="button" onClick={onDelete} style={{ color: 'var(--aurora-rose)' }}>{t.common.delete}</button>}
+              </div>
+            )}
+            <button type="button" className="dlg-round hit-44" onClick={onClose} aria-label={t.common.close} title={t.common.close}><X size={16} /></button>
+          </div>
+
+          <div style={{ textAlign: 'center', marginBottom: 20 }}>
+            <div style={{ width: 64, height: 64, borderRadius: '50%', margin: '0 auto 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: `color-mix(in srgb, ${isCompleted ? 'var(--aurora-emerald)' : accent} 16%, transparent)` }}>
+              {isCompleted
+                ? <Check size={30} color="var(--aurora-emerald)" strokeWidth={2.4} aria-hidden />
+                : (() => { const Icon = SAVINGS_ICON_MAP[goal.icon ?? ''] ?? Target; return <Icon size={28} color={accent} strokeWidth={1.8} aria-hidden /> })()}
+            </div>
+            <h2 id={titleId} tabIndex={-1} style={{ margin: 0, outline: 'none', fontFamily: "'Outfit', sans-serif", fontSize: 16, fontWeight: 600, color: 'var(--aurora-hi)', overflowWrap: 'anywhere' }}>{goal.name}</h2>
+            <div style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 30, color: 'var(--aurora-hi)', letterSpacing: '-0.5px', margin: '2px 0 4px' }}>{formatAmount(goal.savedAmount)}</div>
+            <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', margin: 0 }}>
+              {isCompleted
+                ? [t.savings.reached, deposits.length > 0 && pluralText(deposits.length, t.savings.reachedDeposits, locale)].filter(Boolean).join(' ')
+                : t.savings.pctRemaining.replace('{pct}', formatPercent(Math.floor(pct))).replace('{amount}', formatAmount(remaining))}
+            </p>
+            {goal.note && <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', margin: '6px 0 0' }}>{goal.note}</p>}
+          </div>
+
+          {!isMember && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 20 }}>
+              <button type="button" onClick={archive} disabled={saving} aria-busy={saving} style={{ ...actionBtn, background: 'var(--aurora-violet)', color: '#fff', opacity: saving ? 0.7 : 1 }}>
+                {goal.archived ? t.savings.unarchiveBtn : t.savings.archiveBtn}
+              </button>
+              {!goal.archived && onRaiseTarget && (
+                <button type="button" onClick={onRaiseTarget} style={{ ...actionBtn, background: 'var(--aurora-glass)', color: 'var(--aurora-hi)' }}>{t.savings.raiseTarget}</button>
+              )}
+            </div>
+          )}
+
+          {!goal.archived && isShared && shared}
+
+          <p style={sectionLabelStyle}>{t.savings.depositsTitle}</p>
+          {depositsEl}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="dlg-overlay fade-in" style={{ zIndex: 60 }} onClick={onClose}>
       <div className="dlg dlg-in" ref={panelRef} {...dialogProps} style={{ maxWidth: 440 }} onClick={e => e.stopPropagation()}>
@@ -229,10 +293,10 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
           {formatAmount(goal.savedAmount)} <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-lo)', letterSpacing: 0 }}>{t.savings.ofAmount.replace('{amount}', formatAmount(goal.targetAmount))}</span>
         </div>
         <div role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} style={{ height: 8, borderRadius: 99, background: 'var(--aurora-gline)', overflow: 'hidden', margin: '8px 0 6px' }}>
-          <div style={{ height: '100%', width: `${displayPct}%`, background: isCompleted ? 'var(--aurora-emerald)' : accent, borderRadius: 99, transition: 'width 1s cubic-bezier(0.4,0,0.2,1)' }} />
+          <div style={{ height: '100%', width: `${displayPct}%`, background: accent, borderRadius: 99, transition: 'width 1s cubic-bezier(0.4,0,0.2,1)' }} />
         </div>
         <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', marginBottom: 16 }}>
-          {isCompleted ? `🎉 ${t.savings.completed}` : t.savings.pctRemaining.replace('{pct}', formatPercent(Math.floor(pct))).replace('{amount}', formatAmount(remaining))}
+          {t.savings.pctRemaining.replace('{pct}', formatPercent(Math.floor(pct))).replace('{amount}', formatAmount(remaining))}
         </div>
 
         {/* Actions: Vložiť, then the rest as labelled buttons */}

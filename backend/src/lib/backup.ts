@@ -75,6 +75,8 @@ const goalSchema = z.object({
   color,
   note: z.string().max(500).nullable(),
   paused: z.boolean(),
+  // Missing in files from before the archive (2026-12)
+  archivedAt: z.coerce.date().nullable().optional(),
 });
 
 const depositSchema = z.object({
@@ -168,7 +170,7 @@ export async function buildBackup(userId: string, now = new Date()): Promise<Bac
       })),
       savingsGoals: goals.map(g => ({
         id: g.id, name: g.name, targetAmount: g.targetAmount, savedAmount: g.savedAmount, deadline: g.deadline,
-        icon: g.icon, color: g.color, note: g.note, paused: g.paused,
+        icon: g.icon, color: g.color, note: g.note, paused: g.paused, archivedAt: g.archivedAt,
       })),
       savingsDeposits: deposits.map(d => ({ goalId: d.goalId, amount: d.amount, createdAt: d.createdAt })),
       subscriptionDismissals: dismissals.map(d => d.key),
@@ -329,7 +331,7 @@ export async function restoreBackup(userId: string, backup: Backup, mode: "repla
     for (const part of chunks(newGoals)) {
       const inserted = await tx.insert(savingsGoals).values(part.map(g => ({
         userId, name: g.name, targetAmount: g.targetAmount, savedAmount: g.savedAmount, deadline: g.deadline,
-        icon: g.icon, color: g.color, note: g.note, paused: g.paused,
+        icon: g.icon, color: g.color, note: g.note, paused: g.paused, archivedAt: g.archivedAt ?? null,
       }))).returning({ id: savingsGoals.id });
       part.forEach((g, i) => goalMap.set(g.id, inserted[i].id));
       counts.savingsGoals += inserted.length;

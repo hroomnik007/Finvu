@@ -743,6 +743,23 @@ input[type=number] { -moz-appearance: textfield; }
 }
 .dlg-text { margin: 0 0 16px; font-family: 'Manrope', sans-serif; font-size: 13px; line-height: 1.5; color: var(--aurora-lo); }
 .dlg-foot { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+.dlg-menu {
+  position: absolute; top: 40px; left: 0; z-index: 2; min-width: 160px; padding: 6px;
+  display: flex; flex-direction: column; border-radius: 14px;
+  background: var(--aurora-panel); border: 1px solid var(--aurora-gline); box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+}
+.dlg-menu button, .fold-btn {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; border: none; background: transparent;
+  color: var(--aurora-hi); font-family: 'Manrope', sans-serif; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer;
+}
+.dlg-menu button { padding: 0 12px; border-radius: 10px; }
+.dlg-menu button:hover { background: var(--aurora-glass); }
+/* Quiet link in a card's head ("Zobraziť všetky") */
+.card-link { padding: 0; border: none; background: transparent; color: var(--aurora-cyan); font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+/* One-line row that unfolds the rest of a card */
+.fold-btn { padding: 0; }
+.fold-btn > svg { margin-left: auto; color: var(--aurora-lo); transition: transform 0.2s; }
+.fold-count { font-size: 13px; color: var(--aurora-lo); }
 .dlg-in { animation: modal-in 0.2s ease both; }
 @media (max-width: 767px) {
   .dlg-overlay { align-items: flex-end; padding: 0; }
