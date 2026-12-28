@@ -646,7 +646,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
                 onClick={() => setBulkShared(v)}
                 style={{ ...selectBtnStyle(bulkShared === v), flex: 1, padding: '9px 6px' }}
               >
-                {v === 'keep' ? t.expenses.categories.bulkSharedKeep : v === 'share' ? `👥 ${t.expenses.categories.bulkShare}` : t.expenses.categories.bulkUnshare}
+                {v === 'keep' ? t.expenses.categories.bulkSharedKeep : v === 'share' ? t.expenses.categories.bulkShare : t.expenses.categories.bulkUnshare}
               </button>
             ))}
           </div>
@@ -797,7 +797,6 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
                   .replace('{fixed}', formatAmount(editingSharedFixed.fixedTotal))
                   .replace('{reserve}', formatAmount(parseReserve(limitReserve)))}
               </div>
-              <div style={{ marginTop: 4, color: 'var(--aurora-lo)' }}>{t.expenses.categories.sharedFixedHint}</div>
             </div>
             <div style={{ height: 8 }} />
             <FormField label={t.expenses.categories.limitReserveLabel}>
@@ -850,10 +849,11 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
                 }} />
               </button>
             </div>
-            <p style={{ fontSize: 13, color: 'var(--aurora-faint)', fontFamily: "'Manrope', sans-serif", lineHeight: 1.4, margin: '6px 0 0' }}>
+            {/* The box above already says how the common limit adds up */}
+            {!editingSharedFixed && <p style={{ fontSize: 13, color: 'var(--aurora-faint)', fontFamily: "'Manrope', sans-serif", lineHeight: 1.4, margin: '6px 0 0' }}>
               {/* The rule with fixed payments only where the category has some */}
               {sharedFlag || !editing.hasFixedExpenses ? t.expenses.categories.sharedLimitHint : t.expenses.categories.sharedDesc}
-            </p>
+            </p>}
           </div>
         )}
       </CompactModal>

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, lazy, Suspense } from 'react'
+import { PersonColorsProvider } from './components/PersonColorsProvider'
 import { modalStack } from './utils/modalA11y'
 import { useQueryClient } from '@tanstack/react-query'
 import { AppNav } from './components/AppNav'
@@ -689,7 +690,7 @@ function Root() {
   }, [])
 
   if (routeKey.startsWith('#admin')) return <Suspense fallback={null}><AdminPage /></Suspense>
-  return <PinLockProvider><App /></PinLockProvider>
+  return <PinLockProvider><PersonColorsProvider><App /></PersonColorsProvider></PinLockProvider>
 }
 
 export default Root

@@ -904,9 +904,6 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
               style={{ width: 22, height: 22, borderRadius: '50%', background: 'var(--aurora-gline)', border: 'none', color: 'var(--aurora-hi)', fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
             >+</button>
           </div>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'linear-gradient(135deg,#FBBF24,#f59e0b)', border: '1px solid transparent', borderRadius: 12, padding: '8px 11px', fontSize: 13, color: '#fff', fontWeight: 600, fontFamily: "'Manrope', sans-serif" }}>
-            <Repeat size={12} aria-hidden="true" /> {period === 12 ? t.expenses.fixed.periodYearly : period === 3 ? t.expenses.fixed.periodQuarterly : t.expenses.fixed.recurringShort}
-          </div>
         </div>
         {/* A new fixed expense is dated today and counts from this month on. */}
         {!editing && <ValidFromHint date={todayISO()} />}

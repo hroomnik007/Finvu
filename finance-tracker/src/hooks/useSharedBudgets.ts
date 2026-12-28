@@ -6,12 +6,11 @@ import { isFixedExpenseDue, useFixedExpenses } from './useFixedExpenses'
 import { useVariableExpenses } from './useVariableExpenses'
 import { useBudgetStatus } from './useBudgetStatus'
 import { useHousehold } from './useHousehold'
+import { usePersonColors } from './usePersonColors'
 
 /** A shared category's common limit against what the whole family spent in it. */
 export interface SharedBudget { spent: number; limit: number; percentage: number; split: MemberShare[] }
 
-const ME_COLOR = '#60A5FA'
-const OTHERS = ['#C084FC', '#34D399', '#FBBF24', '#F472B6']
 const key = (n?: string | null) => (n ?? '').trim().toLowerCase()
 
 /**
@@ -26,6 +25,7 @@ export function useSharedBudgets(categories: Category[], month: number, year: nu
   const { variableExpenses } = useVariableExpenses(month, year, 'family')
   const { fixedExpenses } = useFixedExpenses(month, year, 'family')
   const { members } = useHousehold()
+  const { colorOf } = usePersonColors()
   const me = user?.id ?? ''
 
   const shared = useMemo(() => (sharingOn ? categories.filter(c => c.shared) : []), [sharingOn, categories])
@@ -45,12 +45,12 @@ export function useSharedBudgets(categories: Category[], month: number, year: nu
     const people = [...members].sort((a, b) => Number(b.id === me) - Number(a.id === me))
     return (cat: Pick<Category, 'name'>): MemberShare[] => {
       const m = byCat.get(key(cat.name))
-      return people.map((p, i) => ({
+      return people.map(p => ({
         id: p.id, name: p.name, me: p.id === me, amount: m?.get(p.id) ?? 0,
-        color: p.id === me ? ME_COLOR : OTHERS[(i - 1 + OTHERS.length) % OTHERS.length],
+        color: colorOf(p.id).from,
       }))
     }
-  }, [variableExpenses, fixedExpenses, members, me, month, year])
+  }, [variableExpenses, fixedExpenses, members, me, month, year, colorOf])
 
   const sharedBudgetOf = useCallback((categoryId?: string | null): SharedBudget | undefined => {
     const st = familyStatuses.find(b => b.categoryId === categoryId)

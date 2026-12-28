@@ -2,6 +2,13 @@ import type { NotificationFeedItem } from '../api/notifications'
 import type { Translations } from '../i18n/sk'
 import type { Page } from '../App'
 import { pluralText } from './plural'
+import { formatDateLocale, toLocalISO } from './format'
+
+function dueISO(daysUntil: number): string {
+  const d = new Date()
+  d.setDate(d.getDate() + daysUntil)
+  return toLocalISO(d)
+}
 
 /** Display model for one feed item: the amount appears exactly once. */
 export interface NotificationView {
@@ -39,7 +46,7 @@ export function notificationView(item: NotificationFeedItem, t: Translations, fo
         kind: 'fixedDue',
         title: item.label,
         amount: formatAmount(item.amount),
-        desc: n.dueDay.replace('{n}', String(item.dayOfMonth)),
+        desc: formatDateLocale(dueISO(item.daysUntil), locale, { day: 'numeric', month: 'long' }),
         time,
         read: false,
         color: '#60A5FA',

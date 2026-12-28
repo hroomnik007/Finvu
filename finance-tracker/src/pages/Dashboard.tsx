@@ -102,7 +102,8 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
   // Every category with a limit: the grouped budget card picks what needs
   // attention (over → near), lists "as planned" ones and folds the rest into one line
   const limitedBudgetStatuses = useMemo(() => budgetStatuses.filter(b => b.limit > 0), [budgetStatuses])
-  const greeting = getGreeting(displayName, t)
+  // The first name is enough to greet with
+  const greeting = getGreeting(displayName.trim().split(/\s+/)[0] ?? '', t)
 
   const incomes = useMemo(() =>
     householdEnabled && dashView === 'personal'
@@ -525,8 +526,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {savingsGoals.slice(0, 3).map(goal => {
               const pct = goal.targetAmount > 0 ? Math.min((goal.savedAmount / goal.targetAmount) * 100, 100) : 0
-              const pctFixed = pct.toFixed(1)
-              const pctLabel = pct === 0 ? '0%' : pctFixed === '0.0' ? '< 0.1%' : pctFixed + '%'
+              const pctLabel = formatPercent(Math.floor(pct))
               return (
                 <div key={goal.id}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>

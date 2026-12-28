@@ -13,6 +13,7 @@ import { useTranslation } from '../i18n'
 import { pluralForm, pluralText } from '../utils/plural'
 import { parseStatementAmount, statementRowAmount } from '../utils/statementAmount'
 import { useFormatters } from '../hooks/useFormatters'
+import { useCoarsePointer } from '../hooks/useCoarsePointer'
 import { DialogHeader } from './DialogHeader'
 import { useModalA11y } from '../hooks/useModalA11y'
 import { SettingsDropdown } from './SettingsDropdown'
@@ -434,6 +435,8 @@ export function CsvImportModal({ open, onClose, filterType, initialFile }: CsvIm
   const { user, refreshUser } = useAuth()
   const { categories } = useCategories()
   const { data: rules = [] } = useQuery({ queryKey: ['categoryRules'], queryFn: getCategoryRules, enabled: open })
+  // A finger cannot drag a file in
+  const touch = useCoarsePointer()
   const { panelRef, titleId, dialogProps } = useModalA11y({ open, onClose: importing ? undefined : onClose })
   const loadedFile = useRef<File | null>(null)
 
@@ -693,7 +696,7 @@ export function CsvImportModal({ open, onClose, filterType, initialFile }: CsvIm
 
               <div
                 style={{ border: '2px dashed var(--aurora-gline)', borderRadius: 14, padding: '20px 16px', textAlign: 'center', cursor: 'pointer', background: 'color-mix(in srgb, var(--aurora-violet) 3%, transparent)' }}
-                aria-label={t.csv.orClick}
+                aria-label={t.csv.pickFile}
                 {...clickable(() => fileRef.current?.click())}
                 onDragOver={e => { e.preventDefault(); (e.currentTarget as HTMLDivElement).style.borderColor = 'var(--aurora-violet)' }}
                 onDragLeave={e => { (e.currentTarget as HTMLDivElement).style.borderColor = 'var(--aurora-gline)' }}
@@ -701,9 +704,9 @@ export function CsvImportModal({ open, onClose, filterType, initialFile }: CsvIm
               >
                 <Upload size={24} style={{ color: 'var(--aurora-violet-text)', margin: '0 auto 8px', display: 'block' }} />
                 <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', marginBottom: 4 }}>
-                  {format === 'camt053' ? t.csv.dragHereXml : format === 'bank365' ? t.csv.dragHerePdf : format === 'revolut' ? t.csv.dragHereCsvOrPdf : t.csv.dragHere}
+                  {touch ? t.csv.pickFile : format === 'camt053' ? t.csv.dragHereXml : format === 'bank365' ? t.csv.dragHerePdf : format === 'revolut' ? t.csv.dragHereCsvOrPdf : t.csv.dragHere}
                 </p>
-                <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0 }}>{t.csv.orClick}</p>
+                {!touch && <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0 }}>{t.csv.orClick}</p>}
                 <input ref={fileRef} type="file" accept={format === 'camt053' ? XML_ACCEPT : format === 'bank365' ? '.pdf,application/pdf' : format === 'revolut' ? `.csv,text/csv,.pdf,application/pdf,${XML_ACCEPT}` : `.csv,text/csv,${XML_ACCEPT}`} style={{ display: 'none' }}
                   onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = '' }} />
               </div>

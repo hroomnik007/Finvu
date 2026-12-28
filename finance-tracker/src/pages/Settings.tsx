@@ -1,4 +1,5 @@
-import { pluralForm as pluralFormOf } from '../utils/plural'
+import { pluralForm as pluralFormOf, pluralText } from '../utils/plural'
+import { useHousehold } from '../hooks/useHousehold'
 import { appBadgeEnabled, appBadgeSupported, setAppBadgeEnabled } from '../utils/appBadge'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import {
@@ -415,6 +416,7 @@ export function SettingsPage() {
   // ── Household ─────────────────────────────────────────────────────────────
   const householdEnabled = user?.household_enabled ?? false
   const householdId = user?.household_id ?? null
+  const { household } = useHousehold()
   const [householdToggling, setHouseholdToggling] = useState(false)
   const [createName, setCreateName] = useState('')
   const [createLoading, setCreateLoading] = useState(false)
@@ -711,7 +713,6 @@ export function SettingsPage() {
           {activeSection === 'general' && (
             <div className="settings-general-compact">
               <SectionCard>
-                <SectionHeader icon={SlidersHorizontal} label={t.settings.generalSection} />
                 <div className="divide-y divide-white/[0.04]">
                   <SettingRow label={t.settings.language} sublabel={t.settings.languageNote}>
                     <LanguageSwitcher
@@ -763,7 +764,6 @@ export function SettingsPage() {
               {/* Section 1: Mena a začiatok týždňa */}
               <div className="settings-general-compact">
               <SectionCard>
-                <SectionHeader icon={Wallet} label={t.settings.sectionFinance} />
                 {/* One layout for all widths: label left, control right (the desktop
                     2x2 grid put each small control inside a big sunken box) */}
                 <div className="divide-y divide-white/[0.04]">
@@ -815,7 +815,7 @@ export function SettingsPage() {
               <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:gap-5 lg:items-start">
               <SectionCard>
                 <div className="divide-y divide-white/[0.04]">
-                  <SettingRow label={t.settings.householdTitle} sublabel={householdId ? t.settings.householdSubtitleJoined : t.settings.householdSubtitleNew}>
+                  <SettingRow label={t.settings.householdTitle} sublabel={!householdId ? t.settings.householdSubtitleNew : household ? t.settings.householdSubtitleJoined.replace('{name}', household.name).replace('{members}', pluralText(household.members.length, t.settings.householdMembers, locale)) : undefined}>
                     <Toggle checked={householdEnabled} onChange={householdId ? () => {} : handleHouseholdToggle} disabled={householdToggling || !!householdId} />
                   </SettingRow>
                 </div>
@@ -950,7 +950,6 @@ export function SettingsPage() {
             <>
               <div ref={securityRef} id="bezpecnost-section">
               <SectionCard>
-                <SectionHeader icon={Shield} label={t.settings.sectionSecurity} />
                 <div className="divide-y divide-white/[0.04]">
 
                   {/* Zmeniť heslo */}
@@ -959,7 +958,6 @@ export function SettingsPage() {
                     iconColor="var(--aurora-violet)"
                     iconBg="color-mix(in srgb, var(--aurora-violet) 12%, transparent)"
                     label={t.settings.changePasswordAction}
-                    sublabel={t.settings.changePasswordSub}
                     onClick={() => setChangePwOpen(true)}
                   />
 
@@ -1025,7 +1023,6 @@ export function SettingsPage() {
                   iconColor="var(--aurora-rose)"
                   iconBg="rgba(251,113,133,0.12)"
                   label={t.settings.deactivationSection}
-                  sublabel={t.settings.dangerZoneSub}
                   onClick={() => setDeactivationModalOpen(true)}
                 />
               </SectionCard>

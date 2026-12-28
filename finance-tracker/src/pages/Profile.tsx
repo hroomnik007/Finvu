@@ -13,6 +13,7 @@ import { getAchievements, type AchievementState } from '../api/achievements'
 import { visibleAchievements } from '../data/achievements'
 import { AchievementDetailModal } from '../components/AchievementDetailModal'
 import { useSettingsContext } from '../context/SettingsContext'
+import { usePersonColors } from '../hooks/usePersonColors'
 import { isPhotoUrl, avatarSrc, MONOGRAM_PREFIX, MONOGRAM_GRADIENTS, monogramGradientFor } from '../utils/avatar'
 import { useAuth } from '../context/AuthContext'
 
@@ -98,6 +99,7 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
   // eslint-disable-next-line react-hooks/exhaustive-deps -- helpers only read refs
   }, [close, origin])
 
+  const { colorOf, known } = usePersonColors()
   const { profileName: ctxName, profileAvatar: ctxAvatar, setProfile } = useSettingsContext()
   const { user, refreshUser } = useAuth()
   const { t, locale } = useTranslation()
@@ -207,10 +209,12 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
     ? monogramGradientFor(user?.avatarUrl && !isPhotoUrl(user.avatarUrl) ? user.avatarUrl : profileAvatarDraft)
     : null
 
+  // The same colour as in the lists and the share bars
+  const own = user && known(user.id) ? colorOf(user.id) : { from: 'var(--aurora-violet)', to: 'var(--aurora-fuchsia)' }
+
   const stats = [
     { n: txnCount !== null ? String(txnCount) : '—', l: txnCount !== null ? pluralForm(txnCount, t.profile.transactionsForms, locale) : t.profile.transactionsForms.many },
     { n: trackingDays !== null ? String(trackingDays) : '—', l: trackingDays !== null ? pluralForm(trackingDays, t.profile.trackingDaysForms, locale) : t.profile.trackingDaysForms.many },
-    { n: achievementsOf, l: t.profile.achievementsStat },
   ]
 
   return (
@@ -243,15 +247,13 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
           {/* ── Header ── */}
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 4, marginBottom: 16 }}>
             <div style={{ position: 'relative', marginBottom: 8 }}>
-              <div ref={avatarEl} style={{ width: 84, height: 84, borderRadius: '50%', overflow: 'hidden', background: photoUrl ? 'transparent' : avatarMonogram ? `linear-gradient(135deg,${avatarMonogram[0]},${avatarMonogram[1]})` : 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: photoUploading ? 0.6 : 1 }}>
+              <div ref={avatarEl} style={{ width: 84, height: 84, borderRadius: '50%', overflow: 'hidden', background: photoUrl ? 'transparent' : avatarMonogram ? `linear-gradient(135deg,${avatarMonogram[0]},${avatarMonogram[1]})` : `linear-gradient(135deg,${own.from},${own.to})`, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: photoUploading ? 0.6 : 1 }}>
                 {photoUrl ? (
                   <img src={avatarSrc(photoUrl)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
                 ) : avatarMonogram ? (
                   <span style={{ color: 'white', fontWeight: 700, fontSize: 30, fontFamily: "'Outfit', sans-serif" }}>{initial}</span>
                 ) : user?.avatarUrl && !isPhotoUrl(user.avatarUrl) ? (
                   <span style={{ fontSize: 36, lineHeight: 1 }}>{user.avatarUrl}</span>
-                ) : profileAvatarDraft && !isPhotoUrl(profileAvatarDraft) ? (
-                  <span style={{ fontSize: 36, lineHeight: 1 }}>{profileAvatarDraft}</span>
                 ) : (
                   <span style={{ color: 'white', fontWeight: 700, fontSize: 30, fontFamily: "'Outfit', sans-serif" }}>{initial}</span>
                 )}
@@ -297,7 +299,7 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
           </div>
 
           {/* ── Stats that hold for everyone ── */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginBottom: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, marginBottom: 12 }}>
             {stats.map((st, i) => (
               <div key={i} style={{ background: 'var(--aurora-glass)', borderRadius: 14, padding: '10px 6px', textAlign: 'center', minWidth: 0 }}>
                 <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 17, fontWeight: 700, color: 'var(--aurora-hi)', whiteSpace: 'nowrap' }}>{st.n}</div>
