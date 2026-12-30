@@ -46,9 +46,11 @@ export function queuedIncomeRows(queue: readonly QueuedCreate[], monthStr: strin
 export function queuedFixedRows(
   queue: readonly QueuedCreate[],
   monthStr: string | null,
-  decode: (desc: string | null, fallbackDay: number) => { label: string; note: string; dayOfMonth: number },
+  decode: (desc: string | null, fallbackDay: number) => Pick<FixedExpense, 'label' | 'note' | 'dayOfMonth' | 'period' | 'anchorMonth'>,
+  known?: readonly { id?: string }[],
 ): FixedExpense[] {
   return queue
+    .filter(waiting(known))
     .filter(q => q.payload.type === 'expense' && q.payload.isFixed && (!monthStr || ym(q.payload.date) <= monthStr))
     .map(q => {
       const d = decode(q.payload.description ?? null, Number(q.payload.date.substring(8, 10)) || 1)
@@ -57,6 +59,7 @@ export function queuedFixedRows(
         label: d.label,
         note: d.note,
         dayOfMonth: d.dayOfMonth,
+        ...(d.period ? { period: d.period, anchorMonth: d.anchorMonth } : {}),
         amount: q.payload.amount,
         categoryId: q.payload.categoryId ?? null,
         endedOn: null,
