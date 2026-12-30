@@ -920,7 +920,6 @@ export const sk = {
     doneChip: 'Splnené',
     recommendedIn: 'Odporúčaný vklad v {month}',
     recommendedEmpty: 'Žiadny cieľ s budúcim termínom. Pri cieli s termínom tu uvidíš, koľko odložiť tento mesiac.',
-    perMonth: '{amount}/mes.',
     recentEmpty: 'Zatiaľ žiadne. Vklad pridáš v detaile cieľa.',
     planTitle: 'Plán',
     neededMonthly: 'Treba mesačne',

@@ -922,7 +922,6 @@ export const en: Translations = {
     doneChip: 'Reached',
     recommendedIn: 'Suggested deposit in {month}',
     recommendedEmpty: 'No goal with a future deadline. For a goal with a deadline you\'ll see here how much to put aside this month.',
-    perMonth: '{amount}/mo',
     recentEmpty: 'None yet. Add a deposit in the goal\'s detail.',
     planTitle: 'Plan',
     neededMonthly: 'Needed monthly',

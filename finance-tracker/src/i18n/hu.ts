@@ -922,7 +922,6 @@ export const hu: Translations = {
     doneChip: 'Teljesítve',
     recommendedIn: 'Ajánlott befizetés {month}',
     recommendedEmpty: 'Nincs jövőbeli határidejű cél. Határidős célnál itt látod, mennyit tegyél félre ebben a hónapban.',
-    perMonth: '{amount}/hó',
     recentEmpty: 'Még nincs. Befizetést a cél részleteinél adsz hozzá.',
     planTitle: 'Terv',
     neededMonthly: 'Havonta szükséges',
