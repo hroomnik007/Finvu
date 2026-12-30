@@ -405,7 +405,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
         <div style={{ flex: 1, minWidth: 0, paddingTop: 20, paddingLeft: 20, paddingRight: 20, paddingBottom: 'var(--page-pad-bottom)', display: 'flex', flexDirection: 'column', gap: 16 }}>
 
           {/* Hero wallet card */}
-          <HeroCard variant="fixed" compact>
+          <HeroCard variant="expense" compact>
             <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 6 }}>
               {t.expenses.fixed.title} · {t.expenses.fixed.recurringMonthly}
             </div>
@@ -414,11 +414,11 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
               figure={<HeroFigure main={formatAmountParts(animatedFilteredTotal).main} rest={`${formatAmountParts(animatedFilteredTotal).rest}${t.expenses.perMonthSuffix}`} />}
               sub={<>{t.expenses.fixed.yearlyLabel} <b>{formatAmount(filteredTotal * 12)}</b>{monthItems.length > 0 ? ` · ${t.expenses.fixed.statusCount.replace('{paid}', String(paidItems.length)).replace('{total}', String(monthItems.length))}` : ''}</>}
               segments={[
-                { value: paidSum, color: 'var(--aurora-amber)' },
+                { value: paidSum, color: 'var(--aurora-out)' },
                 { value: monthSum - paidSum, color: 'var(--aurora-gline)' },
               ]}
               cells={[
-                { key: 'paid', label: t.expenses.fixed.heroPaid, value: formatAmount(paidSum), dot: 'var(--aurora-amber)' },
+                { key: 'paid', label: t.expenses.fixed.heroPaid, value: formatAmount(paidSum), dot: 'var(--aurora-out)' },
                 { key: 'due', label: t.expenses.fixed.heroDue, value: formatAmount(monthSum - paidSum), dot: 'var(--aurora-gline)' },
                 { key: 'next', label: t.expenses.fixed.nextPayment, value: nextText, color: nextDue && nextDue.tone !== 'neutral' ? nextDue.color : undefined },
               ]}
@@ -441,8 +441,8 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
                       flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '9px 0',
                       borderRadius: 12, fontSize: 13, fontWeight: 600, border: 'none', cursor: 'pointer',
                       transition: 'all 0.15s',
-                      background: isActive ? 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))' : 'transparent',
-                      color: isActive ? '#fff' : 'var(--aurora-lo)',
+                      background: isActive ? 'var(--aurora-fill)' : 'transparent',
+                      color: isActive ? 'var(--aurora-on-fill)' : 'var(--aurora-lo)',
                       fontFamily: "'Manrope', sans-serif",
                     }}
                   >
@@ -986,7 +986,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
                     <input type="month" value={endMonth} onChange={e => e.target.value && setEndMonth(e.target.value)} style={monthInput} />
                   </div>
                   <p style={{ ...small, marginTop: 6 }}>{t.expenses.fixed.endHint}</p>
-                  <button type="button" onClick={async () => { await endFixedExpense(editing.id!, endMonth); closeSheet() }} style={{ marginTop: 8, padding: '7px 14px', borderRadius: 10, border: 'none', background: 'linear-gradient(135deg,#FBBF24,#f59e0b)', color: '#fff', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700 }}>
+                  <button type="button" onClick={async () => { await endFixedExpense(editing.id!, endMonth); closeSheet() }} style={{ marginTop: 8, padding: '7px 14px', borderRadius: 10, border: 'none', background: 'var(--aurora-fill)', color: 'var(--aurora-on-fill)', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700 }}>
                     {t.expenses.fixed.endConfirm}
                   </button>
                 </div>

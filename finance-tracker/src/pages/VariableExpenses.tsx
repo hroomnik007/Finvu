@@ -583,7 +583,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
           <CategoryPicker
             categories={quickCategories} selectedId={form.categoryId}
             onPick={id => { suggestion.pickedManually(); setForm(f => ({ ...f, categoryId: id })) }}
-            extra={<CategoryCircle icon={Plus} label={t.expenses.variable.newCategory} selected={false} accent="#FB7185" onClick={() => setNewCatMode(true)} />}
+            extra={<CategoryCircle icon={Plus} label={t.expenses.variable.newCategory} selected={false} onClick={() => setNewCatMode(true)} />}
           />
         ) : (
           <div style={{ display: 'flex', gap: 8 }}>
@@ -626,7 +626,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
           onCancel={exitSelectMode}
           onSelectAll={() => setSelectedIds(new Set(listed.map(e => e.id!)))}
         >
-          <button onClick={() => setBulkCatOpen(true)} disabled={selectedIds.size === 0} style={{ padding: '8px 16px', borderRadius: 12, border: 'none', cursor: selectedIds.size === 0 ? 'not-allowed' : 'pointer', opacity: selectedIds.size === 0 ? 0.5 : 1, fontWeight: 700, fontSize: 13, color: 'white', background: 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))', fontFamily: "'Outfit', sans-serif" }}>
+          <button onClick={() => setBulkCatOpen(true)} disabled={selectedIds.size === 0} style={{ padding: '8px 16px', borderRadius: 12, border: 'none', cursor: selectedIds.size === 0 ? 'not-allowed' : 'pointer', opacity: selectedIds.size === 0 ? 0.5 : 1, fontWeight: 700, fontSize: 13, color: 'var(--aurora-on-fill)', background: 'var(--aurora-fill)', fontFamily: "'Outfit', sans-serif" }}>
             {t.expenses.variable.bulkChangeCategory}
           </button>
           <button onClick={() => setBulkDeleteOpen(true)} disabled={selectedIds.size === 0} aria-label={t.expenses.categories.bulkDelete} style={{ width: 36, height: 36, borderRadius: 12, border: '1px solid rgba(251,113,133,0.3)', background: 'rgba(251,113,133,0.1)', color: 'var(--aurora-rose)', cursor: selectedIds.size === 0 ? 'not-allowed' : 'pointer', opacity: selectedIds.size === 0 ? 0.5 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

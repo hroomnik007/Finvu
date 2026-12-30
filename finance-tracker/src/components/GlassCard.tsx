@@ -6,21 +6,17 @@ interface GlassCardProps {
   className?: string
   onClick?: () => void
   radius?: number
-  blur?: number
 }
 
-export function GlassCard({ children, style, className, onClick, radius = 20, blur = 16 }: GlassCardProps) {
+export function GlassCard({ children, style, className, onClick, radius = 22 }: GlassCardProps) {
   return (
     <div
-      className={className}
+      className={className ? `glass-card ${className}` : 'glass-card'}
       onClick={onClick}
       style={{
-        background: 'var(--aurora-glass)',
-        // V2: cards are a surface without an outline (Revolut-like)
+        // V2: cards are a surface without an outline; the fill is in .glass-card (index.css)
         border: '1px solid transparent',
         borderRadius: radius,
-        backdropFilter: `blur(${blur}px)`,
-        WebkitBackdropFilter: `blur(${blur}px)`,
         boxShadow: 'var(--aurora-card-shadow)',
         padding: 16,
         ...style,

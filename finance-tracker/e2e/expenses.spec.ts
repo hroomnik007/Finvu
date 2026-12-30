@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test'
-import { login, openFromSidebar, unique } from './helpers'
+import { login, openFromMenu, unique } from './helpers'
 
 test('add a variable expense, see it in the list and the total, then delete it', async ({ page }) => {
   const name = unique('E2E Lidl')
   await login(page)
-  await openFromSidebar(page, 'Výdavky', 'Variabilné')
+  await openFromMenu(page, 'Výdavky', 'Variabilné')
   await expect(page.getByText('Variabilné výdavky').first()).toBeVisible()
 
   await page.getByRole('button', { name: 'Pridať', exact: true }).click()
@@ -41,7 +41,7 @@ test('add a variable expense, see it in the list and the total, then delete it',
   await deleteRow()
   await page.waitForTimeout(5_500)
   await page.reload()
-  await openFromSidebar(page, 'Variabilné')
+  await openFromMenu(page, 'Variabilné')
   await expect(page.getByText('Kaufland', { exact: true }).locator('visible=true').first()).toBeVisible()
   await expect(shown(name)).toHaveCount(0)
 })

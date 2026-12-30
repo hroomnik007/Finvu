@@ -147,10 +147,9 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
   const yearBtn = (color: string, enabled: boolean): React.CSSProperties => ({ width: 26, height: 26, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', cursor: enabled ? 'pointer' : 'default', color, borderRadius: 7 })
 
   return (
-    <div style={{ flex: 1, overflowY: 'auto', padding: '16px 16px var(--page-pad-bottom-nofab)' }}>
-      <div style={{ maxWidth: 1200, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-          <h1 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 20, fontWeight: 700, color: 'var(--aurora-hi)', margin: 0 }}>{t.annual.title}</h1>
+    <div style={{ flex: 1, overflowY: 'auto', padding: '4px 20px var(--page-pad-bottom-nofab)' }}>
+      <div style={{ maxWidth: 1292, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           {/* Export sits next to the year it exports; V1: PDF report or CSV table */}
           <div ref={exportRef} style={{ position: 'relative' }}>

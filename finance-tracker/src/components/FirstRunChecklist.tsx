@@ -117,7 +117,7 @@ export function FirstRunChecklist({ onNavigate, onOpenTemplate, onSetTrackingSta
               <span className="sr-only">{tr.done}</span>
             ) : (
               <button type="button" onClick={() => act(s.id)} aria-label={title}
-                style={{ minHeight: 36, padding: '6px 14px', borderRadius: 10, border: 'none', cursor: 'pointer', flexShrink: 0, background: s.id === nextId ? 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))' : 'var(--aurora-hover)', color: s.id === nextId ? '#fff' : 'var(--aurora-hi)', fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 600 }}>
+                style={{ minHeight: 36, padding: '6px 14px', borderRadius: 10, border: 'none', cursor: 'pointer', flexShrink: 0, background: s.id === nextId ? 'var(--aurora-fill)' : 'var(--aurora-hover)', color: s.id === nextId ? 'var(--aurora-on-fill)' : 'var(--aurora-hi)', fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 600 }}>
                 {cta}
               </button>
             )}

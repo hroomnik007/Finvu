@@ -12,10 +12,9 @@ export async function login(page: Page) {
   await expect(signedIn(page)).toBeVisible()
 }
 
-/** Opens a page from the desktop sidebar. */
-export async function openFromSidebar(page: Page, ...names: string[]) {
-  const nav = page.locator('aside:not([aria-hidden="true"])').first()
-  for (const name of names) await nav.getByRole('button', { name, exact: true }).click()
+/** Opens a page from the top menu (desktop): header pills, icons and the expense tabs. */
+export async function openFromMenu(page: Page, ...names: string[]) {
+  for (const name of names) await page.getByRole('button', { name, exact: true }).locator('visible=true').first().click()
 }
 
 /** A name no seeded or earlier row has, so a test only sees its own data. */

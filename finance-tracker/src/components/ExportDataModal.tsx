@@ -20,7 +20,7 @@ interface ExportDataModalProps {
   generating?: boolean
 }
 
-const GRADIENT = 'linear-gradient(135deg, var(--aurora-violet), var(--aurora-fuchsia))'
+const GRADIENT = 'var(--aurora-fill)'
 
 const FORMATS: ExportFormat[] = ['CSV', 'PDF', 'XLSX']
 
@@ -90,7 +90,7 @@ function MonthPicker({
                   fontFamily: "'Outfit', sans-serif",
                   background: isSelected ? GRADIENT : 'var(--aurora-glass)',
                   border: isSelected ? 'none' : '1px solid transparent',
-                  color: isSelected ? '#fff' : isFuture ? 'var(--aurora-faint)' : 'var(--aurora-lo)',
+                  color: isSelected ? 'var(--aurora-on-fill)' : isFuture ? 'var(--aurora-faint)' : 'var(--aurora-lo)',
                   opacity: isFuture ? 0.4 : 1,
                   cursor: isFuture ? 'not-allowed' : 'pointer',
                   transition: 'all 0.15s',
@@ -186,7 +186,7 @@ export function ExportDataModal({ open, onClose, onGenerate, generating }: Expor
                   flex: 1, padding: '9px 0', borderRadius: 10, border: 'none',
                   fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700,
                   background: format === f ? GRADIENT : 'transparent',
-                  color: format === f ? '#fff' : 'var(--aurora-lo)',
+                  color: format === f ? 'var(--aurora-on-fill)' : 'var(--aurora-lo)',
                   cursor: 'pointer', transition: 'all 0.15s',
                 }}
               >
@@ -235,7 +235,7 @@ export function ExportDataModal({ open, onClose, onGenerate, generating }: Expor
             onClick={() => onGenerate(format, { fromYear, fromMonth, toYear, toMonth })}
             style={{
               width: '100%', height: 48, borderRadius: 14, border: 'none',
-              background: GRADIENT, color: '#fff', fontSize: 14.5, fontWeight: 700,
+              background: GRADIENT, color: 'var(--aurora-on-fill)', fontSize: 14.5, fontWeight: 700,
               fontFamily: "'Outfit', sans-serif", cursor: generating ? 'wait' : 'pointer',
               opacity: generating ? 0.6 : 1, transition: 'all 0.2s',
               boxShadow: '0 8px 22px color-mix(in srgb, var(--aurora-violet) 40%, transparent)',

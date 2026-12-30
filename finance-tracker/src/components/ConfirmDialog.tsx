@@ -37,7 +37,7 @@ export function ConfirmDialog({ open, message, onConfirm, onCancel, neutral = fa
 
   if (!open) return null
 
-  const accent = neutral ? 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))' : 'linear-gradient(135deg,#FB7185,#e11d48)'
+  const accent = neutral ? 'var(--aurora-fill)' : 'linear-gradient(135deg,#FB7185,#e11d48)'
 
   return createPortal(
     <div className="dlg-overlay fade-in" style={{ zIndex: 1200 }} onClick={e => { if (e.target === e.currentTarget && !guard.pending) onCancel() }}>
@@ -70,7 +70,7 @@ export function ConfirmDialog({ open, message, onConfirm, onCancel, neutral = fa
             onClick={() => { void guard.run(onConfirm) }}
             disabled={guard.pending}
             aria-busy={guard.pending}
-            style={{ flex: 1, background: accent, color: '#fff', border: 'none', borderRadius: 14, minHeight: 46, fontSize: 15, fontWeight: 700, cursor: guard.pending ? 'progress' : 'pointer', fontFamily: "'Manrope', sans-serif", display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+            style={{ flex: 1, background: accent, color: neutral ? 'var(--aurora-on-fill)' : '#fff', border: 'none', borderRadius: 14, minHeight: 46, fontSize: 15, fontWeight: 700, cursor: guard.pending ? 'progress' : 'pointer', fontFamily: "'Manrope', sans-serif", display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
           >
             {guard.pending && <Loader2 size={16} className="animate-spin" aria-hidden />}
             {confirmLabel ?? (neutral ? t.common.confirm : t.common.delete)}

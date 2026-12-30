@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login, openFromSidebar, unique } from './helpers'
+import { login, openFromMenu, unique } from './helpers'
 
 function today(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bratislava' }).format(new Date())
@@ -21,7 +21,7 @@ test('import a Revolut CSV statement and find its rows among the expenses', asyn
   ].join('\n')
 
   await login(page)
-  await openFromSidebar(page, 'Nastavenia')
+  await openFromMenu(page, 'Nastavenia')
   await page.getByRole('button', { name: 'Dáta', exact: true }).first().click()
   await page.getByRole('button', { name: 'Importovať', exact: true }).click()
 
@@ -44,6 +44,6 @@ test('import a Revolut CSV statement and find its rows among the expenses', asyn
   await expect(dialog.getByRole('button', { name: /^Importovať \(0\)/ })).toBeDisabled()
 
   await page.keyboard.press('Escape')
-  await openFromSidebar(page, 'Výdavky', 'Variabilné')
+  await openFromMenu(page, 'Výdavky', 'Variabilné')
   await expect(page.getByText(shop, { exact: true }).locator('visible=true').first()).toBeVisible()
 })

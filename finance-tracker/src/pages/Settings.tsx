@@ -22,7 +22,7 @@ import { deleteAllTransactions } from '../lib/deleteAllTransactions'
 import { createHousehold, joinHousehold, toggleHousehold } from '../api/households'
 import {
   resolveTheme, applyAccentColor, applyBackgroundColor, bgColorStorageKey, defaultBgColor,
-  DEFAULT_ACCENT_COLOR, type ResolvedTheme,
+  DEFAULT_ACCENT_COLOR, ACCENT_COLOR_KEY, INK_ACCENT, type ResolvedTheme,
 } from '../utils/theme'
 import { useSettingsContext } from '../context/SettingsContext'
 import { LanguageSwitcher } from '../components/LanguageSwitcher'
@@ -150,7 +150,7 @@ export function SettingsPage() {
 
   // Apply saved appearance preferences on mount + navigate to section
   useEffect(() => {
-    const savedAccent = loadLocalPref<string>('accent_color', DEFAULT_ACCENT_COLOR)
+    const savedAccent = loadLocalPref<string>(ACCENT_COLOR_KEY, DEFAULT_ACCENT_COLOR)
     const savedCompact = loadLocalPref<boolean>(compactStorageKey, compactDefault)
     const html = document.documentElement
     applyAccentColor(savedAccent)
@@ -184,7 +184,7 @@ export function SettingsPage() {
   }, [])
 
   const [accentColor, setAccentColorState] = useState<string>(() =>
-    loadLocalPref<string>('accent_color', DEFAULT_ACCENT_COLOR)
+    loadLocalPref<string>(ACCENT_COLOR_KEY, DEFAULT_ACCENT_COLOR)
   )
   const [compactMode, setCompactModeState] = useState<boolean>(() =>
     loadLocalPref<boolean>(compactStorageKey, compactDefault)
@@ -216,7 +216,7 @@ export function SettingsPage() {
 
   function handleAccentChange(color: string) {
     setAccentColorState(color)
-    saveLocalPref('accent_color', color)
+    saveLocalPref(ACCENT_COLOR_KEY, color)
     applyAccentColor(color)
   }
 
@@ -528,10 +528,9 @@ export function SettingsPage() {
   return (
     <div className="w-full" style={{ paddingBottom: 'var(--page-pad-bottom-nofab)' }}>
 
-      {/* Settings page header — desktop: always the plain title.
+      {/* Settings page header — desktop: the title is in the top bar.
           Mobile: plain title on the level-1 list, back-arrow + category
           name once drilled into a level-2 sub-page. */}
-      <h1 className="hidden lg:block" style={{ fontFamily: "'Outfit', sans-serif", fontSize: 22, fontWeight: 700, color: 'var(--aurora-hi)', letterSpacing: '-0.3px', margin: '0 0 16px' }}>{t.settings.title}</h1>
 
       <div className="lg:hidden">
         {mobileLevel === 'list' ? (
@@ -565,9 +564,9 @@ export function SettingsPage() {
                   style={{
                     display: 'flex', alignItems: 'center', gap: 8, width: '100%',
                     padding: '10px 14px', borderRadius: 12,
-                    background: isActive ? 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))' : 'transparent',
+                    background: isActive ? 'var(--aurora-fill)' : 'transparent',
                     border: '1px solid transparent',
-                    color: isActive ? '#fff' : 'var(--aurora-lo)',
+                    color: isActive ? 'var(--aurora-on-fill)' : 'var(--aurora-lo)',
                     fontFamily: "'Manrope', sans-serif",
                     fontSize: 13, fontWeight: 600, textAlign: 'left',
                     cursor: 'pointer', transition: 'all 0.15s',
@@ -658,8 +657,8 @@ export function SettingsPage() {
                         aria-label={t.settings[c.name]}
                         style={{
                           width: 32, height: 32, borderRadius: '50%', cursor: 'pointer',
-                          border: 'none', backgroundColor: c.value, flexShrink: 0,
-                          outline: accentColor === c.value ? `3px solid ${c.value}` : 'none',
+                          border: 'none', backgroundColor: c.value === INK_ACCENT ? 'var(--aurora-hi)' : c.value, flexShrink: 0,
+                          outline: accentColor === c.value ? `3px solid ${c.value === INK_ACCENT ? 'var(--aurora-hi)' : c.value}` : 'none',
                           outlineOffset: 3, transition: 'transform 0.15s',
                           display: 'flex', alignItems: 'center', justifyContent: 'center',
                         }}
@@ -667,7 +666,7 @@ export function SettingsPage() {
                       >
                         {accentColor === c.value && (
                           <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                            <path d="M2.5 7L5.5 10L11.5 4" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                            <path d="M2.5 7L5.5 10L11.5 4" stroke={c.value === INK_ACCENT ? 'var(--aurora-bg)' : '#fff'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                           </svg>
                         )}
                       </button>
@@ -784,8 +783,8 @@ export function SettingsPage() {
                           style={{
                             padding: '5px 16px', borderRadius: 7, fontSize: 13,
                             fontWeight: settings.firstDayOfWeek === day ? 600 : 400,
-                            background: settings.firstDayOfWeek === day ? 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))' : 'transparent',
-                            color: settings.firstDayOfWeek === day ? 'white' : 'var(--aurora-lo)',
+                            background: settings.firstDayOfWeek === day ? 'var(--aurora-fill)' : 'transparent',
+                            color: settings.firstDayOfWeek === day ? 'var(--aurora-on-fill)' : 'var(--aurora-lo)',
                             border: 'none', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", transition: 'all 0.15s',
                           }}
                         >
@@ -836,7 +835,7 @@ export function SettingsPage() {
                         <button
                           onClick={handleCreateHousehold}
                           disabled={createLoading || !createName.trim()}
-                          style={{ background: 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))', color: 'white', border: 'none', borderRadius: 10, padding: 12, fontSize: 14, fontWeight: 600, cursor: 'pointer', width: '100%', fontFamily: "'Outfit', sans-serif", opacity: (createLoading || !createName.trim()) ? 0.4 : 1 }}
+                          style={{ background: 'var(--aurora-fill)', color: 'var(--aurora-on-fill)', border: 'none', borderRadius: 10, padding: 12, fontSize: 14, fontWeight: 600, cursor: 'pointer', width: '100%', fontFamily: "'Outfit', sans-serif", opacity: (createLoading || !createName.trim()) ? 0.4 : 1 }}
                         >
                           {createLoading ? t.settings.householdCreating : t.settings.householdCreateBtn}
                         </button>
@@ -856,7 +855,7 @@ export function SettingsPage() {
                         <button
                           onClick={handleJoinHousehold}
                           disabled={joinLoading || !joinCode.trim()}
-                          style={{ background: 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))', color: 'white', border: 'none', borderRadius: 10, padding: 12, fontSize: 14, fontWeight: 600, cursor: 'pointer', width: '100%', fontFamily: "'Outfit', sans-serif", opacity: (joinLoading || !joinCode.trim()) ? 0.4 : 1 }}
+                          style={{ background: 'var(--aurora-fill)', color: 'var(--aurora-on-fill)', border: 'none', borderRadius: 10, padding: 12, fontSize: 14, fontWeight: 600, cursor: 'pointer', width: '100%', fontFamily: "'Outfit', sans-serif", opacity: (joinLoading || !joinCode.trim()) ? 0.4 : 1 }}
                         >
                           {joinLoading ? t.settings.householdJoining : t.settings.householdJoinBtn}
                         </button>
@@ -1039,7 +1038,7 @@ export function SettingsPage() {
                   <SettingRow label={t.settings.exportWhat} sublabel={t.settings.exportDataSub}>
                     <button
                       onClick={() => setExportModalOpen(true)}
-                      style={{ padding: '7px 14px', borderRadius: 10, fontSize: 13, fontWeight: 700, background: 'linear-gradient(135deg, var(--aurora-violet), var(--aurora-fuchsia))', border: 'none', color: '#fff', cursor: 'pointer', fontFamily: "'Outfit', sans-serif" }}
+                      style={{ padding: '7px 14px', borderRadius: 10, fontSize: 13, fontWeight: 700, background: 'var(--aurora-fill)', border: 'none', color: 'var(--aurora-on-fill)', cursor: 'pointer', fontFamily: "'Outfit', sans-serif" }}
                     >
                       {t.settings.exportShort}
                     </button>
@@ -1047,7 +1046,7 @@ export function SettingsPage() {
                   <SettingRow label={t.settings.importStatement} sublabel={t.settings.importStatementSub}>
                     <button
                       onClick={() => setCsvImportOpen(true)}
-                      style={{ padding: '7px 14px', borderRadius: 10, fontSize: 13, fontWeight: 700, background: 'linear-gradient(135deg, var(--aurora-violet), var(--aurora-fuchsia))', border: 'none', color: '#fff', cursor: 'pointer', fontFamily: "'Outfit', sans-serif" }}
+                      style={{ padding: '7px 14px', borderRadius: 10, fontSize: 13, fontWeight: 700, background: 'var(--aurora-fill)', border: 'none', color: 'var(--aurora-on-fill)', cursor: 'pointer', fontFamily: "'Outfit', sans-serif" }}
                     >
                       {t.settings.importShort}
                     </button>
@@ -1064,7 +1063,7 @@ export function SettingsPage() {
                   <SettingRow label={t.settings.backupWhat} sublabel={t.backup.downloadSub}>
                     <button
                       onClick={() => setBackupModal('download')}
-                      style={{ padding: '7px 14px', borderRadius: 10, fontSize: 13, fontWeight: 700, background: 'linear-gradient(135deg, var(--aurora-violet), var(--aurora-fuchsia))', border: 'none', color: '#fff', cursor: 'pointer', fontFamily: "'Outfit', sans-serif" }}
+                      style={{ padding: '7px 14px', borderRadius: 10, fontSize: 13, fontWeight: 700, background: 'var(--aurora-fill)', border: 'none', color: 'var(--aurora-on-fill)', cursor: 'pointer', fontFamily: "'Outfit', sans-serif" }}
                     >
                       {t.settings.downloadShort}
                     </button>

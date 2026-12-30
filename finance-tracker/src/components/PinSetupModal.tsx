@@ -196,7 +196,7 @@ export function PinSetupModal({ open, onClose, onSetPin, identityCheck = null, o
                 <button
                   type="button"
                   onClick={() => googleReauth()}
-                  style={{ height: 44, width: '100%', borderRadius: 10, fontSize: 14, fontWeight: 600, background: 'var(--violet)', color: 'white', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}
+                  style={{ height: 44, width: '100%', borderRadius: 10, fontSize: 14, fontWeight: 600, background: 'var(--aurora-fill)', color: 'var(--aurora-on-fill)', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}
                 >
                   {t.auth.continueWithGoogle}
                 </button>
@@ -220,7 +220,7 @@ export function PinSetupModal({ open, onClose, onSetPin, identityCheck = null, o
                 <button
                   onClick={submitIdentityPassword}
                   disabled={!identityPassword}
-                  style={{ height: 44, width: '100%', borderRadius: 10, fontSize: 14, fontWeight: 600, background: 'var(--violet)', color: 'white', border: 'none', cursor: identityPassword ? 'pointer' : 'not-allowed', opacity: identityPassword ? 1 : 0.5, fontFamily: 'inherit' }}
+                  style={{ height: 44, width: '100%', borderRadius: 10, fontSize: 14, fontWeight: 600, background: 'var(--aurora-fill)', color: 'var(--aurora-on-fill)', border: 'none', cursor: identityPassword ? 'pointer' : 'not-allowed', opacity: identityPassword ? 1 : 0.5, fontFamily: 'inherit' }}
                 >
                   {t.common.continue}
                 </button>

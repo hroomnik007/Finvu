@@ -203,21 +203,13 @@ export function NotificationCenter({ onNavigate }: NotificationCenterProps) {
       <button
         ref={btnRef}
         type="button"
-        className="hit-44"
+        className="top-icon"
         onClick={() => (open ? setOpen(false) : openDropdown())}
         aria-label={unreadCount > 0 ? t.notifications.unreadAria.replace('{n}', String(unreadCount)) : t.notifications.ariaLabel}
         aria-expanded={open}
         aria-haspopup="dialog"
-        style={{
-          width: 36, height: 36, borderRadius: '50%',
-          background: open ? 'var(--aurora-hover)' : 'var(--aurora-glass)',
-          border: '1px solid transparent',
-          cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-          color: 'var(--aurora-lo)', flexShrink: 0, position: 'relative',
-          transition: 'background 0.15s',
-        }}
       >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/>
           <path d="M13.73 21a2 2 0 01-3.46 0"/>
         </svg>
@@ -225,7 +217,7 @@ export function NotificationCenter({ onNavigate }: NotificationCenterProps) {
           <span style={{
             position: 'absolute', top: -2, right: -2,
             minWidth: 16, height: 16, borderRadius: 99,
-            background: '#DC2626', border: '2px solid var(--bg)',
+            background: '#DC2626', border: '2px solid var(--aurora-bg)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: 13, fontWeight: 700, color: 'white',
             fontFamily: "'DM Mono', monospace",

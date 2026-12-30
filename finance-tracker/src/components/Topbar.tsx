@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
-import type { CSSProperties } from 'react'
+import type { ReactNode } from 'react'
 import type { Page } from '../App'
-import { ChevronLeft, ChevronRight, ChevronDown, Sun, Moon, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ChevronDown, Plus, Settings, Sun, Moon, Search } from 'lucide-react'
 import { useTranslation } from '../i18n'
 import { useAuth } from '../context/AuthContext'
 import { usePersonColors } from '../hooks/usePersonColors'
@@ -9,8 +9,19 @@ import { isPhotoUrl, avatarSrc, monogramGradientFor } from '../utils/avatar'
 import { NotificationCenter } from './NotificationCenter'
 import type { ProfileOrigin } from '../pages/Profile'
 import { clickable } from '../a11y/clickable'
+import { useFormatters } from '../hooks/useFormatters'
+import { useSettingsContext } from '../context/SettingsContext'
+import { EXPENSE_MENU_PAGES } from '../utils/bottomNav'
+import type { Translations } from '../i18n/sk'
 
 const MONTH_PAGES: Page[] = ['dashboard', 'income', 'variable-expenses', 'fixed-expenses', 'household']
+
+// From 18:00 until morning: "Dobrou noc" / "Good night" is a goodbye, not a greeting
+function greeting(hour: number, t: Translations): string {
+  if (hour >= 5 && hour < 12) return t.dashboard.greetingMorning
+  if (hour >= 12 && hour < 18) return t.dashboard.greetingDay
+  return t.dashboard.greetingEvening
+}
 
 interface TopbarProps {
   page: Page
@@ -21,14 +32,16 @@ interface TopbarProps {
   onDashViewChange: (v: 'personal' | 'family') => void
   /** The avatar's centre and size: the phone profile grows out of it (PR) */
   onOpenProfile: (origin?: ProfileOrigin) => void
-  onOpenAdd?: () => void
-  onNavigate?: (page: Page) => void
+  onOpenAdd: () => void
+  onNavigate: (page: Page) => void
   onToggleTheme: () => void
 }
 
 export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewChange, onOpenProfile, onOpenAdd, onNavigate, onToggleTheme }: TopbarProps) {
   const { t } = useTranslation()
   const { user } = useAuth()
+  const { formatLongDate } = useFormatters()
+  const { profileName } = useSettingsContext()
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try {
       const current = document.documentElement.getAttribute('data-theme')
@@ -50,8 +63,8 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
   // Only the overviews switch between own and family figures; Príjmy, Výdavky and
   // Kategórie are always the user's own (family data lives in Domácnosť)
   const showToggle = householdEnabled && (page === 'dashboard' || page === 'annual')
-  // Hľadať only searches: no Pridať there (phone or desktop)
-  const showAdd = !(['household', 'settings', 'search'] as string[]).includes(page)
+  // Hľadať only searches: no Pridať there. On phones the button is in the bottom bar
+  const showAdd = !(['household', 'settings', 'search', 'annual'] as string[]).includes(page)
 
   const minDate = useMemo(() => {
     const src = user?.tracking_start_date ?? user?.createdAt
@@ -75,10 +88,6 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
     else onMonthChange(month + 1, year)
   }
 
-  const divider = (
-    <div style={{ width: 1, height: 24, background: 'var(--aurora-gline)', flexShrink: 0 }} />
-  )
-
   const logoMark = (size: number) => (
     <img
       src="/logo.svg"
@@ -88,35 +97,7 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
     />
   )
 
-  const monthNav = (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 2, background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 20, padding: 3, flexShrink: 0 }}>
-      <button
-        type="button"
-        className="hit-44"
-        onClick={prevMonth}
-        disabled={!canGoPrev}
-        aria-label={t.common.prevMonth}
-        title={t.common.prevMonth}
-        style={{ width: 26, height: 26, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', cursor: canGoPrev ? 'pointer' : 'default', color: canGoPrev ? 'var(--aurora-lo)' : 'var(--aurora-faint)', borderRadius: 7 }}
-        onMouseEnter={e => { if (canGoPrev) (e.currentTarget as HTMLElement).style.background = 'var(--aurora-hover)' }}
-        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent' }}
-      >
-        <ChevronLeft size={14} />
-      </button>
-      <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", whiteSpace: 'nowrap', padding: '0 8px', minWidth: 96, textAlign: 'center' }}>
-        {t.months[month - 1]} {year}
-      </span>
-      <button type="button" className="hit-44" onClick={nextMonth} aria-label={t.common.nextMonth} title={t.common.nextMonth} style={{ width: 26, height: 26, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--aurora-lo)', borderRadius: 7 }}
-        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--aurora-hover)' }}
-        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent' }}
-      >
-        <ChevronRight size={14} />
-      </button>
-    </div>
-  )
-
-  // Phone: the month is the heading of the row under the top bar; tapping it
-  // opens a month grid (year ‹ › on top), arrows step one month
+  // Tapping the month opens a month grid (year ‹ › on top), arrows step one month
   // The picker remembers where it was opened, so a new page or month closes it
   const pickerKey = `${page}|${year}-${month}`
   const [pickerOpenOn, setPickerOpenOn] = useState<string | null>(null)
@@ -140,13 +121,13 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
       onClick={dir < 0 ? prevMonth : nextMonth}
       disabled={dir < 0 && !canGoPrev}
       aria-label={dir < 0 ? t.common.prevMonth : t.common.nextMonth}
-      style={{ width: 28, height: 28, display: 'grid', placeItems: 'center', background: 'transparent', border: 'none', borderRadius: 8, cursor: dir < 0 && !canGoPrev ? 'default' : 'pointer', color: dir < 0 && !canGoPrev ? 'var(--aurora-faint)' : 'var(--aurora-lo)', flexShrink: 0 }}
+      style={{ width: 38, height: 42, display: 'grid', placeItems: 'center', background: 'transparent', border: 'none', borderRadius: 99, cursor: dir < 0 && !canGoPrev ? 'default' : 'pointer', color: dir < 0 && !canGoPrev ? 'var(--aurora-faint)' : 'var(--aurora-lo)', flexShrink: 0 }}
     >
       {dir < 0 ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
     </button>
   )
-  const mobileMonth = (
-    <div ref={pickerRef} style={{ position: 'relative', display: 'flex', alignItems: 'center', minWidth: 0 }}>
+  const monthNav = (
+    <div ref={pickerRef} className="top-pill" style={{ position: 'relative' }}>
       {stepBtn(-1)}
       <button
         type="button"
@@ -156,15 +137,16 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
         aria-label={`${t.common.chooseMonth}: ${t.months[month - 1]} ${year}`}
         style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0, background: 'transparent', border: 'none', cursor: 'pointer', padding: '4px 2px', color: 'var(--aurora-hi)' }}
       >
-        <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 17, fontWeight: 700, letterSpacing: '-0.2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          {t.months[month - 1]} {year}
+        <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {/* Beside the Moje/Rodinné switch a phone has room only for the short name */}
+          {showToggle ? <><span className="lg:hidden">{t.monthsShort[month - 1]}</span><span className="hidden lg:inline">{t.months[month - 1]}</span></> : t.months[month - 1]} {year}
         </span>
         <ChevronDown size={15} color="var(--aurora-lo)" style={{ flexShrink: 0, transform: pickerOpen ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }} />
       </button>
       {stepBtn(1)}
       {pickerOpen && (
-        <div role="dialog" aria-label={t.common.chooseMonth} style={{
-          position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 60, width: 264, padding: 12,
+        <div role="dialog" className="on-panel" aria-label={t.common.chooseMonth} style={{
+          position: 'absolute', top: 'calc(100% + 6px)', ...(showToggle ? { left: 0 } : { right: 0 }), zIndex: 60, width: 264, padding: 12,
           borderRadius: 16, background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', boxShadow: 'var(--aurora-card-shadow)',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
@@ -192,8 +174,8 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
                   style={{
                     height: 36, borderRadius: 10, border: 'none', cursor: off ? 'default' : 'pointer',
                     fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: on ? 700 : 500,
-                    background: on ? 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))' : 'transparent',
-                    color: on ? '#fff' : off ? 'var(--aurora-faint)' : 'var(--aurora-hi)',
+                    background: on ? 'var(--aurora-fill)' : 'transparent',
+                    color: on ? 'var(--aurora-on-fill)' : off ? 'var(--aurora-faint)' : 'var(--aurora-hi)',
                   }}
                 >
                   {label}
@@ -207,7 +189,7 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
   )
 
   const familyToggle = (
-    <div role="group" aria-label={t.common.viewScope} style={{ display: 'flex', borderRadius: 20, background: 'var(--aurora-glass)', border: '1px solid transparent', padding: 2, gap: 2 }}>
+    <div role="group" aria-label={t.common.viewScope} className="top-pill" style={{ padding: 3 }}>
       {(['personal', 'family'] as const).map(v => (
         <button
           key={v}
@@ -216,9 +198,9 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
           aria-pressed={dashView === v}
           onClick={() => onDashViewChange(v)}
           style={{
-            height: 26, padding: '0 10px', borderRadius: 18, fontSize: 13, fontWeight: 600, border: 'none', cursor: 'pointer',
-            background: dashView === v ? 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))' : 'transparent',
-            color: dashView === v ? '#fff' : 'var(--aurora-lo)',
+            height: 38, padding: '0 13px', borderRadius: 99, fontSize: 14, fontWeight: 700, border: 'none', cursor: 'pointer',
+            background: dashView === v ? 'var(--aurora-fill)' : 'transparent',
+            color: dashView === v ? 'var(--aurora-on-fill)' : 'var(--aurora-lo)',
             fontFamily: "'Manrope', sans-serif",
             transition: 'all 0.15s',
           }}
@@ -265,7 +247,6 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
       const el = e.target as HTMLElement | null
       if (el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))) return
       if (document.querySelector('[role="dialog"]')) return
-      if (!onNavigate) return
       e.preventDefault()
       onNavigate('search')
     }
@@ -273,115 +254,109 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
     return () => window.removeEventListener('keydown', onKey)
   }, [onNavigate])
 
-  const searchBtn = (
+  const iconBtn = (label: string, icon: ReactNode, onClick: () => void, opts: { title?: string; current?: boolean; className?: string } = {}) => (
     <button
       type="button"
-      className="hit-44"
-      onClick={() => onNavigate?.('search')}
-      aria-label={t.nav.search}
-      title={`${t.nav.search} (/)`}
-      aria-current={page === 'search' ? 'page' : undefined}
-      style={{
-        width: 36, height: 36, borderRadius: '50%',
-        background: page === 'search' ? 'var(--aurora-hover)' : 'var(--aurora-glass)',
-        border: '1px solid transparent',
-        cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        color: 'var(--aurora-lo)', flexShrink: 0,
-      }}
+      className={`top-icon ${opts.className ?? ''}`}
+      onClick={onClick}
+      aria-label={label}
+      title={opts.title ?? label}
+      aria-current={opts.current ? 'page' : undefined}
     >
-      <Search size={16} strokeWidth={1.8} />
+      {icon}
     </button>
   )
-
-  const themeToggleBtn = (
-    <button
-      type="button"
-      className="hit-44"
-      onClick={onToggleTheme}
-      style={{
-        width: 36, height: 36, borderRadius: '50%',
-        background: 'var(--aurora-glass)',
-        border: '1px solid transparent',
-        cursor: 'pointer', display: 'flex',
-        alignItems: 'center', justifyContent: 'center',
-        color: 'var(--aurora-lo)', flexShrink: 0,
-      }}
-      title={theme === 'dark' ? t.auth.lightMode : t.auth.darkMode}
-      aria-label={theme === 'dark' ? t.auth.switchToLight : t.auth.switchToDark}
-    >
-      {theme === 'dark' ? <Sun size={16} strokeWidth={1.8} /> : <Moon size={16} strokeWidth={1.8} />}
-    </button>
+  const searchBtn = iconBtn(t.nav.search, <Search size={18} strokeWidth={1.8} />, () => onNavigate('search'), { title: `${t.nav.search} (/)`, current: page === 'search' })
+  const settingsBtn = iconBtn(t.nav.settings, <Settings size={18} strokeWidth={1.8} />, () => onNavigate('settings'), { current: page === 'settings', className: 'hidden lg:flex' })
+  const themeToggleBtn = iconBtn(
+    theme === 'dark' ? t.auth.switchToLight : t.auth.switchToDark,
+    theme === 'dark' ? <Sun size={18} strokeWidth={1.8} /> : <Moon size={18} strokeWidth={1.8} />,
+    onToggleTheme,
+    { title: theme === 'dark' ? t.auth.lightMode : t.auth.darkMode },
   )
 
-  const barStyle: CSSProperties = {
-    // Transparent so the app shell's radial background glow shows through
-    // continuously instead of a flat seam at the top-left where the topbar
-    // meets the sidebar.
-    background: 'transparent',
-    borderBottom: '1px solid var(--aurora-gline)',
-    flexShrink: 0,
+  // Desktop: the main menu as pills (NV 2026-12-30, replaced the sidebar). The
+  // three expense pages share one pill, ExpenseTabs under the bar switch them
+  const inExpenses = EXPENSE_MENU_PAGES.includes(page)
+  const navItems: { page: Page; label: string; on: boolean }[] = [
+    { page: 'dashboard', label: t.nav.overview, on: page === 'dashboard' || page === 'month-close' },
+    { page: 'income', label: t.nav.income, on: page === 'income' },
+    { page: 'variable-expenses', label: t.nav.expenses, on: inExpenses },
+    ...(user?.savings_enabled ? [{ page: 'savings' as const, label: t.nav.savings, on: page === 'savings' }] : []),
+    { page: 'annual', label: t.nav.annual, on: page === 'annual' },
+    ...(householdEnabled ? [{ page: 'household' as const, label: t.nav.household, on: page === 'household' }] : []),
+  ]
+
+  const title: Partial<Record<Page, string>> = {
+    income: t.nav.income,
+    'variable-expenses': t.nav.expenses,
+    'fixed-expenses': t.nav.expenses,
+    categories: t.nav.expenses,
+    savings: t.nav.savings,
+    annual: t.annual.title,
+    household: t.nav.household,
+    search: t.search.title,
+    settings: t.settings.title,
   }
+  const now = new Date()
+  // The first name is enough to greet with
+  const firstName = (user?.name || profileName).trim().split(/\s+/)[0] ?? ''
 
   return (
-    <div style={barStyle}>
-      {/* ── Desktop: streak (dashboard) | spacer | right controls ── */}
-      <div
-        className="hidden md:flex items-center"
-        style={{ height: 64, padding: '0 20px', gap: 14 }}
-      >
-        <div style={{ flex: 1 }} />
-
-        {/* Right: toggle + month nav + divider + add + theme + notifications + avatar */}
+    <div className="topbar">
+      <div className="topbar-main">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-          {showToggle && familyToggle}
-          {showMonth && monthNav}
-          {(showMonth || showToggle) && divider}
-          {showAdd && onOpenAdd && (
+          {logoMark(36)}
+          <span className="topbar-name">Finvu</span>
+        </div>
+        <nav className="topbar-nav" aria-label={t.nav.appName}>
+          {navItems.map(item => (
             <button
-              onClick={onOpenAdd}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 6,
-                padding: '6px 13px', borderRadius: 10,
-                background: 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))', color: 'white',
-                border: 'none', fontSize: 13, fontWeight: 600, fontFamily: "'Outfit', sans-serif",
-                boxShadow: '0 3px 12px color-mix(in srgb, var(--aurora-violet) 35%, transparent)',
-                cursor: 'pointer', transition: 'all 0.15s', whiteSpace: 'nowrap',
-              }}
-              onMouseEnter={e => { e.currentTarget.style.opacity = '0.88'; e.currentTarget.style.transform = 'translateY(-1px)' }}
-              onMouseLeave={e => { e.currentTarget.style.opacity = '1'; e.currentTarget.style.transform = 'translateY(0)' }}
+              key={item.page}
+              type="button"
+              className={item.on ? 'nav-pill is-active' : 'nav-pill'}
+              aria-current={item.on ? 'page' : undefined}
+              onClick={() => onNavigate(item.page)}
             >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-              </svg>
-              {t.common.add}
+              {item.label}
             </button>
-          )}
+          ))}
+        </nav>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+          {settingsBtn}
           {searchBtn}
           {themeToggleBtn}
           <NotificationCenter onNavigate={onNavigate} />
-          {avatarEl(46)}
-        </div>
-      </div>
-
-      {/* ── Mobile: row 1 always + row 2 conditionally ── */}
-      <div className="md:hidden" style={{ paddingTop: 'max(20px, var(--safe-top))' }}>
-        {/* Row 1: logo | search + notifications + avatar (HL 2026-12-09: search as on desktop) */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 52, padding: '0 14px' }}>
-          {logoMark(36)}
-          <div style={{ flex: 1 }} />
-          {searchBtn}
-          <NotificationCenter onNavigate={onNavigate} />
           {avatarEl(44)}
         </div>
-
-        {/* Row 2: the month as the row's heading on the left, own/family on the right */}
-        {(showMonth || showToggle) && (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 10px 8px 8px', gap: 8 }}>
-            {showMonth ? mobileMonth : <span />}
-            {showToggle && familyToggle}
-          </div>
-        )}
       </div>
+
+      {/* Page title left; the month and Pridať right. With the Moje/Rodinné
+          switch the month moves to the left, the switch to the right edge
+          (owner, 2026-12-30). The month
+          close has its own heading, Settings on the phone too (list → section) */}
+      {page !== 'month-close' && (
+        <div className={page === 'settings' ? 'topbar-title hidden lg:flex' : 'topbar-title'}>
+          {page === 'dashboard' ? (
+            <div style={{ minWidth: 0 }}>
+              <h1 className="sr-only">{t.nav.overview}</h1>
+              <p className="topbar-h1">{greeting(now.getHours(), t)}{firstName ? `, ${firstName}` : ''}</p>
+              <p className="topbar-date">{formatLongDate(now)}</p>
+            </div>
+          ) : (
+            <h1 className="topbar-h1">{title[page]}</h1>
+          )}
+          <div className={showToggle && showMonth ? 'topbar-tools is-split' : 'topbar-tools'}>
+            {showMonth && monthNav}
+            {showToggle && familyToggle}
+            {showAdd && (
+              <button type="button" className="btn-primary topbar-add" onClick={onOpenAdd}>
+                <Plus size={18} strokeWidth={2.2} aria-hidden /> {t.common.add}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

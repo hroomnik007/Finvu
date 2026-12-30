@@ -30,8 +30,8 @@ export function authInputStyle(focused: boolean, withIcon = false): CSSPropertie
 export function authButtonStyle(state: 'idle' | 'busy' | 'disabled' = 'idle'): CSSProperties {
   return {
     height: 48, width: '100%', marginTop: 8,
-    background: 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))',
-    color: 'white', border: 'none', borderRadius: 16,
+    background: 'var(--aurora-fill)',
+    color: 'var(--aurora-on-fill)', border: 'none', borderRadius: 16,
     fontSize: 14, fontWeight: 700,
     cursor: state === 'busy' ? 'wait' : state === 'disabled' ? 'not-allowed' : 'pointer',
     boxShadow: state === 'idle' ? '0 4px 20px color-mix(in srgb, var(--aurora-violet) 40%, transparent)' : 'none',

@@ -680,7 +680,7 @@ export function CsvImportModal({ open, onClose, filterType, initialFile }: CsvIm
             <div style={{ textAlign: 'center', padding: '40px 0' }}>
               <div style={{ fontSize: 48, marginBottom: 12 }}>✅</div>
               <p style={{ fontSize: 18, fontWeight: 600, color: '#34D399', marginBottom: 8 }}>{pluralText(importedCount, t.csv.importSuccess, locale)}</p>
-              <button onClick={onClose} style={{ height: 48, padding: '0 32px', background: 'linear-gradient(135deg, var(--aurora-violet), var(--aurora-fuchsia))', border: 'none', borderRadius: 14, color: 'white', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', marginTop: 12 }}>{t.csv.close}</button>
+              <button onClick={onClose} style={{ height: 48, padding: '0 32px', background: 'var(--aurora-fill)', border: 'none', borderRadius: 14, color: 'var(--aurora-on-fill)', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', marginTop: 12 }}>{t.csv.close}</button>
             </div>
           ) : rows.length === 0 && csvHeaders.length === 0 ? (
             <div>
@@ -737,7 +737,7 @@ export function CsvImportModal({ open, onClose, filterType, initialFile }: CsvIm
               {error && <p style={{ color: '#F87171', fontSize: 13, marginTop: 8 }}>{error}</p>}
               <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
                 <button onClick={reset} style={{ flex: 1, height: 44, background: 'transparent', border: '1px solid var(--border2)', borderRadius: 12, color: 'var(--text2)', fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>{t.csv.back}</button>
-                <button onClick={applyCustomMapping} style={{ flex: 2, height: 44, background: 'linear-gradient(135deg, var(--aurora-violet), var(--aurora-fuchsia))', border: 'none', borderRadius: 12, color: 'white', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{t.csv.continue}</button>
+                <button onClick={applyCustomMapping} style={{ flex: 2, height: 44, background: 'var(--aurora-fill)', border: 'none', borderRadius: 12, color: 'var(--aurora-on-fill)', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>{t.csv.continue}</button>
               </div>
             </div>
           ) : (
@@ -764,7 +764,7 @@ export function CsvImportModal({ open, onClose, filterType, initialFile }: CsvIm
                   <div key={i} aria-checked={row.selected} {...clickable(() => setRows(r => r.map((x, j) => j === i ? { ...x, selected: !x.selected } : x)), 'checkbox')}
                     style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 12, cursor: 'pointer', background: row.selected ? 'color-mix(in srgb, var(--aurora-violet) 8%, transparent)' : 'var(--bg3)', border: `1px solid ${row.selected ? 'color-mix(in srgb, var(--aurora-violet) 30%, transparent)' : 'var(--border)'}` }}>
                     <div style={{ width: 20, height: 20, borderRadius: 6, flexShrink: 0, background: row.selected ? 'var(--aurora-violet)' : 'transparent', border: `2px solid ${row.selected ? 'var(--aurora-violet)' : 'var(--border2)'}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      {row.selected && <Check size={12} color="white" strokeWidth={3} />}
+                      {row.selected && <Check size={12} color="var(--aurora-on-fill)" strokeWidth={3} />}
                     </div>
                     <span style={{ fontSize: 18, flexShrink: 0 }}>{row.type === 'income' ? '💰' : '💸'}</span>
                     <div style={{ flex: 1, minWidth: 0 }}>
@@ -832,7 +832,7 @@ export function CsvImportModal({ open, onClose, filterType, initialFile }: CsvIm
           <div style={{ padding: '16px 24px', borderTop: '1px solid var(--border)', display: 'flex', gap: 12, flexShrink: 0 }}>
             <button onClick={reset} style={{ flex: 1, height: 48, background: 'transparent', border: '1px solid var(--border2)', borderRadius: 14, color: 'var(--text2)', fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>{t.common.cancel}</button>
             <button onClick={handleImport} disabled={selectedCount === 0 || importing}
-              style={{ flex: 2, height: 48, background: 'linear-gradient(135deg, var(--aurora-violet), var(--aurora-fuchsia))', border: 'none', borderRadius: 14, color: 'white', fontSize: 15, fontWeight: 600, cursor: selectedCount > 0 && !importing ? 'pointer' : 'default', opacity: importing || selectedCount === 0 ? 0.4 : 1, fontFamily: 'inherit' }}>
+              style={{ flex: 2, height: 48, background: 'var(--aurora-fill)', border: 'none', borderRadius: 14, color: 'var(--aurora-on-fill)', fontSize: 15, fontWeight: 600, cursor: selectedCount > 0 && !importing ? 'pointer' : 'default', opacity: importing || selectedCount === 0 ? 0.4 : 1, fontFamily: 'inherit' }}>
               {importing ? t.csv.importing : `${t.csv.importBtn} (${selectedCount})`}
             </button>
           </div>

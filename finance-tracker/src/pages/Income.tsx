@@ -91,10 +91,10 @@ function FormBody({ form, setForm, t, adding, canTransfer }: FormBodyProps) {
           })}
           style={{
             display: 'inline-flex', alignItems: 'center', gap: 6,
-            background: form.recurring ? 'linear-gradient(135deg,#34D399,#22D3EE)' : 'var(--aurora-glass)',
+            background: form.recurring ? 'var(--aurora-fill)' : 'var(--aurora-glass)',
             border: form.recurring ? '1px solid transparent' : '1px solid transparent',
             borderRadius: 12, padding: '8px 11px',
-            fontSize: 13, color: form.recurring ? '#fff' : 'var(--aurora-hi)', fontWeight: 600,
+            fontSize: 13, color: form.recurring ? 'var(--aurora-on-fill)' : 'var(--aurora-hi)', fontWeight: 600,
             fontFamily: "'Manrope', sans-serif", cursor: 'pointer', flexShrink: 0,
           }}
         >
@@ -243,11 +243,11 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
                 </> : undefined}
                 segments={[
                   { value: recurringTotal, color: 'var(--aurora-cyan)' },
-                  { value: oneTimeTotal, color: 'var(--aurora-emerald)' },
+                  { value: oneTimeTotal, color: 'var(--aurora-in)' },
                 ]}
                 cells={[
                   { key: 'rec', label: t.income.recurringLabel, value: formatAmount(recurringTotal), dot: 'var(--aurora-cyan)' },
-                  { key: 'one', label: t.income.oneTimeLabel, value: formatAmount(oneTimeTotal), dot: 'var(--aurora-emerald)' },
+                  { key: 'one', label: t.income.oneTimeLabel, value: formatAmount(oneTimeTotal), dot: 'var(--aurora-in)' },
                   { key: 'year', label: t.income.yearlyIncomeTitle.replace('{year}', String(year)), value: formatAmount(yearlyIncome) },
                 ]}
               />
@@ -408,7 +408,7 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
                     <input type="month" value={endMonth} onChange={e => e.target.value && setEndMonth(e.target.value)} style={monthInput} />
                   </div>
                   <p style={{ ...small, marginTop: 6 }}>{t.expenses.fixed.endHint}</p>
-                  <button type="button" onClick={async () => { await endIncome(editing.id!, endMonth); setSheetOpen(false) }} style={{ marginTop: 8, padding: '7px 14px', borderRadius: 10, border: 'none', background: 'linear-gradient(135deg,#FBBF24,#f59e0b)', color: '#fff', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700 }}>
+                  <button type="button" onClick={async () => { await endIncome(editing.id!, endMonth); setSheetOpen(false) }} style={{ marginTop: 8, padding: '7px 14px', borderRadius: 10, border: 'none', background: 'var(--aurora-fill)', color: 'var(--aurora-on-fill)', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700 }}>
                     {t.expenses.fixed.endConfirm}
                   </button>
                 </div>

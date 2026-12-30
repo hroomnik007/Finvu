@@ -82,15 +82,16 @@ export function Toggle({ checked, onChange, disabled }: { checked: boolean; onCh
       // Locked switches dim only the track: a dimmed white knob read as "off"
       style={{
         background: checked
-          ? (disabled ? 'color-mix(in srgb, var(--accent-color) 55%, var(--toggle-inactive))' : 'var(--accent-color)')
+          ? (disabled ? 'color-mix(in srgb, var(--aurora-fill) 55%, var(--toggle-inactive))' : 'var(--aurora-fill)')
           : 'var(--toggle-inactive)',
         opacity: disabled && !checked ? 0.6 : 1,
       }}
     >
       <div
-        className={`absolute top-[3px] left-[3px] w-5 h-5 bg-white rounded-full shadow-sm transition-transform duration-200 ${
+        className={`absolute top-[3px] left-[3px] w-5 h-5 rounded-full shadow-sm transition-transform duration-200 ${
           checked ? 'translate-x-[22px]' : 'translate-x-0'
         }`}
+        style={{ background: checked ? 'var(--aurora-on-fill)' : '#fff' }}
       />
     </button>
   )

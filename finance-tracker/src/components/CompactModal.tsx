@@ -132,9 +132,9 @@ export function CompactModal({
             // Same accent as every primary button (Nastavenia → Vzhľad), whatever the form
             style={{
               minHeight: 44, padding: '0 18px', borderRadius: 14, gap: 8,
-              background: 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))',
+              background: 'var(--aurora-fill)',
               border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center',
-              color: '#fff', fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap',
+              color: 'var(--aurora-on-fill)', fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap',
               boxShadow: disabled ? 'none' : '0 8px 22px color-mix(in srgb, var(--aurora-violet) 40%, transparent)',
               cursor: busy ? 'progress' : disabled ? 'not-allowed' : 'pointer',
               opacity: submitDisabled && !busy ? 0.5 : busy ? 0.8 : 1,
@@ -143,8 +143,8 @@ export function CompactModal({
             }}
           >
             {busy
-              ? <Loader2 size={16} color="#fff" strokeWidth={2.4} className="animate-spin" aria-hidden />
-              : <Check size={16} color="#fff" strokeWidth={2.4} aria-hidden />}
+              ? <Loader2 size={16} color="var(--aurora-on-fill)" strokeWidth={2.4} className="animate-spin" aria-hidden />
+              : <Check size={16} color="var(--aurora-on-fill)" strokeWidth={2.4} aria-hidden />}
             {busy ? t.common.saving : (submitLabel ?? t.common.save)}
           </button>
         </div>

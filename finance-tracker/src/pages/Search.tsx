@@ -163,8 +163,6 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
           rest of the width (a 760 px column left most of a wide screen empty) */}
       <div className="search-layout">
         <div className="search-filters">
-        <h1 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 20, fontWeight: 700, color: 'var(--aurora-hi)', margin: 0 }}>{t.search.title}</h1>
-
         <GlassCard radius={18} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <input
             type="search"

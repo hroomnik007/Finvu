@@ -6,7 +6,7 @@ Tento súbor je jadro (pravidlá, príkazy, index). Detaily sú v `../docs/claud
 | Oblasť | Súbor |
 |---|---|
 | Sporenie, Kategórie, opakované položky a zostatok, predplatné, štítky, Profil, Onboarding, logo, auth flows, i18n detail, PIN lock | `docs/claude/modules.md` |
-| Layout, hero karty, sidebar, topbar, dashboard, zoznamy, Ročný, CSV import, Domácnosť, Uzávierka, štýlovanie detail, UI patterns | `docs/claude/ui.md` |
+| Layout, hero karty, hlavné menu, topbar, dashboard, zoznamy, Ročný, CSV import, Domácnosť, Uzávierka, štýlovanie detail, UI patterns | `docs/claude/ui.md` |
 | Server pedani.eu, migrácie v produkcii, cron joby, Docker, PostgreSQL (roly, upgrade), nginx, rate limiting + lockout, avatar upload | `docs/claude/backend-infra.md` |
 | Playwright e2e, lokálny seed používateľ (`dev@finvu.local`) | `docs/claude/testing.md` |
 

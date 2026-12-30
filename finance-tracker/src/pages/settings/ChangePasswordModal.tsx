@@ -54,7 +54,7 @@ export function ChangePasswordModal({ onClose }: { onClose: () => void }) {
               <button
                 onClick={handleChangePassword}
                 disabled={loading}
-                style={{ height: 44, borderRadius: 10, fontSize: 14, fontWeight: 600, background: 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))', color: 'white', border: 'none', cursor: loading ? 'not-allowed' : 'pointer', fontFamily: "'Outfit', sans-serif", opacity: loading ? 0.7 : 1, marginTop: 4 }}
+                style={{ height: 44, borderRadius: 10, fontSize: 14, fontWeight: 600, background: 'var(--aurora-fill)', color: 'var(--aurora-on-fill)', border: 'none', cursor: loading ? 'not-allowed' : 'pointer', fontFamily: "'Outfit', sans-serif", opacity: loading ? 0.7 : 1, marginTop: 4 }}
               >
                 {loading ? t.common.saving : t.settings.savePassword}
               </button>

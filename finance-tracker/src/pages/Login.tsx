@@ -178,8 +178,8 @@ export function LoginPage({ onNavigateRegister, onNavigateForgotPassword }: Logi
                   onClick={() => setPinModalOpen(false)}
                   style={{
                     width: '100%', height: 44,
-                    background: 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))',
-                    color: 'white', border: 'none', borderRadius: 14,
+                    background: 'var(--aurora-fill)',
+                    color: 'var(--aurora-on-fill)', border: 'none', borderRadius: 14,
                     fontSize: 14, fontWeight: 700, cursor: 'pointer',
                     fontFamily: "'Outfit', sans-serif",
                   }}
