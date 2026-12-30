@@ -16,30 +16,38 @@ export interface BudgetAttentionItem {
   limit: number
 }
 
+/** One budget with its own total: the user's categories, or the ones shared with the family. */
+export interface BudgetPart {
+  id: 'own' | 'shared'
+  items: BudgetAttentionItem[]
+  /** Spent by today at an even pace (running month only): on pace or ahead. */
+  expected?: number
+  /** Fixed payments of these categories that are still to come this month. */
+  fixedToCome?: number
+  /** "Moje", shared categories: the figures are the family's, so the bar says who spent how much. */
+  split?: MemberShare[]
+}
+
 const FALLBACK_COLOR = '#6b7280'
 
 /**
  * Dashboard "Rozpočet": what is left in total, then every category the same way,
  * the worst first: small rings on the phone (the card stays short), tiles with
- * a bar on desktop. A tap opens the category in Kategórie. Categories whose limit is only their fixed payments
- * never warn: "čaká 450 €" until the payments are in, then "✓ zaplatené" (O13).
+ * a bar on desktop. A tap opens the category in Kategórie.
+ * Own and shared categories never add up: their limits belong to someone else.
+ * Categories whose limit is only their fixed payments never warn: "čaká 450 €" until the payments are in, then "✓ zaplatené" (O13).
  */
-export function BudgetAttentionCard({ title, items, categories, empty, expected, daysLeft, fixedToCome = 0, wide, split, onOpenCategory }: {
+export function BudgetAttentionCard({ title, parts, categories, empty, daysLeft, wide, onOpenCategory }: {
   title: string
-  items: BudgetAttentionItem[]
+  /** Parts without a category are left out. */
+  parts: BudgetPart[]
   categories: Category[]
   /** Shown when no category has a limit. */
   empty?: ReactNode
-  /** Spent by today at an even pace (running month only): on pace or ahead. */
-  expected?: number
   /** Days after today to the end of the month (running month only), for the sum a day. */
   daysLeft?: number
-  /** Fixed payments of these categories that are still to come this month. */
-  fixedToCome?: number
   /** Desktop: a tile per category, two in a row; over / near the limit tinted. */
   wide?: boolean
-  /** "Moje" with shared categories: the figures are the family's, so the bar says who spent how much. */
-  split?: MemberShare[]
   onOpenCategory: (categoryId: string) => void
 }) {
   const { t } = useTranslation()
@@ -49,10 +57,11 @@ export function BudgetAttentionCard({ title, items, categories, empty, expected,
   const levelOf = (b: BudgetAttentionItem) => budgetLevel(b.spent, b.limit, limitIsFixedOnly(catOf(b)))
   const cents = (n: number) => Math.round(n * 100)
   const inPlan = (b: BudgetAttentionItem) => limitIsFixedOnly(catOf(b)) && cents(b.spent) <= cents(b.limit)
-  const rows = items.filter(b => !inPlan(b)).sort((a, b) => b.spent / b.limit - a.spent / a.limit || b.spent - a.spent)
   const loud = (b: BudgetAttentionItem) => levelOf(b) === 'over' || levelOf(b) === 'near'
-  const ordered = [...rows.filter(loud), ...rows.filter(b => !loud(b)), ...items.filter(inPlan)]
-  const overCount = rows.filter(b => levelOf(b) === 'over').length
+  const orderOf = (items: BudgetAttentionItem[]) => {
+    const rows = items.filter(b => !inPlan(b)).sort((a, b) => b.spent / b.limit - a.spent / a.limit || b.spent - a.spent)
+    return [...rows.filter(loud), ...rows.filter(b => !loud(b)), ...items.filter(inPlan)]
+  }
 
   const colorOf = (b: BudgetAttentionItem) => catOf(b)?.color ?? FALLBACK_COLOR
   const status = (b: BudgetAttentionItem) => cents(b.spent) > cents(b.limit)
@@ -116,53 +125,60 @@ export function BudgetAttentionCard({ title, items, categories, empty, expected,
       </button>
     )
   }
-  // The whole budget: spent of all limits
-  const spent = items.reduce((n, b) => n + b.spent, 0)
-  const limit = items.reduce((n, b) => n + b.limit, 0)
-  const left = limit - spent
+  const shown = parts.filter(p => p.items.length > 0)
+  const spentOf = (p: BudgetPart) => p.items.reduce((n, b) => n + b.spent, 0)
+  const limitOf = (p: BudgetPart) => p.items.reduce((n, b) => n + b.limit, 0)
+  const overCount = shown.flatMap(p => p.items).filter(b => !inPlan(b) && levelOf(b) === 'over').length
   // 2 % of the budget is noise, not a faster pace
-  const ahead = expected !== undefined && spent > expected + limit * 0.02
+  const ahead = shown.some(p => p.expected !== undefined && spentOf(p) > p.expected + limitOf(p) * 0.02)
   const chip = overCount > 0 ? { text: t.dashboard.budgetOverCount.replace('{n}', String(overCount)), color: 'var(--aurora-over)' }
-    : expected === undefined ? null
+    : shown.every(p => p.expected === undefined) ? null
     : ahead ? { text: t.dashboard.budgetAhead, color: 'var(--aurora-amber)' }
     : { text: t.dashboard.budgetOnPace, color: 'var(--aurora-emerald)' }
-  // What can be spent a day: fixed payments still to come are not free money (on the last day it is just the sum above)
-  const perDay = daysLeft && daysLeft > 1 ? (left - fixedToCome) / daysLeft : null
+
+  const partOf = (p: BudgetPart, i: number) => {
+    const { split } = p
+    const spent = spentOf(p)
+    const limit = limitOf(p)
+    const left = limit - spent
+    // What can be spent a day: fixed payments still to come are not free money (on the last day it is just the sum above)
+    const perDay = daysLeft && daysLeft > 1 ? (left - (p.fixedToCome ?? 0)) / daysLeft : null
+    const label = split ? (left < 0 ? t.dashboard.budgetFamilyOver : t.dashboard.budgetFamilyLeft)
+      : shown.length > 1 ? (left < 0 ? t.dashboard.budgetOwnOver : t.dashboard.budgetOwnLeft)
+      : left < 0 ? t.dashboard.budgetOverTotal : daysLeft === undefined ? t.dashboard.budgetRemaining : t.dashboard.budgetLeftMonth
+    return (
+      <div key={p.id} style={i > 0 ? { marginTop: 18, paddingTop: 18, borderTop: '1px solid var(--aurora-gline)' } : undefined}>
+        <div className="quiet-line">{label}</div>
+        <div className="big-sum" style={left < 0 ? { color: 'var(--aurora-over)' } : undefined}>{formatAmount(Math.abs(left))}</div>
+        {split ? <div style={{ margin: '14px 0 10px', borderRadius: 99, overflow: 'hidden' }}><SplitBar parts={split} spent={spent} limit={limit} height={14} /></div> : (
+          <div style={{ height: 14, borderRadius: 99, background: 'var(--aurora-track)', overflow: 'hidden', margin: '14px 0 10px' }}>
+            <div style={{ height: '100%', width: `${Math.min((spent / limit) * 100, 100)}%`, borderRadius: 99, background: left < 0 ? 'var(--aurora-over)' : 'var(--aurora-out)' }} />
+          </div>
+        )}
+        <div className="quiet-line" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '0 12px' }}>
+          <span>{formatPair(spent, limit)}</span>
+          {perDay !== null && perDay > 0 && <b style={{ color: 'var(--aurora-hi)' }}>{t.dashboard.budgetPerDay.replace('{amount}', formatAmount(perDay))}</b>}
+        </div>
+        {split && (
+          <div style={{ marginTop: 8 }}>
+            {split.map(m => <span key={m.id} className="member-line"><i style={{ background: m.color }} /><span>{m.me ? t.expenses.categories.you : m.name}</span><b>{formatAmount(m.amount)}</b></span>)}
+          </div>
+        )}
+        <div className={wide ? 'budget-tiles' : 'budget-rings'} style={{ marginTop: 16 }}>{orderOf(p.items).map(wide ? tile : ring)}</div>
+      </div>
+    )
+  }
 
   return (
     <GlassCard radius={20}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, minHeight: 28, marginBottom: 10 }}>
         <h3 className="card-title">{title}</h3>
-        {chip && items.length > 0 && (
+        {chip && shown.length > 0 && (
           <span className="over-chip" style={{ color: chip.color, background: `color-mix(in srgb, ${chip.color} 14%, transparent)` }}>{chip.text}</span>
         )}
       </div>
 
-      {items.length === 0 ? empty : (
-        <div>
-          <div>
-            <div className="quiet-line">{split ? (left < 0 ? t.dashboard.budgetFamilyOver : t.dashboard.budgetFamilyLeft)
-              : left < 0 ? t.dashboard.budgetOverTotal : daysLeft === undefined ? t.dashboard.budgetRemaining : t.dashboard.budgetLeftMonth}</div>
-            <div className="big-sum" style={left < 0 ? { color: 'var(--aurora-over)' } : undefined}>{formatAmount(Math.abs(left))}</div>
-            {split ? <div style={{ margin: '14px 0 10px', borderRadius: 99, overflow: 'hidden' }}><SplitBar parts={split} spent={spent} limit={limit} height={14} /></div> : (
-              <div style={{ height: 14, borderRadius: 99, background: 'var(--aurora-track)', overflow: 'hidden', margin: '14px 0 10px' }}>
-                <div style={{ height: '100%', width: `${Math.min((spent / limit) * 100, 100)}%`, borderRadius: 99, background: left < 0 ? 'var(--aurora-over)' : 'var(--aurora-out)' }} />
-              </div>
-            )}
-            <div className="quiet-line" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '0 12px' }}>
-              <span>{formatPair(spent, limit)}</span>
-              {perDay !== null && perDay > 0 && <b style={{ color: 'var(--aurora-hi)' }}>{t.dashboard.budgetPerDay.replace('{amount}', formatAmount(perDay))}</b>}
-            </div>
-            {split && (
-              <div style={{ marginTop: 8 }}>
-                {split.map(m => <span key={m.id} className="member-line"><i style={{ background: m.color }} /><span>{m.me ? t.expenses.categories.you : m.name}</span><b>{formatAmount(m.amount)}</b></span>)}
-              </div>
-            )}
-          </div>
-
-          <div className={wide ? 'budget-tiles' : 'budget-rings'} style={{ marginTop: 16 }}>{ordered.map(wide ? tile : ring)}</div>
-        </div>
-      )}
+      {shown.length === 0 ? empty : shown.map(partOf)}
     </GlassCard>
   )
 }

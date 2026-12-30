@@ -75,6 +75,8 @@ export const sk = {
     budgetOverTotal: 'Nad limitom',
     budgetOnPace: 'v tempe',
     budgetAhead: 'nad tempom',
+    budgetOwnLeft: 'V tvojich kategóriách ostáva',
+    budgetOwnOver: 'Tvoje kategórie sú nad limitom',
     budgetFamilyLeft: 'Rodine ostáva',
     budgetFamilyOver: 'Rodina je nad limitom',
     budgetLeftMonth: 'Ostáva do konca mesiaca',
