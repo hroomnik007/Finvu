@@ -26,7 +26,7 @@ import { getSummaryCards } from '../api/transactions'
 import { shareCategories } from '../api/categories'
 import type { HouseholdData, MonthlyStats, ActivityItem } from '../api/households'
 import { parseDescription } from '../hooks/useFixedExpenses'
-import { DenseCard, DenseRow } from '../components/DenseList'
+import { DenseRow } from '../components/DenseList'
 import { limitIsFixedOnly } from '../utils/budgetLevel'
 import { useTransfers } from '../hooks/useTransfers'
 import { chipColors } from '../utils/chip'
@@ -342,7 +342,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
 
       {/* ── ČLENOVIA section header ── */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-        <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', flexShrink: 0, margin: 0 }}>{ht.membersSection} ({memberCount})</p>
+        <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 16, fontWeight: 600, color: 'var(--aurora-hi)', flexShrink: 0, margin: 0 }}>{ht.membersSection} ({memberCount})</p>
         {householdData && (
           leavePending ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -362,7 +362,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
               {householdData.invite_code && (
                 <button
                   onClick={() => setInviteOpen(true)}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 14px', borderRadius: 10, border: 'none', background: 'var(--aurora-fill)', color: 'var(--aurora-on-fill)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: "'Outfit', sans-serif", whiteSpace: 'nowrap' }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '9px 16px', borderRadius: 99, border: 'none', background: 'var(--aurora-fill)', color: 'var(--aurora-on-fill)', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: "'Manrope', sans-serif", whiteSpace: 'nowrap' }}
                 >
                   <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                   {ht.inviteMember}
@@ -372,14 +372,14 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
                 <button
                   type="button"
                   onClick={() => setLeavePending(true)}
-                  style={{ padding: '5px 11px', borderRadius: 10, border: '1px solid var(--aurora-rose)', background: 'transparent', color: 'var(--aurora-rose)', fontSize: 13, fontWeight: 500, whiteSpace: 'nowrap', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
+                  style={{ padding: '8px 14px', borderRadius: 99, border: '1px solid var(--aurora-rose)', background: 'transparent', color: 'var(--aurora-rose)', fontSize: 13, fontWeight: 500, whiteSpace: 'nowrap', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
                 >{ht.leaveHousehold}</button>
               )}
               <button
                 type="button"
                 aria-pressed={manage}
                 onClick={() => setManage(v => !v)}
-                style={{ padding: '5px 11px', borderRadius: 10, border: '1px solid var(--aurora-gline)', background: manage ? 'var(--aurora-hover)' : 'transparent', color: 'var(--aurora-lo)', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
+                style={{ padding: '8px 14px', borderRadius: 99, border: '1px solid var(--aurora-gline)', background: manage ? 'var(--aurora-hover)' : 'transparent', color: 'var(--aurora-lo)', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
               >{manage ? ht.manageDone : ht.manage}</button>
             </div>
           )
@@ -400,7 +400,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
               .sort((a, b) => b.amount - a.amount)
               .map((c, ci) => ({ name: c.name, val: c.amount, color: c.color ?? CAT_COLORS[ci % CAT_COLORS.length] }))
             return (
-              <GlassCard key={m.id} radius={20}>
+              <GlassCard key={m.id} radius={22}>
                 {/* Avatar + name + role */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
                   <div style={{ position: 'relative', flexShrink: 0 }}>
@@ -441,22 +441,18 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
                   )}
                 </div>
 
-                {/* 3-col mini stats */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 14 }}>
-                  <div style={{ textAlign: 'center', padding: '8px 6px', background: 'rgba(52,211,153,0.08)', borderRadius: 10 }}>
-                    <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-faint)', marginBottom: 2 }}>{ht.incomeStat}</p>
-                    <p style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 13, color: 'var(--aurora-emerald)' }}>{signFor(inc, '+')}{formatAmount(inc)}</p>
-                  </div>
-                  <div style={{ textAlign: 'center', padding: '8px 6px', background: 'rgba(251,113,133,0.08)', borderRadius: 10 }}>
-                    <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-faint)', marginBottom: 2 }}>{ht.expensesStat}</p>
-                    <p style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 13, color: 'var(--aurora-expense)' }}>{signFor(exp, '−')}{formatAmount(exp)}</p>
-                  </div>
-                  <div style={{ textAlign: 'center', padding: '8px 6px', background: 'color-mix(in srgb, var(--aurora-violet) 8%, transparent)', borderRadius: 10 }}>
-                    <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-faint)', marginBottom: 2 }}>{ht.balanceStat}</p>
-                    <p style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 13, color: bal >= 0 ? 'var(--aurora-violet-text)' : 'var(--aurora-rose)' }}>
-                      {bal >= 0 ? '+' : '−'}{formatAmount(Math.abs(bal))}
-                    </p>
-                  </div>
+                {/* The member's month: plain figures, no boxes (NV) */}
+                <div className="balance-cells" style={{ paddingTop: 0, borderTop: 'none', marginBottom: 14 }}>
+                  {([
+                    [ht.incomeStat, `${signFor(inc, '+')}${formatAmount(inc)}`, 'var(--aurora-emerald)'],
+                    [ht.expensesStat, `${signFor(exp, '−')}${formatAmount(exp)}`, 'var(--aurora-hi)'],
+                    [ht.balanceStat, `${bal >= 0 ? '+' : '−'}${formatAmount(Math.abs(bal))}`, bal >= 0 ? 'var(--aurora-hi)' : 'var(--aurora-rose)'],
+                  ] as const).map(([label, value, color]) => (
+                    <div key={label} style={{ minWidth: 0 }}>
+                      <span className="hs-l">{label}</span>
+                      <span className="hs-v" style={{ color }}>{value}</span>
+                    </div>
+                  ))}
                 </div>
 
                 {/* Rozdelenie výdavkov: the three largest categories as rows (a 12-colour
@@ -474,7 +470,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
                               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name}</span>
                               <span style={{ fontFamily: "'Outfit', sans-serif", color: 'var(--aurora-hi)', whiteSpace: 'nowrap' }}>{formatAmount(c.val)} <span style={{ color: 'var(--aurora-faint)' }}>{formatPercent(catTotal > 0 ? (c.val / catTotal) * 100 : 0)}</span></span>
                             </div>
-                            <div style={{ height: 4, borderRadius: 99, background: 'var(--aurora-gline)', overflow: 'hidden' }}>
+                            <div style={{ height: 7, borderRadius: 99, background: 'var(--aurora-track)', overflow: 'hidden' }}>
                               <div style={{ height: '100%', width: `${catTotal > 0 ? (c.val / catTotal) * 100 : 0}%`, background: c.color, borderRadius: 99 }} />
                             </div>
                           </div>
@@ -502,8 +498,8 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
           })}
           {whoPays && (
             // Own height in the grid row (stretched to the member cards it was half empty)
-            <GlassCard radius={20} style={{ alignSelf: 'start' }}>
-              <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: '0 0 12px' }}>{ht.whoPaysTitle}</p>
+            <GlassCard radius={22} style={{ alignSelf: 'start' }}>
+              <h3 className="card-title" style={{ marginBottom: 12 }}>{ht.whoPaysTitle}</h3>
               {([['shared', ht.sharedSpend, whoPays.sharedTotal], ['income', ht.incomeShare, whoPays.incomeTotal]] as const).map(([kind, label, total]) => (
                 <div key={kind} style={{ marginBottom: kind === 'shared' ? 14 : 0 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', marginBottom: 6 }}>
@@ -543,10 +539,10 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
       {activityFeed.length > 0 && (
         <div style={{ minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-              <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }}>{ht.activityLabel}</p>
+              <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 16, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }}>{ht.activityLabel}</p>
             </div>
             {householdData && householdData.members.length > 1 && (
-              <div role="group" aria-label={ht.activityFilter} style={{ display: 'flex', gap: 8, overflowX: 'auto', marginBottom: 12 }}>
+              <div role="group" aria-label={ht.activityFilter} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
                 {[{ id: 'all', name: t.search.everyone }, ...householdData.members.map(m => ({ id: m.id, name: m.name }))].map(m => {
                   const on = activityMember === m.id
                   return (
@@ -563,12 +559,12 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
               const counted = group.items.filter(x => !x.is_transfer)
               const net = counted.reduce((n, x) => n + (x.type === 'income' ? x.amount : -x.amount), 0)
               return (
-                <div key={group.date} style={{ marginBottom: 14 }}>
-                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, padding: '6px 14px 8px' }}>
+                <section key={group.date} className="dense-card is-day" style={{ marginBottom: 12 }}>
+                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, padding: '10px 14px 6px' }}>
                     <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, color: 'var(--aurora-hi)' }}>{dayTitle(group.date)}</span>
                     <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', whiteSpace: 'nowrap' }}>{counted.length > 1 ? `${net >= 0 ? '+' : '−'}${formatAmount(Math.abs(net))}` : ''}</span>
                   </div>
-                  <DenseCard>
+                  <div role="list">
                     {group.items.map(a => {
                       const member = householdData?.members.find(m => m.id === a.created_by)
                       const name = a.created_by_name ?? member?.name ?? '?'
@@ -590,8 +586,8 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
                         </DenseRow>
                       )
                     })}
-                  </DenseCard>
-                </div>
+                  </div>
+                </section>
               )
             })}
             {foldOlder ? (
