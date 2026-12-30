@@ -225,6 +225,9 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
   const memberCount = householdData?.members.length ?? 0
   const animatedResult = useCountUp(totalIncome - totalExpenses, 800)
 
+  const { colorOf: personColorOf } = usePersonColors()
+  const memberColorOf = useCallback((id: string) => personColorOf(id).from, [personColorOf])
+
   // Every own expense category with the family's spend (paired by name, like the
   // household stats) split per member; shared ones first, most used first
   const categoryTiles = useMemo<SharedCategoryTile[]>(() => {
@@ -232,33 +235,25 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
     const tiles = categories
       .filter(c => c.type === 'expense' && c.id)
       .map(c => {
-        const withIds = (stats?.per_member ?? [])
+        const split = (stats?.per_member ?? [])
           .map(m => ({
-            id: m.user_id,
-            name: m.name,
+            id: m.user_id, name: m.name, me: m.user_id === user?.id, color: memberColorOf(m.user_id),
             amount: m.category_breakdown.filter(b => key(b.name ?? '') === key(c.name)).reduce((sum, b) => sum + b.amount, 0),
           }))
-          .filter(pm => pm.amount > 0)
-        const perMember = withIds.map(({ name, amount }) => ({ name, amount }))
-        // Member colours as on Kategórie: the user blue, the others from the palette
-        const others = (stats?.per_member ?? []).filter(m => m.user_id !== user?.id).map(m => m.user_id)
-        const palette = ['#C084FC', '#34D399', '#FBBF24', '#F472B6']
-        const split = withIds.map(m => ({ ...m, me: m.id === user?.id, color: m.id === user?.id ? '#60A5FA' : palette[Math.max(0, others.indexOf(m.id)) % palette.length] }))
+          .filter(m => m.amount > 0)
         return {
           id: c.id!, name: c.name, icon: c.icon, color: c.color, shared: !!c.shared,
-          limit: c.budgetLimit ?? 0, spent: perMember.reduce((sum, pm) => sum + pm.amount, 0), perMember,
-          limitFixedOnly: limitIsFixedOnly(c), category: c, split,
+          limit: c.budgetLimit ?? 0, spent: split.reduce((sum, m) => sum + m.amount, 0),
+          limitFixedOnly: limitIsFixedOnly(c), split,
         }
       })
     const used = (x: SharedCategoryTile) => (x.limit > 0 ? x.spent / x.limit : 0)
     return tiles.sort((x, y) => Number(y.shared) - Number(x.shared) || (x.shared ? used(y) - used(x) : x.name.localeCompare(y.name)))
-  }, [stats, categories, user?.id])
+  }, [stats, categories, user?.id, memberColorOf])
 
   // "Podiel členov": each member's part of the shared categories' spend next
   // to their part of the income (the same per-member stats as the tiles)
   const monthResult = totalIncome - totalExpenses
-  const { colorOf: personColorOf } = usePersonColors()
-  const memberColorOf = useCallback((id: string) => personColorOf(id).from, [personColorOf])
   const { goals: savingsGoals } = useSavings()
   const whoPays = useMemo(() => {
     const members = householdData?.members ?? []
@@ -266,7 +261,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
     const colorOf = memberColorOf
     const rows = members.map(m => {
       const st = stats?.per_member.find(p => p.user_id === m.id)
-      const shared = categoryTiles.filter(x => x.shared).reduce((sum, x) => sum + (x.perMember.find(pm => pm.name === st?.name)?.amount ?? 0), 0)
+      const shared = categoryTiles.filter(x => x.shared).reduce((sum, x) => sum + (x.split.find(p => p.id === m.id)?.amount ?? 0), 0)
       return { id: m.id, name: m.name, color: colorOf(m.id), shared, income: st?.income ?? 0 }
     })
     const sharedTotal = rows.reduce((s, r) => s + r.shared, 0)
@@ -522,13 +517,12 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
         </div>
       )}
 
-      {/* ── Shared categories: family spend vs. the common limit, tiles to mark/unmark them ── */}
+      {/* ── Shared categories: family spend vs. the common limit, one row each ── */}
       {householdData && householdData.members.length > 1 && (
         <SharedCategoriesCard
           tiles={categoryTiles}
           onShare={id => setShareConfirmId(id)}
           onUnshare={id => setUnshareId(id)}
-          manage={manage}
         />
       )}
 

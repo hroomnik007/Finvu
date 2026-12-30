@@ -22,14 +22,14 @@ export function SplitBar({ parts, spent, limit, height, title }: { parts: Pick<M
 }
 
 /** "Ty 19,50 €  Danka 420,98 €" under a split bar; members who spent nothing are left out. */
-export function MemberSplit({ parts, nameMembers }: { parts: MemberShare[]; nameMembers?: boolean }) {
+export function MemberSplit({ parts }: { parts: MemberShare[] }) {
   const { t } = useTranslation()
   const { formatAmount } = useFormatters()
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 10px', fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }}>
       {parts.filter(m => m.amount > 0).map(m => (
         <span key={m.id} style={{ whiteSpace: 'nowrap' }}>
-          <b style={{ color: `color-mix(in srgb, ${m.color} 62%, var(--aurora-hi))`, fontWeight: 700 }}>{m.me && !nameMembers ? t.expenses.categories.you : m.name}</b> {formatAmount(m.amount)}
+          <b style={{ color: `color-mix(in srgb, ${m.color} 62%, var(--aurora-hi))`, fontWeight: 700 }}>{m.me ? t.expenses.categories.you : m.name}</b> {formatAmount(m.amount)}
         </span>
       ))}
     </div>
@@ -43,7 +43,7 @@ export function MemberSplit({ parts, nameMembers }: { parts: MemberShare[]; name
  * in a small line under it). Others show the user's own spend. The status is a
  * sum: "+270,68 € nad limitom", "ostáva 64,63 €" or "✓ Zaplatené podľa plánu".
  */
-export function CategoryBudget({ cat, status, familyStatus, split, compact, nameMembers }: {
+export function CategoryBudget({ cat, status, familyStatus, split, compact }: {
   cat: Category
   /** The user's own spend in the category (and its limit). */
   status?: BudgetFigures
@@ -52,8 +52,6 @@ export function CategoryBudget({ cat, status, familyStatus, split, compact, name
   /** Shared category: who spent how much of it. */
   split?: MemberShare[]
   compact?: boolean
-  /** Label every member by name (Domácnosť) instead of "Ty" for the user. */
-  nameMembers?: boolean
 }) {
   const { t } = useTranslation()
   const { formatPercent, formatAmount } = useFormatters()
@@ -77,7 +75,7 @@ export function CategoryBudget({ cat, status, familyStatus, split, compact, name
         </span>
       </div>
       <SplitBar title={formatPercent(st.percentage)} parts={parts} spent={st.spent} limit={st.limit} height={compact ? 5 : 7} />
-      {family && <MemberSplit parts={parts} nameMembers={nameMembers} />}
+      {family && <MemberSplit parts={parts} />}
       <span style={{ alignSelf: 'flex-start', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, color: chip.color, background: `color-mix(in srgb, ${chip.color} 12%, transparent)`, padding: '1px 8px', borderRadius: 99 }}>{chip.text}</span>
     </div>
   )

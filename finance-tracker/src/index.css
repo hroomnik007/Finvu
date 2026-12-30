@@ -733,6 +733,28 @@ input[type=number] { -moz-appearance: textfield; }
 .card-link { padding: 0; border: none; background: transparent; color: var(--aurora-lo); font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 /* One-line row that unfolds the rest of a card */
 .fold-btn { padding: 0; }
+/* Budget screens (owner, 2026-12-30): one large sum, short category rows, a detail under the tapped one */
+.big-sum { font-family: 'Outfit', sans-serif; font-size: 36px; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--aurora-hi); }
+.quiet-line { font-family: 'Manrope', sans-serif; font-size: 14px; color: var(--aurora-lo); font-variant-numeric: tabular-nums; }
+.over-chip { padding: 3px 10px; border-radius: 99px; background: color-mix(in srgb, var(--aurora-over) 14%, transparent); color: var(--aurora-over); font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.member-line { display: flex; align-items: center; gap: 8px; min-width: 0; font-family: 'Manrope', sans-serif; font-size: 14px; color: var(--aurora-hi); }
+.member-line > i { width: 9px; height: 9px; border-radius: 99px; flex: none; }
+.member-line > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.member-line > b { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.member-line small, .cat-row small { font-size: 13px; font-weight: 500; color: var(--aurora-lo); }
+.cat-row { display: flex; align-items: center; gap: 12px; width: calc(100% + 16px); min-height: 58px; margin: 0 -8px; padding: 8px; border: none; border-radius: 16px; background: transparent; color: var(--aurora-hi); font-family: 'Manrope', sans-serif; text-align: left; cursor: pointer; }
+@media (hover: hover) { .cat-row:hover { background: var(--aurora-hover); } }
+.cat-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.cat-row-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.cat-row-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; font-weight: 600; }
+.cat-row-sum { flex: none; font-size: 14.5px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cat-detail { display: flex; flex-direction: column; gap: 8px; margin: 2px 0 8px 50px; padding: 12px 14px; border-radius: 16px; background: var(--aurora-soft); font-family: 'Manrope', sans-serif; font-size: 14px; color: var(--aurora-hi); }
+.split-card { display: flex; flex-direction: column; gap: 14px; }
+@media (min-width: 1024px) {
+  .split-card { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); gap: 36px; align-items: start; }
+  .split-card .cat-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 34px; align-items: start; }
+  .big-sum { font-size: 42px; }
+}
 .card-title { margin: 0; font-family: 'Outfit', sans-serif; font-size: 16px; font-weight: 600; color: var(--aurora-hi); }
 /* Segmented switch (Prehľad's balance card): the thumb slides under the labels */
 .seg { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 4px; border-radius: 99px; background: var(--aurora-soft); }

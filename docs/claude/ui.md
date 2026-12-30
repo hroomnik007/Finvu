@@ -88,7 +88,7 @@ Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj prav
 - Názov domácnosti sa zobrazuje s prefixom `"Rodina "` — napr. `"Rodina Bližňákovcov"`
 - Hero: „Rodina X · Zmena v decembri“, čísla Príjmy / Výdavky / Členovia; riadok „Od začiatku sledovania“ odstránený (2026-12-09, bol to Celkový zostatok pod iným názvom)
 - Default dashboard view: `family` keď `householdEnabled === true` a nie je uložená preferencia
-- Spoločné kategórie: karty s rozdelením medzi členov (`SharedCategoriesCard`); zapnúť / zrušiť zdieľanie len po „Spravovať“, zrušenie sa potvrdzuje
+- Spoločné kategórie (`SharedCategoriesCard`, mockup „Vylepšenia“ 2026-12-30): jedna karta namiesto veľkých dlaždíc. Hore koľko ostáva zo spoločných limitov a kto koľko minul, pod tým jeden nízky riadok na kategóriu (`.cat-row`, pás delený farbami členov). Ťuknutie otvorí sumy členov a „Zrušiť zdieľanie“ (potvrdzuje sa), ďalšie sa pridávajú z rozbaľovacieho „Pridať ďalšiu spoločnú“. Desktop: súhrn vľavo, riadky v dvoch stĺpcoch vpravo
 - Aktivita: celý zvolený mesiac podľa dátumu platby (nie času zápisu), jeden stĺpec, ďalších 50 položiek sa načíta pri posune (`GET /api/households/:id/activity?limit&offset`, max 50); čas zápisu („pred 3 h“) len pri položkách zapísaných dnes. Čipy Všetci · člen filtrujú len zoznam, súčty nie. Desktop má vpravo lepkavú kartu mesiaca s výdavkami každého člena
 
 ### Uzávierka mesiaca
