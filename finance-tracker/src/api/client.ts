@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { noteRequestOutcome, setServerReachable } from '../lib/connectivity'
 import { shouldRefreshOn401 } from './refreshPolicy'
+import { sessionConfirmed, waitsForSession } from './bootGate'
 import { isLogoutPending, setLogoutPending } from '../lib/pendingLogout'
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3001'
@@ -59,6 +60,7 @@ apiClient.interceptors.request.use(async (config) => {
   // Signing in with a sign-out still waiting: finish it first, so that its late
   // answer can't clear the cookie of the new session.
   if (isLogoutPending() && !shouldRefreshOn401(config.url)) await finishPendingLogout()
+  if (waitsForSession(config.url)) await sessionConfirmed()
   if (accessToken) {
     config.headers.Authorization = `Bearer ${accessToken}`
   }

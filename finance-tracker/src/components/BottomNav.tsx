@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Home, TrendingUp, Settings, Search, PiggyBank, MoreHorizontal, CalendarRange, Plus, Users } from 'lucide-react'
 import type { Page } from '../App'
 import { useTranslation } from '../i18n'
@@ -34,6 +34,34 @@ export function BottomNav({ current, onChange, onAdd }: BottomNavProps) {
   const collapsed = useScrollCollapse()
   const tabs = BOTTOM_TABS
   const active = activeBottomTab(current)
+
+  // The soft pill glides to the tab in use. Placed straight on the element: the
+  // tabs also change width while the bar shrinks, and that must not re-render it
+  const navRef = useRef<HTMLElement>(null)
+  const pillRef = useRef<HTMLSpanElement>(null)
+  const lit = openMenu ?? active
+  useLayoutEffect(() => {
+    const nav = navRef.current
+    const pill = pillRef.current
+    if (!nav || !pill) return
+    const place = () => {
+      const tab = nav.querySelector<HTMLElement>('[data-lit]')
+      if (!tab) return
+      pill.style.width = `${tab.offsetWidth}px`
+      pill.style.height = `${tab.offsetHeight}px`
+      pill.style.transform = `translate(${tab.offsetLeft}px, ${tab.offsetTop}px)`
+    }
+    place()
+    let gliding = true
+    pill.style.transition = ''
+    const done = window.setTimeout(() => { gliding = false }, 320)
+    const ro = new ResizeObserver(() => {
+      if (!gliding) pill.style.transition = 'none'
+      place()
+    })
+    for (const tab of nav.querySelectorAll('button')) ro.observe(tab)
+    return () => { window.clearTimeout(done); ro.disconnect() }
+  }, [lit])
 
   useEffect(() => {
     if (!openMenu) return
@@ -123,9 +151,11 @@ export function BottomNav({ current, onChange, onAdd }: BottomNavProps) {
 
       <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 50, display: 'flex', justifyContent: 'center' }}>
         <nav
+          ref={navRef}
           className="bottom-nav-bar"
           aria-label={t.nav.appName}
           style={{
+            position: 'relative',
             display: 'flex',
             alignItems: 'center',
             background: 'var(--aurora-card)',
@@ -141,6 +171,7 @@ export function BottomNav({ current, onChange, onAdd }: BottomNavProps) {
             transition: 'width 0.35s cubic-bezier(0.4,0,0.2,1), max-width 0.35s cubic-bezier(0.4,0,0.2,1), padding 0.35s cubic-bezier(0.4,0,0.2,1), gap 0.3s ease',
           }}
         >
+          <span ref={pillRef} className="nav-glide" aria-hidden />
           {tabs.map((id, i) => {
             const d = tabDef[id]
             // "+" sits in the middle of the bar, always in the same place
@@ -209,6 +240,7 @@ function NavTab({
   return (
     <button
       onClick={onClick}
+      data-lit={active || undefined}
       aria-label={label}
       aria-current={current ? 'page' : undefined}
       aria-haspopup={menuId ? 'menu' : undefined}

@@ -11,12 +11,30 @@ const THROTTLE_MS = 1000
 /** Bump when cached data shapes change so old snapshots are dropped. */
 export const PERSIST_BUSTER = 'v1'
 
-interface Snapshot { buster: string; savedAt: number; state: DehydratedState }
+export interface Snapshot { buster: string; savedAt: number; state: DehydratedState }
 
 export function isUsableSnapshot(s: unknown, now = Date.now()): s is Snapshot {
   const v = s as Snapshot | null
   return !!v && typeof v === 'object' && v.buster === PERSIST_BUSTER && typeof v.savedAt === 'number'
     && now - v.savedAt < PERSIST_MAX_AGE_MS && !!v.state && Array.isArray(v.state.queries)
+}
+
+/** The user's snapshot; one too old or from an older build is deleted, never shown. */
+export async function readSnapshot(userId: string): Promise<Snapshot | null> {
+  const s = await kvGet<Snapshot>(PREFIX + userId)
+  if (s === undefined) return null
+  if (isUsableSnapshot(s)) return s
+  void kvDel(PREFIX + userId)
+  return null
+}
+
+// The account whose snapshot is in the cache already (a fast start)
+let hydratedFor: string | null = null
+
+export function hydrateSnapshot(client: QueryClient, snapshot: Snapshot, userId: string | null = null): void {
+  // hydrate() keeps any query that already has newer data.
+  hydrate(client, snapshot.state)
+  hydratedFor = userId
 }
 
 /** Restores the user's snapshot, then saves changes (throttled). Returns a stop function. */
@@ -25,16 +43,8 @@ export function startQueryPersistence(client: QueryClient, userId: string): () =
   let stopped = false
   let timer: ReturnType<typeof setTimeout> | null = null
 
-  void kvGet<Snapshot>(key).then(s => {
-    if (s !== undefined && !isUsableSnapshot(s)) {
-      // Too old or from an older build: never shown again, so do not keep it
-      void kvDel(key)
-      return
-    }
-    if (stopped || !s) return
-    // hydrate() keeps any query that already has newer data.
-    hydrate(client, s.state)
-  })
+  if (hydratedFor !== userId) void readSnapshot(userId).then(s => { if (s && !stopped) hydrateSnapshot(client, s) })
+  hydratedFor = null
 
   const save = () => {
     timer = null

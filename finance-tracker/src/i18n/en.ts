@@ -672,6 +672,7 @@ export const en: Translations = {
     wrongPassword: 'Incorrect password.',
   },
   offline: {
+    updating: 'Updating…',
     banner: 'You’re offline – showing the latest data',
     waiting: { one: 'item waiting to be sent', few: 'items waiting to be sent', many: 'items waiting to be sent' },
     pendingBadge: 'Waiting to send',
@@ -1159,7 +1160,8 @@ export const en: Translations = {
   achievements: {
     countLabel: '{unlocked} of {total}',
     unlockedOn: 'Unlocked {date}',
-    toastLabel: '🎉 New achievement',
+    toastOne: 'New achievement: {name}',
+    toastMore: { one: '{n} new achievement', few: '{n} new achievements', many: '{n} new achievements' },
     notificationTitle: 'You earned the "{name}" achievement',
     items: {
       firstTransaction: { name: 'First step', desc: 'First transaction', hint: 'Add your first transaction.' },

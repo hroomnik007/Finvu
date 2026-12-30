@@ -1,4 +1,6 @@
 import { Fragment, useState, useMemo, useCallback, useEffect } from 'react'
+import { PageHead } from '../components/PageHead'
+import { MonthSwipe } from '../components/MonthSwipe'
 import { CompactModal } from '../components/CompactModal'
 import { DateInput } from '../components/DateInput'
 import { useQuery } from '@tanstack/react-query'
@@ -491,7 +493,7 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
   const phoneCards = shownIn(layouts.phone)
   const desktopCards = shownIn(layouts.desktop)
   const phoneCard: Record<OverviewCard, React.ReactNode> = {
-    balance: <>{heroSection}{monthCloseStrip}</>,
+    balance: <><MonthSwipe>{heroSection}</MonthSwipe>{monthCloseStrip}</>,
     budget: budgetCardOf(false),
     savings: savingsCard,
     forecast: forecastCard,
@@ -524,6 +526,7 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
 
   return (
     <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
+    <PageHead top={0} side={0} summary={dashLoading || dashFailed ? undefined : formatAmount(heroBalance)} />
     <div style={{ padding: `20px calc(20px + var(--page-inset, 0px))` }} className="flex flex-col gap-4 lg:gap-0 pb-4 w-full">
 
       <FirstRunChecklist

@@ -672,6 +672,7 @@ export const hu: Translations = {
     wrongPassword: 'Hibás jelszó.',
   },
   offline: {
+    updating: 'Frissítés…',
     banner: 'Offline vagy – a legutóbbi adatokat mutatom',
     waiting: { one: 'tétel küldésre vár', few: 'tétel küldésre vár', many: 'tétel küldésre vár' },
     pendingBadge: 'Küldésre vár',
@@ -1159,7 +1160,8 @@ export const hu: Translations = {
   achievements: {
     countLabel: '{unlocked}/{total}',
     unlockedOn: 'Feloldva: {date}',
-    toastLabel: '🎉 Új teljesítmény',
+    toastOne: 'Új teljesítmény: {name}',
+    toastMore: { one: '{n} új teljesítmény', few: '{n} új teljesítmény', many: '{n} új teljesítmény' },
     notificationTitle: 'Megszerezted a(z) „{name}" teljesítményt',
     items: {
       firstTransaction: { name: 'Első lépés', desc: 'Első tranzakció', hint: 'Add hozzá az első tranzakciódat.' },

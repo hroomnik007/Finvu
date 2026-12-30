@@ -672,6 +672,7 @@ export const pl: Translations = {
     wrongPassword: 'Nieprawidłowe hasło.',
   },
   offline: {
+    updating: 'Aktualizuję…',
     banner: 'Jesteś offline – pokazuję ostatnie dane',
     waiting: { one: 'pozycja czeka na wysłanie', few: 'pozycje czekają na wysłanie', many: 'pozycji czeka na wysłanie' },
     pendingBadge: 'Czeka na wysłanie',
@@ -1159,7 +1160,8 @@ export const pl: Translations = {
   achievements: {
     countLabel: '{unlocked} z {total}',
     unlockedOn: 'Odblokowano {date}',
-    toastLabel: '🎉 Nowe osiągnięcie',
+    toastOne: 'Nowe osiągnięcie: {name}',
+    toastMore: { one: '{n} nowe osiągnięcie', few: '{n} nowe osiągnięcia', many: '{n} nowych osiągnięć' },
     notificationTitle: 'Zdobyłeś osiągnięcie „{name}"',
     items: {
       firstTransaction: { name: 'Pierwszy krok', desc: 'Pierwsza transakcja', hint: 'Dodaj swoją pierwszą transakcję.' },
