@@ -134,7 +134,7 @@ export const hu: Translations = {
     add: 'Bevétel hozzáadása',
     editTitle: 'Bevétel szerkesztése',
     addTitle: 'Bevétel hozzáadása',
-    records: 'Rekordok',
+    records: 'Tranzakciók',
     recurring: 'Ismétlődő',
     recurringBadge: 'Ismétlődő',
     expectedBadge: 'Várható',

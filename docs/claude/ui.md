@@ -58,6 +58,7 @@ Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj prav
 - Language switcher (compact): `position: fixed, top: 16, left: 16` — vlajka + kód + chevron, dropdown `position: fixed`
 
 ### Zoznamy a formuláre transakcií
+- **Deň ako jedna karta (NV, 2026-12-30)**: `DayCard` (`components/DenseList.tsx`), dátum hore v karte, riadky pod ním bez čiar. Zatiaľ na Príjmoch, pod nadpisom „Transakcie“; hero Príjmov je bez pásu, len čísla
 - Riadky Príjmov / Variabilných / Fixných na desktope: suma pri pravom okraji (`.row-end` > `.row-amount`), úprava a zmazanie ju pri hover nahradia (`index.css`, `@media (hover: hover)`); avatar člena je pred sumou. `DayHeader` má rovnaký bočný padding ako riadky
 - Formulár výdavku aj príjmu: suma → názov (`NameField`, „Za čo?“ / „Názov“, celá šírka) → návrh kategórie → kategórie → dátum. Rýchly zápis (N5) bol 2026-12-09 odstránený
 - Mobil Variabilné: čipy kategórií majú celý riadok, „Označiť“ je v hlavičke prvého dňa; dlhé podržanie riadku (`useLongPress`) spustí označovanie s tým riadkom

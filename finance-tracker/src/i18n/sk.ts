@@ -132,7 +132,7 @@ export const sk = {
     add: 'Pridať príjem',
     editTitle: 'Upraviť príjem',
     addTitle: 'Pridať príjem',
-    records: 'Záznamy',
+    records: 'Transakcie',
     recurring: 'Opakovania',
     recurringBadge: 'Opakujúci sa',
     expectedBadge: 'Očakávaný',
