@@ -461,7 +461,10 @@ function App() {
   }
 
   return (
+    // relative: keeps absolutely placed content (screen-reader captions) inside
+    // the shell, so it can't make the document scroll and push the top bar away
     <div style={{
+      position: 'relative',
       display: 'flex',
       height: '100svh',
       width: '100vw',

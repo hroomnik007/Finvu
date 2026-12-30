@@ -147,7 +147,7 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
   const yearBtn = (color: string, enabled: boolean): React.CSSProperties => ({ width: 38, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', cursor: enabled ? 'pointer' : 'default', color, borderRadius: 99 })
 
   return (
-    <div style={{ flex: 1, overflowY: 'auto', padding: '14px 20px var(--page-pad-bottom-nofab)' }}>
+    <div style={{ position: 'relative', flex: 1, overflowY: 'auto', padding: '14px 20px var(--page-pad-bottom-nofab)' }}>
       <div style={{ maxWidth: 1292, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <div className="top-pill">
