@@ -10,7 +10,7 @@ import { useAuth } from '../context/AuthContext'
 import { SwipeableRow } from '../components/SwipeableRow'
 import { GlassCard } from '../components/GlassCard'
 import { ListSkeleton, QueryError } from '../components/QueryState'
-import { HeroCard } from '../components/HeroCard'
+import { HeroCard, HeroFigure, HeroLedger } from '../components/HeroCard'
 import { useSavings } from '../hooks/useSavings'
 import { useFormatters } from '../hooks/useFormatters'
 import { useCountUp } from '../hooks/useCountUp'
@@ -53,12 +53,12 @@ const labelStyle: React.CSSProperties = {
   display: 'block',
 }
 
-const cardTitle: React.CSSProperties = { fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }
+const cardTitle: React.CSSProperties = { fontFamily: "'Outfit', sans-serif", fontSize: 16, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }
 const mutedText: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', margin: '8px 0 0', lineHeight: 1.45 }
 const rowName: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 13.5, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
 const rowSub: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', marginTop: 2 }
 const rowAmount: React.CSSProperties = { fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, color: 'var(--aurora-hi)', whiteSpace: 'nowrap', flexShrink: 0 }
-const newGoalBtn: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 12px', borderRadius: 10, border: 'none', background: 'var(--aurora-fill)', color: 'var(--aurora-on-fill)', fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }
+const newGoalBtn: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 16px', borderRadius: 99, border: 'none', background: 'var(--aurora-fill)', color: 'var(--aurora-on-fill)', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }
 
 function daysUntil(deadline: string): number {
   const today = new Date()
@@ -86,7 +86,7 @@ function needsDeposit(goal: SavingsGoal): boolean {
 export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
   const { goals, archivedGoals, isLoading: listLoading, isError: listError, refetch: listRetry, addGoal, updateGoal, deleteGoal, pauseGoal, resumeGoal, archiveGoal, reload: reloadGoals } = useSavings()
   const listFailed = listError && goals.length + archivedGoals.length === 0
-  const { formatAmount, formatAmountParts } = useFormatters()
+  const { formatAmount, formatAmountParts, formatPercent } = useFormatters()
   const { t, locale } = useTranslation()
   const { user } = useAuth()
   const feedback = useSaveFeedback()
@@ -417,50 +417,30 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
           <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 8 }}>
             {t.savings.totalSavingsLabel} · {pluralText(goalCount, t.savings.activeGoals, locale)}
           </div>
-          <div className="hero-split">
-            <div>
-              <div style={{ display: 'flex', alignItems: 'baseline' }}>
-                <span style={{
-                  fontFamily: "'Outfit', sans-serif", fontWeight: 800, fontSize: 'clamp(34px, 9vw, 44px)', lineHeight: 1,
-                  background: 'linear-gradient(120deg, var(--aurora-hi), var(--aurora-emerald))',
-                  WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
-                }}>
-                  {formatAmountParts(animatedTotalSaved).main}
-                </span>
-                <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 22, fontWeight: 700, color: 'var(--aurora-hi)' }}>
-                  {formatAmountParts(animatedTotalSaved).rest}
-                </span>
-              </div>
-              {totalTarget > 0 && <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', marginTop: 4 }}>{t.savings.ofAmount.replace('{amount}', formatAmount(totalTarget))}</div>}
-            </div>
-            <div className="hero-stats" style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-              <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '10px 12px', flex: 1, minWidth: 0 }}>
-                <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{recommendedTitle}</div>
-                <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-hi)' }}>{formatAmount(recommendedTotal)}</div>
-              </div>
-              <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '10px 12px', flex: 1, minWidth: 0 }}>
-                <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{t.savings.remainingLabel}</div>
-                <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-hi)' }}>{formatAmount(Math.max(0, totalTarget - totalSaved))}</div>
-              </div>
-            </div>
-          </div>
-          {totalTarget > 0 && (
-            <div role="progressbar" aria-valuenow={Math.min(overallPct, 100)} aria-valuemin={0} aria-valuemax={100} style={{ height: 8, borderRadius: 99, background: 'var(--aurora-gline)', overflow: 'hidden', marginTop: 14 }}>
-              <div style={{ height: '100%', width: `${Math.min(overallPct, 100)}%`, background: 'var(--aurora-save)', borderRadius: 99, transition: 'width 1s cubic-bezier(0.4,0,0.2,1)' }} />
-            </div>
-          )}
+          <HeroLedger
+            figure={<HeroFigure main={formatAmountParts(animatedTotalSaved).main} rest={formatAmountParts(animatedTotalSaved).rest} />}
+            sub={totalTarget > 0 ? <>{t.savings.ofAmount.replace('{amount}', formatAmount(totalTarget))} · <b>{formatPercent(Math.min(overallPct, 100))}</b></> : undefined}
+            segments={totalTarget > 0 ? [
+              { value: totalSaved, color: 'var(--aurora-save)' },
+              { value: Math.max(0, totalTarget - totalSaved), color: 'color-mix(in srgb, var(--aurora-hi) 14%, transparent)' },
+            ] : undefined}
+            cells={[
+              { key: 'rec', label: recommendedTitle, value: formatAmount(recommendedTotal) },
+              { key: 'left', label: t.savings.remainingLabel, value: formatAmount(Math.max(0, totalTarget - totalSaved)) },
+            ]}
+          />
         </HeroCard>
 
         {/* Goals: one row each, the full width of the column */}
         {listLoading ? <ListSkeleton /> : listFailed ? <QueryError onRetry={listRetry} /> : goals.length === 0 ? (
-          <GlassCard radius={20} style={{ textAlign: 'center', padding: '48px 24px' }}>
+          <GlassCard radius={22} style={{ textAlign: 'center', padding: '48px 24px' }}>
             <PiggyBank size={40} color="var(--aurora-faint)" style={{ marginBottom: 12 }} />
             <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 16, fontWeight: 700, color: 'var(--aurora-hi)', margin: '0 0 6px' }}>{t.savings.noGoals}</p>
             <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: '0 0 16px' }}>{t.savings.noGoalsSubtitle}</p>
             <button type="button" onClick={openAdd} style={newGoalBtn}><Plus size={14} strokeWidth={2.4} />{t.savings.newGoal}</button>
           </GlassCard>
         ) : (
-          <GlassCard radius={20} style={{ padding: '14px 16px 6px' }}>
+          <GlassCard radius={22} style={{ padding: '14px 16px 6px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 4 }}>
               <h2 style={cardTitle}>{t.savings.goalsTitle}</h2>
               <button type="button" onClick={openAdd} style={newGoalBtn}><Plus size={14} strokeWidth={2.4} />{t.savings.newGoal}</button>
@@ -475,7 +455,7 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
           </GlassCard>
         )}
         {archivedGoals.length > 0 && (
-          <GlassCard radius={20} style={{ padding: '4px 16px' }}>
+          <GlassCard radius={22} style={{ padding: '4px 16px' }}>
             <button type="button" onClick={() => setArchiveOpen(o => !o)} aria-expanded={archiveOpen} className="fold-btn">
               <span style={cardTitle}>{t.savings.archivedTitle}</span>
               <span className="fold-count">{archivedGoals.length}</span>
@@ -492,7 +472,7 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
 
         {/* Right on desktop, under the goals on the phone */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
-          <GlassCard radius={20} style={{ padding: '14px 16px' }}>
+          <GlassCard radius={22} style={{ padding: '14px 16px' }}>
             <h2 style={cardTitle}>{recommendedTitle}</h2>
             {recommended.length === 0 ? (
               <p style={mutedText}>{t.savings.recommendedEmpty}</p>
@@ -506,7 +486,7 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
               </div>
             ))}
           </GlassCard>
-          <GlassCard radius={20} style={{ padding: '14px 16px' }}>
+          <GlassCard radius={22} style={{ padding: '14px 16px' }}>
             <h2 style={cardTitle}>{t.savings.latestDeposits}</h2>
             {recentDeposits.length === 0 ? (
               <p style={mutedText}>{t.savings.recentEmpty}</p>
@@ -590,29 +570,29 @@ function GoalRow({ goal, onClick }: { goal: SavingsGoal; onClick: () => void }) 
     : passed ? chip(t.savings.deadlinePassedOn.replace('{date}', short(goal.deadline!)), 'var(--aurora-amber)')
     : goal.deadline ? <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', whiteSpace: 'nowrap' }}>{t.savings.dueOn.replace('{date}', short(goal.deadline))}</span>
     : null
-  const sub = [`${formatAmount(goal.savedAmount)} ${t.savings.ofAmount.replace('{amount}', formatAmount(goal.targetAmount))}`, !done ? t.savings.missing.replace('{amount}', formatAmount(missing)) : formatPercent(100)].join(' · ')
+  const sub = [`${formatAmount(goal.savedAmount)} ${t.savings.ofAmount.replace('{amount}', formatAmount(goal.targetAmount))}`, !done ? t.savings.missing.replace('{amount}', formatAmount(missing)) : ''].filter(Boolean).join(' · ')
   return (
     <button type="button" onClick={onClick} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left', font: 'inherit', color: 'inherit' }}>
-      <span style={{ width: 36, height: 36, borderRadius: '50%', background: `color-mix(in srgb, ${accent} 16%, transparent)`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+      <span style={{ width: 40, height: 40, borderRadius: 13, background: `color-mix(in srgb, ${accent} 16%, transparent)`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
         <Icon size={18} color={accent} strokeWidth={1.8} aria-hidden />
       </span>
       <span style={{ flex: 1, minWidth: 0, display: 'block' }}>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <span style={{ ...rowName, minWidth: 0 }}>{goal.name}</span>
-          {goal.sharing?.members?.some(m => m.status === 'accepted') && chip(t.savings.sharedChip, 'var(--aurora-cyan)')}
-          {state}
+        <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: '2px 8px', flexWrap: 'wrap', flex: 1, minWidth: 0 }}>
+            <span style={{ ...rowName, fontSize: 14, minWidth: 0 }}>{goal.name}</span>
+            {goal.sharing?.members?.some(m => m.status === 'accepted') && chip(t.savings.sharedChip, 'var(--aurora-cyan)')}
+            {state}
+          </span>
+          <span style={{ ...rowAmount, fontSize: 16, fontWeight: 600 }}>{formatPercent(done ? 100 : Math.floor(pct))}</span>
         </span>
-        <span style={{ display: 'block', height: 6, borderRadius: 9, background: 'var(--aurora-gline)', overflow: 'hidden', margin: '7px 0 5px' }}>
-          <span style={{ display: 'block', height: '100%', width: `${pct}%`, background: done ? 'var(--aurora-emerald)' : accent, borderRadius: 9 }} />
+        <span style={{ display: 'block', height: 10, borderRadius: 99, background: 'var(--aurora-track)', overflow: 'hidden', margin: '7px 0 6px' }}>
+          <span style={{ display: 'block', height: '100%', width: `${pct}%`, background: done ? 'var(--aurora-emerald)' : accent, borderRadius: 99 }} />
         </span>
-        <span style={{ ...rowSub, display: 'block', marginTop: 0 }}>{sub}</span>
+        <span style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '0 12px' }}>
+          <span style={{ ...rowSub, marginTop: 0 }}>{sub}</span>
+          {needsDeposit(goal) && <span style={{ ...rowSub, marginTop: 0 }}>{t.savings.neededMonthly} <b style={{ color: 'var(--aurora-hi)' }}>{formatAmount(goalMonthly(goal))}</b></span>}
+        </span>
       </span>
-      {needsDeposit(goal) && (
-        <span style={{ textAlign: 'right', flexShrink: 0 }}>
-          <span style={{ ...rowAmount, display: 'block' }}>{t.savings.perMonth.replace('{amount}', formatAmount(goalMonthly(goal)))}</span>
-          <span style={{ ...rowSub, display: 'block' }}>{t.savings.neededMonthly}</span>
-        </span>
-      )}
     </button>
   )
 }

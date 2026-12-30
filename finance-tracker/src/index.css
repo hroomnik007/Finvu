@@ -1341,6 +1341,7 @@ html.has-session .boot-user { display: flex; }
 .hero-bar { display: flex; gap: 3px; height: 6px; margin: 14px 0 13px; }
 .hero-bar > i { display: block; border-radius: 9px; min-width: 6px; }
 .hero-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.hero-strip:has(> :nth-child(2):last-child) { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
 .hero-strip > * { min-width: 0; padding: 0 10px; border: 0; border-left: 1px solid var(--aurora-gline); background: none; text-align: left; font: inherit; color: inherit; border-radius: 0; }
 .hero-strip > :first-child { padding-left: 0; border-left: 0; }
 .hero-strip > button { cursor: pointer; }

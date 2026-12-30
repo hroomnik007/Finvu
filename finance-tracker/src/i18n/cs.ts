@@ -922,7 +922,6 @@ export const cs: Translations = {
     doneChip: 'Splněno',
     recommendedIn: 'Doporučený vklad v {month}',
     recommendedEmpty: 'Žádný cíl s budoucím termínem. U cíle s termínem tu uvidíš, kolik odložit tento měsíc.',
-    perMonth: '{amount}/měs.',
     recentEmpty: 'Zatím žádné. Vklad přidáš v detailu cíle.',
     planTitle: 'Plán',
     neededMonthly: 'Potřeba měsíčně',

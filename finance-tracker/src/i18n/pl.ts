@@ -922,7 +922,6 @@ export const pl: Translations = {
     doneChip: 'Osiągnięty',
     recommendedIn: 'Zalecana wpłata w {month}',
     recommendedEmpty: 'Brak celu z przyszłym terminem. Przy celu z terminem zobaczysz tu, ile odłożyć w tym miesiącu.',
-    perMonth: '{amount}/mies.',
     recentEmpty: 'Na razie brak. Wpłatę dodasz w szczegółach celu.',
     planTitle: 'Plan',
     neededMonthly: 'Potrzeba miesięcznie',
