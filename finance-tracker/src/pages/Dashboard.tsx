@@ -1,8 +1,8 @@
-import { useState, useMemo } from 'react'
+import { Fragment, useState, useMemo, useCallback, useEffect } from 'react'
 import { CompactModal } from '../components/CompactModal'
 import { DateInput } from '../components/DateInput'
 import { useQuery } from '@tanstack/react-query'
-import { CalendarRange, CheckCircle2, Tag } from 'lucide-react'
+import { CalendarRange, CheckCircle2, SlidersHorizontal, Tag } from 'lucide-react'
 import { ExpenseHeatmap } from '../components/ExpenseHeatmap'
 import { CategoryDonutCard } from '../components/CategoryDonutCard'
 import { MonthCloseStrip } from '../components/MonthCloseStrip'
@@ -39,6 +39,10 @@ import { MemberAvatar } from '../components/MemberAvatar'
 import type { Page } from '../App'
 import { todayISO, toLocalISO } from '../utils/format'
 import { FirstRunChecklist } from '../components/FirstRunChecklist'
+import { OverviewArranger } from '../components/OverviewArranger'
+import { useMediaQuery } from '../hooks/useMediaQuery'
+import { subscribeArrange } from '../utils/addFormEvents'
+import { desktopColumns, loadLayout, OVERVIEW_CARDS, saveLayout, type OverviewCard, type OverviewLayout } from '../utils/overviewLayout'
 
 const FALLBACK_COLOR = '#6b7280'
 const column: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }
@@ -65,6 +69,18 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
   // Phone: the charts start as a short summary / one row and open in place
   const [donutOpen, setDonutOpen] = useState(false)
   const [heatmapOpen, setHeatmapOpen] = useState(false)
+  // Which cards show and in what order: the phone and the computer keep their own
+  const isWide = useMediaQuery('(min-width: 1024px)')
+  const hasPanelRoom = useMediaQuery('(min-width: 1280px)')
+  const [layouts, setLayouts] = useState(() => ({ phone: loadLayout(false), desktop: loadLayout(true) }))
+  const layout = isWide ? layouts.desktop : layouts.phone
+  const changeLayout = (next: OverviewLayout) => {
+    saveLayout(isWide, next)
+    setLayouts(l => ({ ...l, [isWide ? 'desktop' : 'phone']: next }))
+  }
+  const [arranging, setArranging] = useState(false)
+  const closeArranger = useCallback(() => setArranging(false), [])
+  useEffect(() => subscribeArrange(() => setArranging(open => !open)), [])
   const [trackingDate, setTrackingDate] = useState(() => todayISO())
   const [trackingSaving, setTrackingSaving] = useState(false)
 
@@ -470,6 +486,42 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
     </GlassCard>
   )
 
+  const available = OVERVIEW_CARDS.filter(c => c !== 'savings' || !!savingsCard)
+  const shownIn = (l: OverviewLayout) => l.order.filter(c => available.includes(c) && !l.hidden.includes(c))
+  const phoneCards = shownIn(layouts.phone)
+  const desktopCards = shownIn(layouts.desktop)
+  const phoneCard: Record<OverviewCard, React.ReactNode> = {
+    balance: <>{heroSection}{monthCloseStrip}</>,
+    budget: budgetCardOf(false),
+    savings: savingsCard,
+    forecast: forecastCard,
+    upcoming: <>{upcomingCardOf(3)}{subscriptionHints}</>,
+    categories: mobileDonut,
+    heatmap: mobileHeatmap,
+  }
+  const desktopCard: Record<OverviewCard, React.ReactNode> = {
+    ...phoneCard,
+    balance: <>{heroSection}{monthCloseStrip}{subscriptionHints}</>,
+    budget: budgetCardOf(true),
+    upcoming: upcomingCardOf(4),
+    categories: pieChartCard,
+    heatmap: heatmapCardOf(),
+  }
+  const { left, right } = desktopColumns(desktopCards)
+  const stack = (cards: OverviewCard[]) => cards.map(c => <Fragment key={c}>{desktopCard[c]}</Fragment>)
+  const cardNames: Record<OverviewCard, string> = {
+    balance: t.dashboard.balance,
+    budget: t.dashboard.budget,
+    savings: t.nav.savings,
+    forecast: t.dashboard.forecastTitle,
+    upcoming: t.dashboard.upcomingPayments,
+    categories: isWide ? t.dashboard.expensesByCategory : topSpendingTitle,
+    heatmap: t.dashboard.heatmapTitle,
+  }
+  const arranger = (
+    <OverviewArranger layout={layout} available={available} names={cardNames} onChange={changeLayout} onClose={closeArranger} asPanel={hasPanelRoom} />
+  )
+
   return (
     <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
     <div style={{ padding: `20px calc(20px + var(--page-inset, 0px))` }} className="flex flex-col gap-4 lg:gap-0 pb-4 w-full">
@@ -499,41 +551,41 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
           MOBILE LAYOUT
       ════════════════════════════════════════ */}
       <div className="flex flex-col gap-4 lg:hidden" style={{ paddingBottom: 'var(--page-pad-bottom)' }}>
-        {heroSection}
-        {monthCloseStrip}
-        {budgetCardOf(false)}
-        {savingsCard}
-        {forecastCard}
-        {upcomingCardOf(3)}
-        {subscriptionHints}
-        {mobileDonut}
-        {mobileHeatmap}
+        {/* The notices keep a place when the card they follow is hidden */}
+        {!phoneCards.includes('balance') && monthCloseStrip}
+        {phoneCards.map(c => <Fragment key={c}>{phoneCard[c]}</Fragment>)}
+        {!phoneCards.includes('upcoming') && subscriptionHints}
+        <button type="button" className="top-pill arrange-open" onClick={() => setArranging(true)}>
+          <SlidersHorizontal size={18} strokeWidth={1.8} aria-hidden /> {t.dashboard.arrange.title}
+        </button>
       </div>
 
       {/* ════════════════════════════════════════
           DESKTOP LAYOUT
       ════════════════════════════════════════ */}
       {/* Three columns, each its own stack, so cards of different heights leave no holes */}
-      <div className="hidden lg:grid items-start w-full" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 16 }}>
-        {/* The budget is two columns wide: its tiles need the room */}
-        <div style={{ ...column, gridColumn: 'span 2' }}>
-          <div className="grid items-start" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16 }}>
-            <div style={column}>
-              {heroSection}
-              {monthCloseStrip}
-              {subscriptionHints}
-            </div>
-            <div style={column}>{pieChartCard}</div>
+      <div className="hidden lg:flex items-start w-full" style={{ gap: 16 }}>
+        <div className="grid items-start" style={{ flex: 1, minWidth: 0, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 16 }}>
+          {/* The budget is two columns wide: its tiles need the room */}
+          <div style={{ ...column, gridColumn: 'span 2' }}>
+            {!desktopCards.includes('balance') && <>{monthCloseStrip}{subscriptionHints}</>}
+            {left.map(({ wide, columns: [a, b] }) => (
+              <Fragment key={wide ?? 'top'}>
+                {wide && desktopCard[wide]}
+                {a.length + b.length > 0 && (
+                  <div className="grid items-start" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16 }}>
+                    <div style={column}>{stack(a)}</div>
+                    <div style={column}>{stack(b)}</div>
+                  </div>
+                )}
+              </Fragment>
+            ))}
           </div>
-          {budgetCardOf(true)}
+          <div style={column}>{stack(right)}</div>
         </div>
-        <div style={column}>
-          {savingsCard}
-          {forecastCard}
-          {upcomingCardOf(4)}
-          {heatmapCardOf()}
-        </div>
+        {arranging && hasPanelRoom && <div style={{ width: 330, flexShrink: 0, alignSelf: 'stretch' }}>{arranger}</div>}
       </div>
+      {arranging && !hasPanelRoom && arranger}
 
     </div>
     </div>

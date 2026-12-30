@@ -94,13 +94,15 @@ export function ChevronRow({ label, sublabel, danger, onClick }: { label: string
   )
 }
 
-export function Toggle({ checked, onChange, disabled }: { checked: boolean; onChange: () => void; disabled?: boolean }) {
+/** `label` names the switch outside a SettingRow. */
+export function Toggle({ checked, onChange, disabled, label }: { checked: boolean; onChange: () => void; disabled?: boolean; label?: string }) {
   const row = useContext(SettingRowLabel)
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
+      aria-label={label}
       aria-labelledby={row?.labelId}
       aria-describedby={row?.descId}
       onClick={onChange}

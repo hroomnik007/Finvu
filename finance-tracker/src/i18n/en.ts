@@ -123,6 +123,13 @@ export const en: Translations = {
     fcMonthChange: '{amount} this month',
     topSpending: 'You spend most on',
     topSpendingFamily: 'You spend most on',
+    arrange: {
+      title: 'Arrange Overview',
+      up: 'Move up',
+      down: 'Move down',
+      show: 'Show',
+      done: 'Done',
+    },
   },
   income: {
     title: 'Income',
@@ -151,6 +158,21 @@ export const en: Translations = {
   },
   expenses: {
     variable: {
+      pace: {
+        title: 'Month pace',
+        compareWith: 'Compare with',
+        vsPrevious: 'vs {monthTo}',
+        vsAverage: 'vs average',
+        less: '{amount} less',
+        more: '{amount} more',
+        same: 'The same',
+        subPrevious: 'compared with {day} {monthTo}',
+        subAverage: 'compared with day {day}, {n}-month average',
+        subPreviousWhole: 'compared with {monthIn}',
+        subAverageWhole: 'compared with a usual month, {n}-month average',
+        average: 'Average',
+        monthsTo: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+      },
       title: 'Variable expenses',
       add: 'Add expense',
       editTitle: 'Edit expense',

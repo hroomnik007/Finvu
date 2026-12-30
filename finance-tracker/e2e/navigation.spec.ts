@@ -29,6 +29,26 @@ test('all main pages open without a crash', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
+// Usporiadať Prehľad: a hidden card stays hidden after a reload and can come back
+test('overview cards can be hidden, moved and brought back', async ({ page }) => {
+  await login(page)
+  const card = page.getByRole('heading', { name: 'Nadchádzajúce platby' }).locator('visible=true')
+  await expect(card).toBeVisible()
+  const open = page.getByRole('button', { name: 'Usporiadať Prehľad' }).locator('visible=true')
+  await open.click()
+  await page.getByRole('switch', { name: 'Zobraziť: Nadchádzajúce platby' }).click()
+  await page.getByRole('button', { name: 'Nižšie: Zostatok' }).click()
+  await page.getByRole('button', { name: 'Hotovo' }).click()
+  await expect(card).toHaveCount(0)
+
+  await page.reload()
+  await open.click()
+  await expect(card).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Vyššie: Zostatok' })).toBeEnabled()
+  await page.getByRole('switch', { name: 'Zobraziť: Nadchádzajúce platby' }).click()
+  await expect(card).toBeVisible()
+})
+
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 

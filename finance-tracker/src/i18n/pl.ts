@@ -123,6 +123,13 @@ export const pl: Translations = {
     fcMonthChange: '{amount} w miesiącu',
     topSpending: 'Najwięcej wydajesz na',
     topSpendingFamily: 'Najwięcej wydajecie na',
+    arrange: {
+      title: 'Ułóż Przegląd',
+      up: 'Wyżej',
+      down: 'Niżej',
+      show: 'Pokaż',
+      done: 'Gotowe',
+    },
   },
   income: {
     title: 'Przychody',
@@ -151,6 +158,21 @@ export const pl: Translations = {
   },
   expenses: {
     variable: {
+      pace: {
+        title: 'Tempo miesiąca',
+        compareWith: 'Porównaj z',
+        vsPrevious: 'Wobec {monthTo}',
+        vsAverage: 'Wobec średniej',
+        less: '{amount} mniej',
+        more: '{amount} więcej',
+        same: 'Tak samo',
+        subPrevious: 'w porównaniu z {day} {monthTo}',
+        subAverage: 'w porównaniu z dniem {day}, średnia z {n} miesięcy',
+        subPreviousWhole: 'w porównaniu do {monthTo}',
+        subAverageWhole: 'w porównaniu do średniej z {n} miesięcy',
+        average: 'Średnia',
+        monthsTo: ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'],
+      },
       title: 'Zmienne wydatki',
       add: 'Dodaj wydatek',
       editTitle: 'Edytuj wydatek',

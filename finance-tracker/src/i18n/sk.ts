@@ -121,6 +121,13 @@ export const sk = {
     fcMonthChange: '{amount} za mesiac',
     topSpending: 'Najviac míňaš na',
     topSpendingFamily: 'Najviac míňate na',
+    arrange: {
+      title: 'Usporiadať Prehľad',
+      up: 'Vyššie',
+      down: 'Nižšie',
+      show: 'Zobraziť',
+      done: 'Hotovo',
+    },
   },
   income: {
     title: 'Príjmy',
@@ -149,6 +156,21 @@ export const sk = {
   },
   expenses: {
     variable: {
+      pace: {
+        title: 'Tempo mesiaca',
+        compareWith: 'Porovnať s',
+        vsPrevious: 'Oproti {monthTo}',
+        vsAverage: 'Oproti priemeru',
+        less: '{amount} menej',
+        more: '{amount} viac',
+        same: 'Rovnako',
+        subPrevious: 'ako k {day}. {monthTo}',
+        subAverage: 'ako býva k {day}. dňu, priemer {n} mesiacov',
+        subPreviousWhole: 'ako v {monthIn}',
+        subAverageWhole: 'ako býva za mesiac, priemer {n} mesiacov',
+        average: 'Priemer',
+        monthsTo: ['januáru', 'februáru', 'marcu', 'aprílu', 'máju', 'júnu', 'júlu', 'augustu', 'septembru', 'októbru', 'novembru', 'decembru'],
+      },
       title: 'Variabilné výdavky',
       add: 'Pridať výdavok',
       editTitle: 'Upraviť výdavok',

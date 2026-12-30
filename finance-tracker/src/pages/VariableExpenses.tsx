@@ -23,6 +23,7 @@ import { useCategories } from '../hooks/useCategories'
 import { BudgetOverviewCard } from '../components/BudgetOverviewCard'
 import type { BudgetOverviewItem } from '../components/BudgetOverviewCard'
 import { budgetLevel, compareBudget, limitIsFixedOnly } from '../utils/budgetLevel'
+import { MonthPaceCard } from '../components/MonthPaceCard'
 import { BudgetPreview } from '../components/BudgetPreview'
 import { useBudgetStatus } from '../hooks/useBudgetStatus'
 import { useFormatters } from '../hooks/useFormatters'
@@ -299,6 +300,10 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
       : variableExpenses
     ).reduce((sum, e) => sum + e.amount, 0)
   , [variableExpenses, activeCategory, inCategory])
+  const inPill = useCallback((e: VariableExpense) => !activeCategory || inCategory(e, activeCategory), [activeCategory, inCategory])
+  const paceCard = (chartHeight: number) => (
+    <MonthPaceCard month={month} year={year} scope={scope} expenses={variableExpenses} loading={listLoading} match={inPill} chartHeight={chartHeight} />
+  )
   const animatedFilteredTotal = useCountUp(filteredTotal, 800)
 
   const categoriesWithExpenses = useMemo(
@@ -447,6 +452,8 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
             )}
           </HeroCard>
 
+          <div className="lg:hidden">{paceCard(110)}</div>
+
           {/* Category filter pills (all of them, wrapping) + "Označiť viac" on desktop; on the phone "Označiť" sits in the list's first day header */}
           {(categoriesWithExpenses.length > 0 || (!selectMode && listed.length > 0)) && (
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, minWidth: 0 }}>
@@ -541,7 +548,8 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
 
         {/* Right panel — desktop only: the Dashboard budget card, every row opens that category */}
         {/* Natural height: the whole category list shows, the page scrolls (an inner scroller cut it off) */}
-        <div className="hidden lg:block" style={{ width: 280, flexShrink: 0, margin: '20px 20px 20px 0', borderRadius: 20 }}>
+        <div className="hidden lg:block" style={{ width: 340, flexShrink: 0, margin: '20px 20px 20px 0', borderRadius: 20 }}>
+          <div className="pace-slot">{paceCard(170)}</div>
           <BudgetOverviewCard
             title={t.expenses.variable.categoriesAndBudget}
             items={budgetItems.sort(compareBudget((x: BudgetOverviewItem) => budgetLevel(x.shared?.spent ?? x.spent, x.limit, limitIsFixedOnly(categories.find(c => c.id === x.categoryId)))))}

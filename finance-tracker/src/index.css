@@ -799,6 +799,24 @@ input[type=number] { -moz-appearance: textfield; }
 .soft-pill { height: 44px; border: none; border-radius: 99px; background: var(--aurora-soft); color: var(--aurora-hi); font-family: 'Manrope', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; }
 .soft-pill.is-filled { background: var(--aurora-fill); color: var(--aurora-on-fill); }
 .soft-pill:disabled { opacity: .5; cursor: default; }
+/* Tempo mesiaca (Variabilné) */
+.pace-diff { font-family: 'Outfit', sans-serif; font-size: 28px; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.pace-lines { position: absolute; inset: 0; overflow: visible; }
+.pace-lines path { fill: none; vector-effect: non-scaling-stroke; }
+.pace-axis { position: relative; height: 18px; margin-top: 6px; font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 600; line-height: 18px; color: var(--aurora-lo); }
+.pace-axis > span { position: absolute; top: 0; white-space: nowrap; }
+.pace-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; font-family: 'Manrope', sans-serif; font-size: 13px; color: var(--aurora-hi); }
+.pace-value { font-family: 'Outfit', sans-serif; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pace-slot:not(:empty) { margin-bottom: 16px; }
+/* Usporiadať Prehľad */
+.arrange-list { list-style: none; margin: 0; padding: 0; }
+.arrange-list > li { display: flex; align-items: center; min-height: 54px; border-top: 1px solid var(--aurora-gline); font-family: 'Manrope', sans-serif; font-size: 14px; font-weight: 600; color: var(--aurora-hi); }
+.arrange-list > li > span { flex: 1; min-width: 0; }
+.arrange-list > li > button:not([role]) { width: 44px; height: 44px; flex-shrink: 0; display: grid; place-items: center; border: none; border-radius: 50%; background: none; color: var(--aurora-hi); cursor: pointer; }
+.arrange-list > li > button:not([role]):disabled { opacity: .25; cursor: default; }
+.arrange-list > li > [role="switch"] { margin-left: 6px; }
+.arrange-open, .topbar-arrange { justify-content: center; gap: 8px; height: 48px; border: none; color: var(--aurora-hi); font-family: 'Manrope', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.top-pill.topbar-arrange { display: none; }
 /* Six months, income beside expenses; every month is a button */
 .month-bars { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; padding: 8px 0 0 42px; }
 .month-bars > button { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 0; border: none; background: none; cursor: pointer; position: relative; }
@@ -1017,6 +1035,12 @@ html.compact .card { padding: var(--card-padding); }
   .topbar-h1 { font-size: 30px; }
   .topbar-tools.is-split { flex: 1 1 auto; margin-left: 12px; }
   .topbar-add { display: inline-flex; }
+  .top-pill.topbar-arrange { display: inline-flex; width: 44px; height: 44px; }
+  .topbar-arrange > span { display: none; }
+}
+@media (min-width: 1280px) {
+  .top-pill.topbar-arrange { width: auto; padding: 0 18px; }
+  .topbar-arrange > span { display: inline; }
 }
 @media (min-width: 1180px) { .topbar-name { display: block; } }
 /* Dim behind the "Viac" sheet of the bottom nav */

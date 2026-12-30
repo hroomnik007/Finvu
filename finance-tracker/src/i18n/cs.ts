@@ -123,6 +123,13 @@ export const cs: Translations = {
     fcMonthChange: '{amount} za měsíc',
     topSpending: 'Nejvíc utrácíš za',
     topSpendingFamily: 'Nejvíc peněz jde na',
+    arrange: {
+      title: 'Uspořádat Přehled',
+      up: 'Výš',
+      down: 'Níž',
+      show: 'Zobrazit',
+      done: 'Hotovo',
+    },
   },
   income: {
     title: 'Příjmy',
@@ -151,6 +158,21 @@ export const cs: Translations = {
   },
   expenses: {
     variable: {
+      pace: {
+        title: 'Tempo měsíce',
+        compareWith: 'Porovnat s',
+        vsPrevious: 'Oproti {monthTo}',
+        vsAverage: 'Oproti průměru',
+        less: 'O {amount} méně',
+        more: 'O {amount} více',
+        same: 'Stejně',
+        subPrevious: 'než k {day}. {monthTo}',
+        subAverage: 'než bývá k {day}. dni, průměr {n} měsíců',
+        subPreviousWhole: 'než v {monthIn}',
+        subAverageWhole: 'než bývá za měsíc, průměr {n} měsíců',
+        average: 'Průměr',
+        monthsTo: ['lednu', 'únoru', 'březnu', 'dubnu', 'květnu', 'červnu', 'červenci', 'srpnu', 'září', 'říjnu', 'listopadu', 'prosinci'],
+      },
       title: 'Variabilní výdaje',
       add: 'Přidat výdaj',
       editTitle: 'Upravit výdaj',

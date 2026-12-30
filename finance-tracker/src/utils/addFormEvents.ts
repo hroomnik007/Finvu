@@ -26,3 +26,19 @@ export function subscribePageAdd(fn: () => void): () => void {
   window.addEventListener(PAGE_ADD_EVENT, fn)
   return () => window.removeEventListener(PAGE_ADD_EVENT, fn)
 }
+
+// "Usporiadať Prehľad" sits in the desktop top bar, the panel belongs to Prehľad.
+// The bar is there first: a tap while Prehľad is still loading waits for it.
+let arrangeFn: (() => void) | null = null
+let arrangeWaiting = false
+
+export function requestArrange(): void {
+  if (arrangeFn) arrangeFn()
+  else arrangeWaiting = true
+}
+
+export function subscribeArrange(fn: () => void): () => void {
+  arrangeFn = fn
+  if (arrangeWaiting) { arrangeWaiting = false; fn() }
+  return () => { if (arrangeFn === fn) arrangeFn = null }
+}

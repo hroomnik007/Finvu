@@ -123,6 +123,13 @@ export const hu: Translations = {
     fcMonthChange: '{amount} a hónapban',
     topSpending: 'Erre költesz a legtöbbet',
     topSpendingFamily: 'Erre költötök a legtöbbet',
+    arrange: {
+      title: 'Áttekintés rendezése',
+      up: 'Feljebb',
+      down: 'Lejjebb',
+      show: 'Megjelenítés',
+      done: 'Kész',
+    },
   },
   income: {
     title: 'Bevételek',
@@ -151,6 +158,21 @@ export const hu: Translations = {
   },
   expenses: {
     variable: {
+      pace: {
+        title: 'A hónap tempója',
+        compareWith: 'Összehasonlítás',
+        vsPrevious: '{monthTo}',
+        vsAverage: 'Átlag',
+        less: '{amount} összeggel kevesebb',
+        more: '{amount} összeggel több',
+        same: 'Ugyanannyi',
+        subPrevious: 'mint {monthTo} {day}. napjáig',
+        subAverage: 'mint a {day}. napig szokott, {n} hónap átlaga',
+        subPreviousWhole: 'mint {monthIn}',
+        subAverageWhole: 'mint egy átlagos hónapban, {n} hónap átlaga',
+        average: 'Átlag',
+        monthsTo: ['január', 'február', 'március', 'április', 'május', 'június', 'július', 'augusztus', 'szeptember', 'október', 'november', 'december'],
+      },
       title: 'Változó kiadások',
       add: 'Kiadás hozzáadása',
       editTitle: 'Kiadás szerkesztése',
