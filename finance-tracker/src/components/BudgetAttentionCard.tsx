@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
-import { Users } from 'lucide-react'
+import { Tag, Users } from 'lucide-react'
 import type { Category } from '../types'
 import { GlassCard } from './GlassCard'
 import { CategoryIconTile } from './CategoryIconTile'
 import { useFormatters } from '../hooks/useFormatters'
 import { useTranslation } from '../i18n'
+import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
 import { budgetLevel, limitIsFixedOnly, BUDGET_LEVEL_COLOR } from '../utils/budgetLevel'
 
 export interface BudgetAttentionItem {
@@ -17,9 +18,9 @@ export interface BudgetAttentionItem {
 const FALLBACK_COLOR = '#6b7280'
 
 /**
- * Dashboard "Rozpočet": what is left in total, then every category as the same
- * row (icon, name, what is left or over, bar), the worst first. A tap opens the
- * category in Kategórie. Categories whose limit is only their fixed payments
+ * Dashboard "Rozpočet": what is left in total, then every category the same way,
+ * the worst first: small rings on the phone (the card stays short), tiles with
+ * a bar on desktop. A tap opens the category in Kategórie. Categories whose limit is only their fixed payments
  * never warn: "čaká 450 €" until the payments are in, then "✓ zaplatené" (O13).
  */
 export function BudgetAttentionCard({ title, items, categories, empty, expected, daysLeft, fixedToCome = 0, wide, onOpenCategory }: {
@@ -39,7 +40,7 @@ export function BudgetAttentionCard({ title, items, categories, empty, expected,
   onOpenCategory: (categoryId: string) => void
 }) {
   const { t } = useTranslation()
-  const { formatAmount, formatPair } = useFormatters()
+  const { formatAmount, formatAmountWhole, formatPair } = useFormatters()
   const key = (n: string) => n.trim().toLowerCase()
   const catOf = (b: BudgetAttentionItem) => categories.find(c => c.id === b.categoryId) ?? categories.find(c => key(c.name) === key(b.categoryName))
   const levelOf = (b: BudgetAttentionItem) => budgetLevel(b.spent, b.limit, limitIsFixedOnly(catOf(b)))
@@ -75,11 +76,10 @@ export function BudgetAttentionCard({ title, items, categories, empty, expected,
       </div>
     )
   }
-  // A row on the phone, a tile on desktop
-  const row = (b: BudgetAttentionItem) => {
+  const tile = (b: BudgetAttentionItem) => {
     const color = loud(b) ? BUDGET_LEVEL_COLOR[levelOf(b)] : undefined
     return (
-      <div key={b.categoryId} className={wide ? 'budget-tile' : undefined} style={wide && color ? { background: `color-mix(in srgb, ${color} 10%, transparent)` } : undefined}>
+      <div key={b.categoryId} className="budget-tile" style={color ? { background: `color-mix(in srgb, ${color} 10%, transparent)` } : undefined}>
         <button type="button" className="cat-row" title={formatPair(b.spent, b.limit)} onClick={() => onOpenCategory(b.categoryId)}>
           <CategoryIconTile icon={catOf(b)?.icon} color={colorOf(b)} />
           <span className="cat-row-main">
@@ -91,6 +91,26 @@ export function BudgetAttentionCard({ title, items, categories, empty, expected,
           </span>
         </button>
       </div>
+    )
+  }
+  // Phone: the ring fills up with the spend, under the name what is left (minus = over the limit)
+  const ring = (b: BudgetAttentionItem) => {
+    const pct = Math.min((b.spent / b.limit) * 100, 100)
+    const Icon = CATEGORY_ICON_MAP[catOf(b)?.icon ?? ''] ?? Tag
+    const color = BUDGET_LEVEL_COLOR[levelOf(b)]
+    const paid = inPlan(b) && cents(b.spent) >= cents(b.limit)
+    return (
+      <button key={b.categoryId} type="button" className="budget-ring" aria-label={`${b.categoryName}: ${status(b)}`} onClick={() => onOpenCategory(b.categoryId)}>
+        <span className="budget-ring-dial">
+          <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden>
+            <circle cx="28" cy="28" r="25" fill="none" stroke="var(--aurora-track)" strokeWidth="4.5" />
+            {pct > 0 && <circle cx="28" cy="28" r="25" fill="none" stroke={color} strokeWidth="4.5" strokeLinecap="round" pathLength={100} strokeDasharray={`${pct} 100`} transform="rotate(-90 28 28)" />}
+          </svg>
+          <Icon size={21} color={colorOf(b)} strokeWidth={1.8} aria-hidden />
+        </span>
+        <span className="budget-ring-name">{b.categoryName}</span>
+        <span className="budget-ring-sum" style={loud(b) ? { color, fontWeight: 700 } : undefined}>{paid ? '✓' : formatAmountWhole(Math.round(b.limit - b.spent))}</span>
+      </button>
     )
   }
   // The whole budget: spent of all limits
@@ -129,7 +149,7 @@ export function BudgetAttentionCard({ title, items, categories, empty, expected,
             </div>
           </div>
 
-          <div className={wide ? 'budget-tiles' : undefined} style={{ marginTop: wide ? 16 : 12 }}>{ordered.map(row)}</div>
+          <div className={wide ? 'budget-tiles' : 'budget-rings'} style={{ marginTop: 16 }}>{ordered.map(wide ? tile : ring)}</div>
         </div>
       )}
     </GlassCard>

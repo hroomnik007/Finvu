@@ -32,6 +32,15 @@ const SharedMark = () => {
   return <Users size={13} color="var(--aurora-faint)" aria-label={t.expenses.categories.sharedBadge} style={{ display: 'inline', marginLeft: 6, verticalAlign: '-1px' }} />
 }
 
+// Desktop: the detail floats under its tile; without room there it opens above it
+function placeDetail(el: HTMLDivElement | null) {
+  const cell = el?.parentElement
+  if (!el || !cell) return
+  const height = el.offsetHeight + 24
+  const { top, bottom } = cell.getBoundingClientRect()
+  el.classList.toggle('is-up', bottom + height > window.innerHeight && top - height > 0)
+}
+
 /**
  * One expense category: spend, a bar against the limit and what is left in
  * money. A shared category counts the whole family (its limit is common). A
@@ -87,7 +96,7 @@ export function CategoryRow({ cat, status, split, totalSpent, daysLeft, fixedToC
         </span>
       </button>
       {open && (
-        <div className="cat-detail">
+        <div ref={placeDetail} className="cat-detail">
           {members.map(m => (
             <span key={m.id} className="member-line"><i style={{ background: m.color }} /><span>{m.me ? ct.you : m.name}</span><b>{formatAmount(m.amount)}</b></span>
           ))}

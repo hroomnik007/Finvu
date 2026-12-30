@@ -3,6 +3,7 @@ import type { Page } from '../App'
 import { TagsSection } from '../components/TagsSection'
 import { usePageAdd } from '../hooks/usePageAdd'
 import { DialogHeader } from '../components/DialogHeader'
+import { useDismiss } from '../hooks/useDismiss'
 import { useModalA11y } from '../hooks/useModalA11y'
 import { Check, Pencil, Trash2, Tag, Users } from 'lucide-react'
 import { EmptyStateAction } from '../components/EmptyStateAction'
@@ -155,9 +156,15 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
   useEffect(() => {
     if (!openId) return
     const el = Array.from(document.querySelectorAll<HTMLElement>(`[data-cat-id="${openId}"]`)).find(e => e.offsetParent !== null)
-    el?.scrollIntoView({ block: focusedRef.current ? 'center' : 'nearest', behavior: 'smooth' })
+    const detail = el?.querySelector('.cat-detail')
+    // On desktop the detail floats out of the tile, so it is the detail that must fit
+    const target = window.matchMedia('(min-width: 1024px)').matches ? detail ?? el : el
+    target?.scrollIntoView({ block: focusedRef.current ? 'center' : 'nearest', behavior: 'smooth' })
     focusedRef.current = false
   }, [openId])
+  // Desktop: the detail floats, so a click elsewhere or Esc closes it
+  const closeDetail = useCallback(() => setOpenId(null), [])
+  useDismiss(openId && window.matchMedia('(min-width: 1024px)').matches ? `[data-cat-id="${openId}"]` : null, closeDetail)
   const [autoLimitWarning, setAutoLimitWarning] = useState(false)
   const { panelRef: autoLimitModalRef, titleId: autoLimitModalTitleId, dialogProps: autoLimitModalProps } = useModalA11y({ open: autoLimitWarning, onClose: () => setAutoLimitWarning(false), role: 'alertdialog' })
 
