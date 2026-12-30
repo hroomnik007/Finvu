@@ -11,7 +11,7 @@
 
 /* ─────────────────────────────────────────
    DESIGN TOKENS (NV 2026-12-30, "nový vzhľad")
-   Neutral grey page, white / near-black cards, black (white in dark) active
+   Cream page and cards in light, near-black in dark, black (white in dark) active
    pills and buttons; colour is kept for data: green income, orange expenses.
    The --aurora-* names stay from the previous look.
 ───────────────────────────────────────── */
@@ -52,17 +52,18 @@
   --aurora-color-scheme:  dark;
 }
 
+/* Light = cream (owner, 2026-12-30: white was too strong). No pure white surfaces. */
 [data-theme="light"] {
-  --aurora-bg:       #EFEFF2;
+  --aurora-bg:       #EFE8DA;
   --aurora-bg-image: linear-gradient(var(--aurora-bg), var(--aurora-bg));
   /* text + status colours reach WCAG AA (4.5:1) on --aurora-bg and --aurora-soft */
-  --aurora-hi:      #131316;
-  --aurora-lo:      #5D5D68;
-  --aurora-faint:   #5D5D68;
+  --aurora-hi:      #1C1915;
+  --aurora-lo:      #5F5749;
+  --aurora-faint:   #5F5749;
   --aurora-violet:  var(--aurora-hi);
   --aurora-violet-text: var(--accent-text-light, var(--aurora-hi));
   --aurora-fill:    var(--aurora-hi);
-  --aurora-on-fill: #FFFFFF;
+  --aurora-on-fill: #FBF7EE;
   --aurora-cyan:    #06697A;
   --aurora-emerald: #0A6348;
   --aurora-rose:    #B91C1C;
@@ -72,16 +73,16 @@
   --aurora-out:     #E8714A;
   --aurora-save:    #3B82F6;
   --aurora-house:   #8B5CF6;
-  --aurora-card:    #FFFFFF;
-  --aurora-soft:    #F0F0F4;
+  --aurora-card:    #FBF7EE;
+  --aurora-soft:    #F1EADC;
   --aurora-glass:   var(--aurora-card);
-  --aurora-gline:   rgba(19,19,22,.1);
-  --aurora-hover:   rgba(19,19,22,.05);
-  --aurora-track:   #E3E3E9;
-  --aurora-card-shadow:  0 1px 2px rgba(19,19,22,.05);
-  --aurora-hero-shadow:  0 1px 2px rgba(19,19,22,.05);
-  --aurora-nav-shadow:   0 0 0 1px rgba(19,19,22,.05), 0 8px 28px rgba(19,19,22,.14);
-  --aurora-panel:         #FFFFFF;
+  --aurora-gline:   rgba(58,44,20,.1);
+  --aurora-hover:   rgba(58,44,20,.05);
+  --aurora-track:   #E2D9C7;
+  --aurora-card-shadow:  0 1px 2px rgba(58,44,20,.05);
+  --aurora-hero-shadow:  0 1px 2px rgba(58,44,20,.05);
+  --aurora-nav-shadow:   0 0 0 1px rgba(58,44,20,.05), 0 8px 28px rgba(58,44,20,.14);
+  --aurora-panel:         #FBF7EE;
   --aurora-color-scheme:  light;
 }
 
@@ -177,20 +178,20 @@
 
 /* === LIGHT THEME === */
 [data-theme="light"] {
-  --bg:        #EFEFF2;
-  --bg2:       #ffffff;
-  --bg3:       #F0F0F4;
-  --bg4:       #E3E3E9;
-  --border:    rgba(0,0,0,0.06);
-  --border2:   rgba(0,0,0,0.10);
-  --text:      #131316;
-  --text2:     #5D5D68;
-  --text3:     #5D5D68;
-  --heat-ink:  #131316;
+  --bg:        #EFE8DA;
+  --bg2:       #FBF7EE;
+  --bg3:       #F1EADC;
+  --bg4:       #E2D9C7;
+  --border:    rgba(58,44,20,0.08);
+  --border2:   rgba(58,44,20,0.13);
+  --text:      #1C1915;
+  --text2:     #5F5749;
+  --text3:     #5F5749;
+  --heat-ink:  #1C1915;
   --heat-1: color-mix(in srgb, var(--aurora-out) 16%, transparent);
   --heat-2: color-mix(in srgb, var(--aurora-out) 36%, transparent);
   --heat-3: color-mix(in srgb, var(--aurora-out) 85%, transparent);
-  --heat-ink-strong: #131316;
+  --heat-ink-strong: #1C1915;
   --aurora-expense: var(--aurora-hi);
   --aurora-expense-bar: var(--aurora-out);
   --violet:    var(--aurora-violet);
@@ -202,7 +203,7 @@
   --orange:    #A63E09;
   --card-shadow:     var(--aurora-card-shadow);
   --shadow-elevated: 0 4px 20px rgba(0,0,0,0.12);
-  --toggle-inactive: #d1d5db;
+  --toggle-inactive: #CFC5B2;
   --nav-active-bg: color-mix(in srgb, var(--aurora-violet) 10%, transparent);
   --topbar-h: 56px;
 
