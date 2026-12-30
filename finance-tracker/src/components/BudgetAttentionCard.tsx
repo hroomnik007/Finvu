@@ -19,11 +19,11 @@ const FALLBACK_COLOR = '#6b7280'
 /**
  * Dashboard "Rozpočet": what needs attention first. Categories over the limit
  * or close to it say in money how much is over / left; the rest is within the
- * limit and folded. The total on top carries a mark of an even pace.
+ * limit: folded on the phone, a two-column list on desktop (`wide`). The total on top carries a mark of an even pace.
  * Categories whose limit is only their fixed payments never warn: "čaká 450 €"
  * until the payments are in, then "✓ zaplatené" (O13).
  */
-export function BudgetAttentionCard({ title, items, categories, empty, expected, showScope }: {
+export function BudgetAttentionCard({ title, items, categories, empty, expected, wide, showScope }: {
   title: string
   items: BudgetAttentionItem[]
   categories: Category[]
@@ -31,6 +31,8 @@ export function BudgetAttentionCard({ title, items, categories, empty, expected,
   empty?: ReactNode
   /** Spent by today at an even pace (running month only): the mark on the total bar. */
   expected?: number
+  /** Desktop, two columns wide: tinted tiles for the attention rows, the rest open in two columns. */
+  wide?: boolean
   /** Family view: own categories count only the user, shared ones the family, so each says which. */
   showScope?: boolean
 }) {
@@ -104,6 +106,18 @@ export function BudgetAttentionCard({ title, items, categories, empty, expected,
       </div>
     )
   }
+  // Desktop: a category over or close to its limit gets a tile in its level's colour
+  const tile = (b: BudgetAttentionItem) => {
+    const color = BUDGET_LEVEL_COLOR[levelOf(b)]
+    return (
+      <div key={b.categoryId} style={{ minWidth: 0, padding: 14, borderRadius: 16, background: `color-mix(in srgb, ${color} 10%, transparent)` }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>{iconTile(b)}{name(b)}</div>
+        <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 18, fontWeight: 700, margin: '10px 0 8px', fontVariantNumeric: 'tabular-nums', color }}>{status(b)}</p>
+        {bar(b)}
+        <p style={{ ...text13, color: 'var(--aurora-lo)', margin: '8px 0 0', fontVariantNumeric: 'tabular-nums' }}>{formatPair(b.spent, b.limit)}</p>
+      </div>
+    )
+  }
   // The whole budget: spent of all limits, and where an even pace would be today
   const spent = items.reduce((n, b) => n + b.spent, 0)
   const limit = items.reduce((n, b) => n + b.limit, 0)
@@ -151,8 +165,16 @@ export function BudgetAttentionCard({ title, items, categories, empty, expected,
             )}
           </div>
           {attention.length === 0 && <p style={{ ...text13, color: 'var(--aurora-hi)', margin: 0 }}>{t.dashboard.budgetAllOk}</p>}
-          {attention.map(row)}
-          {calm.length > 0 && (
+          {wide
+            ? attention.length > 0 && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginTop: 6 }}>{attention.map(tile)}</div>
+            : attention.map(row)}
+          {wide && calm.length > 0 && (
+            <>
+              <p style={{ ...text13, color: 'var(--aurora-lo)', margin: '16px 0 4px' }}>{t.dashboard.budgetInLimit}</p>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', columnGap: 32 }}>{calm.map(row)}</div>
+            </>
+          )}
+          {!wide && calm.length > 0 && (
             <>
               <button type="button" className="fold-btn" aria-expanded={open} onClick={() => setOpen(o => !o)} style={{ marginBottom: open ? 0 : -10 }}>
                 <span style={{ fontSize: 13, color: 'var(--aurora-lo)' }}>{t.dashboard.budgetInLimit}</span>
