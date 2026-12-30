@@ -30,7 +30,7 @@ import { useCountUp } from '../hooks/useCountUp'
 import { useTranslation, getLocalizedMonthNames } from '../i18n'
 import { dayHeaderParts } from '../utils/format'
 import { pluralCount, pluralText } from '../utils/plural'
-import { DayHeader, DenseCard, DenseRow } from '../components/DenseList'
+import { DayCard, DenseRow } from '../components/DenseList'
 import { defaultEntryDate } from '../utils/entryDefaults'
 import { useCategoriesByUsage } from '../hooks/useCategoryUsage'
 import { useCategorySuggestion } from '../hooks/useCategorySuggestion'
@@ -76,6 +76,8 @@ interface VarForm {
 
 const emptyForm = (month: number, year: number): VarForm => ({ amount: '', categoryId: '', note: '', date: defaultEntryDate(month, year), tagId: '', transfer: false })
 
+
+const PHONE_CHIPS = 2
 
 const pillStyle = (active: boolean): React.CSSProperties => ({
   display: 'inline-flex', alignItems: 'center', gap: 6,
@@ -143,6 +145,9 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
     setSelectMode(true)
     setSelectedIds(new Set([e.id!]))
   }
+  // Phone: the first chips and the picked one; the rest opens in place instead of scrolling sideways
+  const [allChips, setAllChips] = useState(false)
+  const hiddenOnPhone = (id: string | undefined, i: number) => !allChips && i >= PHONE_CHIPS && id !== activeCategory
   const selectButton = (
     <button type="button" className="hit-44" onClick={() => setSelectMode(true)} style={{ padding: 0, background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-violet-text)', whiteSpace: 'nowrap' }}>
       {t.expenses.variable.selectShort}
@@ -391,6 +396,33 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
       return acc
     }, [])
   }, [listed, locale])
+  const foldedChips = categoriesWithExpenses.filter((c, i) => hiddenOnPhone(c.id, i)).length
+  // One row, shared by the phone and the desktop list
+  const rowMain = (e: VariableExpense) => {
+    const cat = e.transfer ? null : catOf(e)
+    const Icon = CATEGORY_ICON_MAP[cat?.icon ?? ''] ?? Tag
+    // The day on top of the card carries the date; the row keeps just the category.
+    const subtitle = e.transfer ? transferNote('expense', e.created_by) : e.note ? (cat?.name ?? '—') : ''
+    return (
+      <>
+        {e.transfer ? <TransferIcon /> : <div style={{ width: 40, height: 40, borderRadius: 13, background: (cat?.color ?? '#9D84D4') + '25', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          <Icon size={17} color={cat?.color ?? '#9D84D4'} strokeWidth={1.8} />
+        </div>}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>{e.note || cat?.name || (e.transfer ? t.household.transfer : t.expenses.variable.defaultExpense)}</span>
+          {metaLine(e, subtitle)}
+          <PendingBadge state={e.pending} />
+        </div>
+      </>
+    )
+  }
+  const rowAmount = (e: VariableExpense) => (
+    <span className="row-amount" style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 600, fontSize: 16, color: e.transfer ? 'var(--aurora-lo)' : 'var(--aurora-expense)', flexShrink: 0 }}>{e.transfer ? '' : '−'}{formatAmount(e.amount)}</span>
+  )
+  const rowOwner = (e: VariableExpense) => {
+    const owner = ownerOf(e.created_by)
+    return owner && <span title={owner.name} style={{ display: 'flex', flexShrink: 0 }}><MemberAvatar userId={owner.id} userName={owner.name} size={22} avatarUrl={owner.avatar_url} /></span>
+  }
   const daySummary = (n: number, total: number) => (n > 1 ? `${pluralCount(n, t.common.txCount, locale)} · −${formatAmount(total)}` : undefined)
 
   return (
@@ -420,24 +452,29 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
             )}
           </HeroCard>
 
-          {/* Category filter pills (the whole row on the phone) + "Označiť viac" on desktop; on the phone "Označiť" sits in the list's first day header */}
+          {/* Category filter pills (wrapping; the phone folds the rest under "Ďalšie N") + "Označiť viac" on desktop; on the phone "Označiť" sits in the list's first day header */}
           {(categoriesWithExpenses.length > 0 || (!selectMode && listed.length > 0)) && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-              <div style={{ display: 'flex', gap: 8, overflowX: 'auto', flexWrap: 'nowrap', flex: 1, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, minWidth: 0 }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', flex: 1, minWidth: 0 }}>
                 {categoriesWithExpenses.length > 0 && (
                   <button type="button" onClick={() => setActiveCategory(null)} style={pillStyle(activeCategory === null)}>
                     {t.expenses.variable.allCategories}
                   </button>
                 )}
-                {categoriesWithExpenses.map(c => {
+                {categoriesWithExpenses.map((c, i) => {
                   const Icon = CATEGORY_ICON_MAP[c.icon ?? ''] ?? Tag
                   return (
-                    <button key={c.id} type="button" onClick={() => setActiveCategory(activeCategory === c.id ? null : (c.id ?? null))} style={pillStyle(activeCategory === c.id)}>
+                    <button key={c.id} type="button" className={hiddenOnPhone(c.id, i) ? 'max-lg:hidden!' : undefined} onClick={() => setActiveCategory(activeCategory === c.id ? null : (c.id ?? null))} style={pillStyle(activeCategory === c.id)}>
                       <Icon size={14} color="currentColor" strokeWidth={1.8} />
                       <span>{c.name}</span>
                     </button>
                   )
                 })}
+                {foldedChips > 0 && (
+                  <button type="button" className="card-link hit-44 lg:hidden" onClick={() => setAllChips(true)} style={{ padding: '0 8px' }}>
+                    {pluralText(foldedChips, t.expenses.heroOthers, locale)}
+                  </button>
+                )}
               </div>
               {!selectMode && listed.length > 0 && (
                 <button type="button" className="hidden lg:inline-flex" onClick={() => setSelectMode(true)} style={{ padding: '8px 14px', borderRadius: 14, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: "'Manrope', sans-serif", background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', border: '1px solid transparent', whiteSpace: 'nowrap', flexShrink: 0 }}>
@@ -460,34 +497,17 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
               </GlassCard>
             ) : (
               dayGroups.map(({ date, dayNum, weekday, full, items, dayTotal, dayCount }, gi) => (
-                <div key={date} style={{ marginBottom: 16 }}>
-                  <DayHeader dayNum={dayNum} weekday={weekday} full={full} summary={daySummary(dayCount, dayTotal)} action={gi === 0 && !selectMode ? selectButton : undefined} />
-                  <DenseCard>
-                    {items.map(e => {
-                      const cat = e.transfer ? null : catOf(e)
-                      const owner = ownerOf(e.created_by)
-                      const name = e.note || cat?.name || (e.transfer ? t.household.transfer : t.expenses.variable.defaultExpense)
-                      // The day header carries the date; the row keeps just the category.
-                      const subtitle = e.transfer ? transferNote('expense', e.created_by) : e.note ? (cat?.name ?? '—') : ''
-                      return (
-                        <SwipeableRow key={e.id} radius={0} disabled={!rowActions(e, offline, isMine(e.created_by)).canDelete} onDelete={() => removeWithUndo(e.id!)} isOpen={openSwipeId === e.id} onOpen={() => setOpenSwipeId(e.id!)}>
-                          <DenseRow onClick={() => rowClick(e)} onLongPress={() => startSelectWith(e)} selected={selectedIds.has(e.id!)}>
-                            {e.transfer ? <TransferIcon /> : <div style={{ width: 38, height: 38, borderRadius: 12, background: (cat?.color ?? '#9D84D4') + '25', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                              {(() => { const Icon = CATEGORY_ICON_MAP[cat?.icon ?? ''] ?? Tag; return <Icon size={17} color={cat?.color ?? '#9D84D4'} strokeWidth={1.8} /> })()}
-                            </div>}
-                            <div style={{ flex: 1, minWidth: 0 }}>
-                              <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>{name}</span>
-                              {metaLine(e, subtitle)}
-                              <PendingBadge state={e.pending} />
-                            </div>
-                            <span style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 15, color: e.transfer ? 'var(--aurora-lo)' : 'var(--aurora-expense)', flexShrink: 0 }}>{e.transfer ? '' : '−'}{formatAmount(e.amount)}</span>
-                            {owner && <span title={owner.name} style={{ display: 'flex', flexShrink: 0 }}><MemberAvatar userId={owner.id} userName={owner.name} size={22} avatarUrl={owner.avatar_url} /></span>}
-                          </DenseRow>
-                        </SwipeableRow>
-                      )
-                    })}
-                  </DenseCard>
-                </div>
+                <DayCard key={date} dayNum={dayNum} weekday={weekday} full={full} summary={daySummary(dayCount, dayTotal)} action={gi === 0 && !selectMode ? selectButton : undefined}>
+                  {items.map(e => (
+                    <SwipeableRow key={e.id} radius={0} disabled={!rowActions(e, offline, isMine(e.created_by)).canDelete} onDelete={() => removeWithUndo(e.id!)} isOpen={openSwipeId === e.id} onOpen={() => setOpenSwipeId(e.id!)}>
+                      <DenseRow onClick={() => rowClick(e)} onLongPress={() => startSelectWith(e)} selected={selectedIds.has(e.id!)}>
+                        {rowMain(e)}
+                        {rowAmount(e)}
+                        {rowOwner(e)}
+                      </DenseRow>
+                    </SwipeableRow>
+                  ))}
+                </DayCard>
               ))
             )}
           </div>
@@ -505,37 +525,24 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
               </GlassCard>
             ) : (
               dayGroups.map(({ date, dayNum, weekday, full, items, dayTotal, dayCount }) => (
-                <div key={date} style={{ marginBottom: 20 }}>
-                  <DayHeader dayNum={dayNum} weekday={weekday} full={full} summary={daySummary(dayCount, dayTotal)} />
-                  <DenseCard>
-                    {items.map(e => {
-                      const cat = e.transfer ? null : catOf(e)
-                      const owner = ownerOf(e.created_by)
-                      const name = e.note || cat?.name || (e.transfer ? t.household.transfer : t.expenses.variable.defaultExpense)
-                      const subtitle = e.transfer ? transferNote('expense', e.created_by) : e.note ? (cat?.name ?? '—') : ''
-                      return (
-                        <DenseRow className="expense-row" key={e.id} onClick={() => rowClick(e)} selected={selectedIds.has(e.id!)}>
-                          {e.transfer ? <TransferIcon /> : <div style={{ width: 38, height: 38, borderRadius: 12, background: (cat?.color ?? '#9D84D4') + '25', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                            {(() => { const Icon = CATEGORY_ICON_MAP[cat?.icon ?? ''] ?? Tag; return <Icon size={17} color={cat?.color ?? '#9D84D4'} strokeWidth={1.8} /> })()}
-                          </div>}
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>{name}</span>
-                            {metaLine(e, subtitle)}
-                              <PendingBadge state={e.pending} />
-                          </div>
-                          <div className="row-end" style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }} onClick={ev => { if (!selectMode) ev.stopPropagation() }}>
-                            {owner && <span title={owner.name} style={{ display: 'flex' }}><MemberAvatar userId={owner.id} userName={owner.name} size={22} avatarUrl={owner.avatar_url} /></span>}
-                            <span className="row-amount" style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 15, color: e.transfer ? 'var(--aurora-lo)' : 'var(--aurora-expense)' }}>{e.transfer ? '' : '−'}{formatAmount(e.amount)}</span>
-                            <span className="expense-actions" style={{ display: 'inline-flex', gap: 4 }}>
-                            {!selectMode && isMine(e.created_by) && <button onClick={() => openEdit(e)} disabled={!rowActions(e, offline, isMine(e.created_by)).canEdit} className="btn-icon" aria-label={t.common.edit} title={t.common.edit} style={{ color: 'var(--aurora-faint)' }}><Edit2 size={13} /></button>}
-                            {!selectMode && isMine(e.created_by) && <button onClick={() => removeWithUndo(e.id!)} disabled={!rowActions(e, offline, isMine(e.created_by)).canDelete} className="btn-icon" aria-label={t.common.delete} title={t.common.delete} style={{ color: 'var(--aurora-faint)' }}><Trash2 size={13} /></button>}
-                            </span>
-                          </div>
-                        </DenseRow>
-                      )
-                    })}
-                  </DenseCard>
-                </div>
+                <DayCard key={date} dayNum={dayNum} weekday={weekday} full={full} summary={daySummary(dayCount, dayTotal)}>
+                  {items.map(e => {
+                    const actions = rowActions(e, offline, isMine(e.created_by))
+                    return (
+                      <DenseRow className="expense-row" key={e.id} onClick={() => rowClick(e)} selected={selectedIds.has(e.id!)}>
+                        {rowMain(e)}
+                        <div className="row-end" style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }} onClick={ev => { if (!selectMode) ev.stopPropagation() }}>
+                          {rowOwner(e)}
+                          {rowAmount(e)}
+                          <span className="expense-actions" style={{ display: 'inline-flex', gap: 4 }}>
+                            {!selectMode && isMine(e.created_by) && <button onClick={() => openEdit(e)} disabled={!actions.canEdit} className="btn-icon" aria-label={t.common.edit} title={t.common.edit} style={{ color: 'var(--aurora-faint)' }}><Edit2 size={13} /></button>}
+                            {!selectMode && isMine(e.created_by) && <button onClick={() => removeWithUndo(e.id!)} disabled={!actions.canDelete} className="btn-icon" aria-label={t.common.delete} title={t.common.delete} style={{ color: 'var(--aurora-faint)' }}><Trash2 size={13} /></button>}
+                          </span>
+                        </div>
+                      </DenseRow>
+                    )
+                  })}
+                </DayCard>
               ))
             )}
           </div>

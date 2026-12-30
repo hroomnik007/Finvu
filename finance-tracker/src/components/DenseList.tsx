@@ -33,6 +33,19 @@ export function DayCard({ children, ...header }: Parameters<typeof DayHeader>[0]
   )
 }
 
+/** A titled group of rows as one card: "Zaplatené v decembri · 3 platby · 720 €". */
+export function SectionCard({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+  return (
+    <section className="dense-card is-day">
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: '2px 8px', padding: '12px 14px 6px' }}>
+        <h2 className="card-title">{title}</h2>
+        {note && <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', fontVariantNumeric: 'tabular-nums' }}>{note}</span>}
+      </div>
+      <div role="list">{children}</div>
+    </section>
+  )
+}
+
 /** A row inside a DenseCard. Transparent: the card's glass background shows through (SwipeableRow clips its delete action to the revealed part). */
 export function DenseRow({ children, onClick, selected, style, className, onLongPress }: { children: ReactNode; onClick?: () => void; selected?: boolean; style?: CSSProperties; className?: string; onLongPress?: () => void }) {
   const press = useLongPress(onLongPress)

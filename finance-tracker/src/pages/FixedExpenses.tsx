@@ -24,7 +24,7 @@ import { useCountUp } from '../hooks/useCountUp'
 import { useTranslation } from '../i18n'
 import { countdownBadge as countdownBadgeOf } from '../utils/countdown'
 import type { FixedExpense, Category } from '../types'
-import { DenseCard, DenseRow } from '../components/DenseList'
+import { DenseCard, DenseRow, SectionCard } from '../components/DenseList'
 import { useOffline } from '../hooks/useOfflineQueue'
 import { PendingBadge } from '../components/OfflineStatus'
 import { rowActions } from '../utils/queuedRows'
@@ -355,7 +355,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
                 cx="50%" cy="50%" innerRadius={28} outerRadius={46}
                 paddingAngle={2} dataKey="value" startAngle={90} endAngle={-270}
               >
-                <Cell fill="var(--aurora-amber)" />
+                <Cell fill="var(--aurora-out)" />
                 <Cell fill="var(--aurora-violet)" />
               </Pie>
               <Tooltip
@@ -368,7 +368,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
       </div>
       <div style={{ flex: 1 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-          <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--aurora-amber)', flexShrink: 0 }} />
+          <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--aurora-out)', flexShrink: 0 }} />
           <div>
             <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }}>{t.nav.fixed}</div>
             <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-hi)' }}>{formatAmount(total)}</div>
@@ -382,13 +382,30 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
           </div>
         </div>
         {(total + variableTotal) > 0 && (
-          <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-amber)', fontWeight: 700, marginTop: 8 }}>
+          <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-out)', fontWeight: 700, marginTop: 8 }}>
             {t.nav.fixed} {formatPercent((total / (total + variableTotal)) * 100)}
           </div>
         )}
       </div>
     </div>
   ) : null
+
+  const byCategoryCard = (
+    <GlassCard radius={16}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+        <h3 className="card-title" style={{ whiteSpace: 'nowrap' }}>{t.expenses.fixed.byCategory}</h3>
+        <div role="group" aria-label={t.expenses.fixed.byCategory} style={{ display: 'inline-flex', background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 10, padding: 2 }}>
+          {(['month', 'year'] as const).map(p => (
+            <button key={p} type="button" aria-pressed={catPeriod === p} onClick={() => setCatPeriod(p)}
+              style={{ padding: '3px 5px', borderRadius: 8, border: 'none', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, background: catPeriod === p ? 'var(--aurora-fill)' : 'transparent', color: catPeriod === p ? 'var(--aurora-on-fill)' : 'var(--aurora-lo)' }}>
+              {p === 'month' ? t.expenses.fixed.monthlyLabel : t.expenses.fixed.yearlyLabel}
+            </button>
+          ))}
+        </div>
+      </div>
+      {yearlyContent}
+    </GlassCard>
+  )
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
@@ -584,7 +601,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
           {usedCategoryIds.filter(id => id !== '').length >= 1 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div style={{ minWidth: 0 }}>
-                <div style={{ display: 'flex', gap: 8, overflowX: 'auto', flexWrap: 'nowrap' }}>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <button type="button" onClick={() => setActiveCat(null)} style={pillStyle(activeCat === null)}>
                     {t.expenses.fixed.allCategories}
                   </button>
@@ -685,26 +702,16 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
               )
             }
 
+            const groupNote = (list: FixedExpense[]) => `${pluralText(list.length, t.tags.payments, locale)} · ${formatAmount(list.reduce((sum, e) => sum + e.amount, 0))}`
             return (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }} onClick={() => setOpenSwipeId(null)}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }} onClick={() => setOpenSwipeId(null)}>
                 {upcomingList.length > 0 && (
-                  <>
-                    {calendarToday > 0 && (
-                      <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', marginBottom: 2, marginTop: 4 }}>
-                        {t.expenses.fixed.upcoming}
-                      </div>
-                    )}
-                    <DenseCard>{upcomingList.map(e => renderCard(e, false))}</DenseCard>
-                  </>
+                  calendarToday > 0
+                    ? <SectionCard title={t.expenses.fixed.upcoming} note={groupNote(upcomingList)}>{upcomingList.map(e => renderCard(e, false))}</SectionCard>
+                    : <DenseCard>{upcomingList.map(e => renderCard(e, false))}</DenseCard>
                 )}
                 {pastList.length > 0 && (
-                  <>
-                    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '2px 8px', flexWrap: 'wrap', marginBottom: 2, marginTop: 8 }}>
-                      <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)' }}>{t.expenses.paidThisMonth.replace('{month}', t.dashboard.monthsIn[month - 1])}</span>
-                      <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', fontVariantNumeric: 'tabular-nums' }}>{pluralText(pastList.length, t.tags.payments, locale)} · {formatAmount(pastList.reduce((s, e) => s + e.amount, 0))}</span>
-                    </div>
-                    <DenseCard>{pastList.map(e => renderCard(e, true))}</DenseCard>
-                  </>
+                  <SectionCard title={t.expenses.paidThisMonth.replace('{month}', t.dashboard.monthsIn[month - 1])} note={groupNote(pastList)}>{pastList.map(e => renderCard(e, true))}</SectionCard>
                 )}
                 {otherMonths.length > 0 && (
                   <>
@@ -753,14 +760,13 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
           )}
 
           {/* Mobile: vs variable card — after the payments, which are what the page is for */}
-          <div className="lg:hidden">
+          <div className="flex flex-col gap-3 lg:hidden">
+            {byCategoryCard}
             {vsContent && (
-              <div>
-                <h3 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 16, fontWeight: 700, color: 'var(--aurora-hi)', margin: '0 0 12px' }}>{t.expenses.fixed.vsVariable}</h3>
-                <GlassCard radius={18}>
-                  {vsContent}
-                </GlassCard>
-              </div>
+              <GlassCard radius={22}>
+                <h3 className="card-title" style={{ marginBottom: 12 }}>{t.expenses.fixed.vsVariable}</h3>
+                {vsContent}
+              </GlassCard>
             )}
           </div>
         </div>
@@ -774,7 +780,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
             const next = upcomingIrregular(fixedExpenses, new Date())
             return (
               <GlassCard radius={16}>
-                <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: '0 0 10px' }}>{t.expenses.fixed.reserveTitle}</p>
+                <h3 className="card-title" style={{ marginBottom: 10 }}>{t.expenses.fixed.reserveTitle}</h3>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
                   <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 20, fontWeight: 700, color: 'var(--aurora-hi)' }}>{formatAmount(reserve)}</span>
                   <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)' }}>{t.expenses.fixed.reservePerMonth}</span>
@@ -799,23 +805,10 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
               </GlassCard>
             )
           })()}
-          <GlassCard radius={16}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
-              <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0, whiteSpace: 'nowrap' }}>{t.expenses.fixed.byCategory}</p>
-              <div role="group" aria-label={t.expenses.fixed.byCategory} style={{ display: 'inline-flex', background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 10, padding: 2 }}>
-                {(['month', 'year'] as const).map(p => (
-                  <button key={p} type="button" aria-pressed={catPeriod === p} onClick={() => setCatPeriod(p)}
-                    style={{ padding: '3px 5px', borderRadius: 8, border: 'none', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 12, fontWeight: 600, background: catPeriod === p ? 'var(--aurora-hover)' : 'transparent', color: catPeriod === p ? 'var(--aurora-hi)' : 'var(--aurora-faint)' }}>
-                    {p === 'month' ? t.expenses.fixed.monthlyLabel : t.expenses.fixed.yearlyLabel}
-                  </button>
-                ))}
-              </div>
-            </div>
-            {yearlyContent}
-          </GlassCard>
+          {byCategoryCard}
           {vsContent && (
             <GlassCard radius={16}>
-              <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: '0 0 12px' }}>{t.expenses.fixed.vsVariable}</p>
+              <h3 className="card-title" style={{ marginBottom: 12 }}>{t.expenses.fixed.vsVariable}</h3>
               {vsContent}
             </GlassCard>
           )}
