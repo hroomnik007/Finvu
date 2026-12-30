@@ -11,6 +11,12 @@ const LANGS = [
   { code: 'en', flag: '🇬🇧', label: 'EN', name: 'English' },
 ] as const
 
+/** Own name of the language a locale ("sk-SK") belongs to. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function languageName(locale: string): string | undefined {
+  return LANGS.find(l => l.code === locale.slice(0, 2))?.name
+}
+
 interface LanguageSwitcherProps {
   onLanguageChange?: (lang: string) => void
   variant?: 'compact' | 'full'
@@ -63,7 +69,7 @@ export function LanguageSwitcher({ onLanguageChange, variant = 'compact' }: Lang
   }
 
   return (
-    <div ref={wrapperRef} style={{ position: 'relative', display: isCompact ? 'inline-block' : 'block', width: isCompact ? undefined : 200 }}>
+    <div ref={wrapperRef} style={{ position: 'relative', display: isCompact ? 'inline-block' : 'block', width: isCompact ? undefined : 170 }}>
       <button
         ref={btnRef}
         type="button"
@@ -71,16 +77,16 @@ export function LanguageSwitcher({ onLanguageChange, variant = 'compact' }: Lang
         style={{
           display: 'flex', alignItems: 'center', gap: 6,
           width: '100%',
-          padding: isCompact ? '6px 10px' : '0 12px',
-          borderRadius: 8,
-          height: isCompact ? undefined : 36,
+          padding: isCompact ? '6px 10px' : '0 16px',
+          borderRadius: isCompact ? 8 : 99,
+          height: isCompact ? undefined : 40,
           cursor: 'pointer',
-          background: isCompact ? 'var(--aurora-glass)' : 'var(--bg3)',
-          border: `1px solid ${isCompact ? 'var(--aurora-gline)' : 'var(--border2)'}`,
-          color: isCompact ? 'var(--aurora-hi)' : 'var(--text)',
+          background: isCompact ? 'var(--aurora-glass)' : 'var(--aurora-soft)',
+          border: isCompact ? '1px solid var(--aurora-gline)' : 'none',
+          color: 'var(--aurora-hi)',
           fontSize: isCompact ? 12 : 13,
-          fontWeight: isCompact ? 600 : 500,
-          fontFamily: "'DM Sans', sans-serif",
+          fontWeight: 600,
+          fontFamily: "'Manrope', sans-serif",
           letterSpacing: isCompact ? '0.04em' : 'normal',
           transition: 'background 0.15s',
         }}
@@ -121,7 +127,7 @@ export function LanguageSwitcher({ onLanguageChange, variant = 'compact' }: Lang
                   background: active ? 'var(--aurora-glass)' : 'transparent',
                   color: active ? 'var(--aurora-violet-text)' : 'var(--aurora-hi)',
                   fontSize: 13, fontWeight: active ? 600 : 400,
-                  fontFamily: "'DM Sans', sans-serif",
+                  fontFamily: "'Manrope', sans-serif",
                   transition: 'background 0.1s',
                   textAlign: 'left',
                 }}
