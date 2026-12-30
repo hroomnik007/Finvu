@@ -3,6 +3,7 @@ import type { RefObject } from 'react'
 import { FIELD, FOCUSABLE, KEEP_SELECTOR, inertOutside, lockBodyScroll, modalStack, touchMayScroll, trapTarget } from '../utils/modalA11y'
 import type { InertNode, ScrollBox } from '../utils/modalA11y'
 import { modalHistory } from '../utils/modalHistory'
+import { sheetSwipe } from '../utils/sheetSwipe'
 
 export interface ModalA11yOptions {
   open: boolean
@@ -92,7 +93,16 @@ export function useModalA11y({ open, onClose, initialFocus = 'heading', role = '
       }
     }
     let startX = 0, startY = 0
-    const onTouchStart = (e: TouchEvent) => { startX = e.touches[0]?.clientX ?? 0; startY = e.touches[0]?.clientY ?? 0 }
+    // Phones: a `.dlg` sheet follows a finger pulling it down and closes past a
+    // third of the way or on a flick. Only where nothing under the finger can
+    // scroll up, so a long form scrolls to its top first.
+    const swipe = sheetSwipe(panel)
+    const onTouchStart = (e: TouchEvent) => {
+      startX = e.touches[0]?.clientX ?? 0; startY = e.touches[0]?.clientY ?? 0
+      const target = e.target instanceof Element ? e.target : null
+      swipe.start(modalStack.isTop(entry) && !!latest.current.onClose && e.touches.length === 1 && !!target && panel.contains(target))
+    }
+    const onTouchEnd = (e: TouchEvent) => { swipe.end(e.type === 'touchend' ? () => latest.current.onClose?.() : undefined) }
     const onTouchMove = (e: TouchEvent) => {
       if (!modalStack.isTop(entry) || e.touches.length > 1) return
       const dx = (e.touches[0]?.clientX ?? 0) - startX
@@ -101,6 +111,10 @@ export function useModalA11y({ open, onClose, initialFocus = 'heading', role = '
       if (!target) return
       let ok: boolean
       if (panel.contains(target)) {
+        if (swipe.move(dx, dy, () => walkReal(target, panel, dy))) {
+          if (e.cancelable) e.preventDefault()
+          return
+        }
         // Sideways gestures (category rows, sliders) never scroll the page.
         ok = Math.abs(dx) > Math.abs(dy) || walkReal(target, panel, dy)
       } else if (!root.contains(target) && !target.closest('[inert]')) {
@@ -113,12 +127,17 @@ export function useModalA11y({ open, onClose, initialFocus = 'heading', role = '
     document.addEventListener('keydown', onKey)
     document.addEventListener('touchstart', onTouchStart, { passive: true })
     document.addEventListener('touchmove', onTouchMove, { passive: false })
+    document.addEventListener('touchend', onTouchEnd)
+    document.addEventListener('touchcancel', onTouchEnd)
 
     return () => {
       cancelAnimationFrame(raf)
       document.removeEventListener('keydown', onKey)
       document.removeEventListener('touchstart', onTouchStart)
       document.removeEventListener('touchmove', onTouchMove)
+      document.removeEventListener('touchend', onTouchEnd)
+      document.removeEventListener('touchcancel', onTouchEnd)
+      swipe.dispose()
       modalStack.remove(entry)
       release()
       unlock()
@@ -133,6 +152,8 @@ export function useModalA11y({ open, onClose, initialFocus = 'heading', role = '
     dialogProps: {
       role,
       'aria-modal': true as const,
+      // Draws the grab bar of a sheet that can be pulled down (index.css)
+      'data-swipe': onClose ? '' : undefined,
       'aria-labelledby': titleId,
       tabIndex: -1,
     },
