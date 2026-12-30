@@ -213,7 +213,7 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
 
   const avatarMonogram = monogramGradientFor(user?.avatarUrl)
   const { colorOf, known } = usePersonColors()
-  const own = user && known(user.id) ? colorOf(user.id) : { from: 'var(--aurora-violet)', to: 'var(--aurora-fuchsia)' }
+  const own = user && known(user.id) ? colorOf(user.id) : { from: '#7C3AED', to: '#C026D3' }
 
   const avatarEl = (size: number) => (
     <button

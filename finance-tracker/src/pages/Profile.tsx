@@ -1,5 +1,5 @@
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
-import { X, Check, Pencil, ChevronRight, ChevronDown, ArrowLeft, LogOut, Camera, Lock } from 'lucide-react'
+import { X, Check, Pencil, ChevronRight, ArrowLeft, BadgeCheck, LogOut, Camera, Flag, Flame, Target, BarChart3, Trophy, Zap, Users, Hourglass, Globe, ShieldCheck, Database, type LucideIcon } from 'lucide-react'
 import { useTranslation } from '../i18n'
 import { showErrorToast } from '../lib/toastStore'
 import { pluralForm } from '../utils/plural'
@@ -10,18 +10,22 @@ import { useModalA11y } from '../hooks/useModalA11y'
 import { updateAvatar, updateUserSettings } from '../api/auth'
 import { getTransactions } from '../api/transactions'
 import { getAchievements, type AchievementState } from '../api/achievements'
-import { visibleAchievements } from '../data/achievements'
-import { AchievementDetailModal } from '../components/AchievementDetailModal'
+import { visibleAchievements, type AchievementI18nKey } from '../data/achievements'
 import { useSettingsContext } from '../context/SettingsContext'
 import { usePersonColors } from '../hooks/usePersonColors'
 import { isPhotoUrl, avatarSrc, MONOGRAM_PREFIX, MONOGRAM_GRADIENTS, monogramGradientFor } from '../utils/avatar'
 import { useAuth } from '../context/AuthContext'
+import { useHousehold } from '../hooks/useHousehold'
 
-const label: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }
-const value: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
-const group: React.CSSProperties = { background: 'var(--aurora-glass)', borderRadius: 16, overflow: 'hidden' }
-const row: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', minHeight: 56 }
-const divider = '1px solid var(--aurora-gline)'
+// Black and white like Nastavenia (owner: no decorative colours, so no emoji either)
+const ACHIEVEMENT_ICONS: Record<AchievementI18nKey, LucideIcon> = {
+  firstTransaction: Flag, weekStreak: Flame, firstSavingsGoal: Target, firstReport: BarChart3,
+  budgetMet: Trophy, speedster: Zap, teamPlayer: Users, veteran: Hourglass,
+}
+
+function RowIcon({ icon: Icon }: { icon: LucideIcon }) {
+  return <span className="profile-icon" aria-hidden><Icon size={18} strokeWidth={1.8} /></span>
+}
 
 const COUNTRY_OPTIONS = [
   { code: 'SK', flag: '🇸🇰' },
@@ -102,15 +106,15 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
   const { colorOf, known } = usePersonColors()
   const { profileName: ctxName, profileAvatar: ctxAvatar, setProfile } = useSettingsContext()
   const { user, refreshUser } = useAuth()
+  const { household } = useHousehold()
   const { t, locale } = useTranslation()
   const regionName = (code: string) => {
     try { return new Intl.DisplayNames([locale], { type: 'region' }).of(code) ?? code } catch { return code }
   }
 
-  const [nameEdit, setNameEdit] = useState(false)
   const [profileNameDraft, setProfileNameDraft] = useState(user?.name || ctxName)
-  // O12: the photo upload and the monogram colours only after the pencil on the avatar
-  const [avatarEdit, setAvatarEdit] = useState(false)
+  // One pencil opens the name, the photo and the monogram colours
+  const [editing, setEditing] = useState(false)
   const [profileAvatarDraft, setProfileAvatarDraft] = useState(() => {
     if (user?.avatarUrl && !isPhotoUrl(user.avatarUrl)) return user.avatarUrl
     return ctxAvatar
@@ -123,9 +127,7 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
   const [logoutConfirm, setLogoutConfirm] = useState(false)
   const [country, setCountry] = useState(user?.country ?? 'SK')
   const [achState, setAchState] = useState<Map<string, AchievementState>>(new Map())
-  const [selectedAch, setSelectedAch] = useState<number | null>(null)
-  // Folded by default, so Odhlásiť fits on the screen without scrolling (owner 2026-12-10)
-  const [achOpen, setAchOpen] = useState(false)
+  const [pickedAch, setPickedAch] = useState<string | null>(null)
 
   useEffect(() => {
     getTransactions({ limit: 1 }).then(({ total }) => setTxnCount(total)).catch(() => {})
@@ -136,7 +138,6 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
 
   // Saved as soon as it is confirmed (Enter, ✓ or leaving the field)
   async function saveName() {
-    setNameEdit(false)
     const next = profileNameDraft.trim()
     if (!next || next === (user?.name ?? '')) { setProfileNameDraft(user?.name || ctxName); return }
     try {
@@ -185,11 +186,6 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
     ? Math.floor((now - new Date(user.tracking_start_date).getTime()) / 86400000)
     : null
   const since = user?.tracking_start_date ?? user?.createdAt ?? null
-  const subline = [
-    since ? t.profile.trackingSince.replace('{date}', formatDateLocale(since, locale, { day: 'numeric', month: 'long', year: 'numeric' })) : '',
-    user?.household_enabled && user.household?.name ? `Rodina ${user.household.name}` : '',
-  ].filter(Boolean).join(' · ')
-
   const unlockedKeys = new Set([...achState.values()].filter(s => s.unlocked).map(s => s.key))
   const achievements = visibleAchievements(unlockedKeys).map(a => ({
     ...a,
@@ -202,6 +198,7 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
   // Unlocked first, in their usual order
   const achievementsShown = [...achievements].sort((a, b) => Number(b.unlocked) - Number(a.unlocked))
   const unlockedCount = achievements.filter(a => a.unlocked).length
+  const shownAch = achievementsShown.find(a => a.key === pickedAch) ?? achievementsShown[0]
   const achievementsOf = t.profile.achievementsOf.replace('{unlocked}', String(unlockedCount)).replace('{total}', String(achievements.length))
 
   const initial = (user?.name || ctxName)?.[0]?.toUpperCase() ?? '?'
@@ -210,12 +207,19 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
     : null
 
   // The same colour as in the lists and the share bars
-  const own = user && known(user.id) ? colorOf(user.id) : { from: 'var(--aurora-violet)', to: 'var(--aurora-fuchsia)' }
+  const own = user && known(user.id) ? colorOf(user.id) : { from: '#7C3AED', to: '#C026D3' }
 
   const stats = [
     { n: txnCount !== null ? String(txnCount) : '—', l: txnCount !== null ? pluralForm(txnCount, t.profile.transactionsForms, locale) : t.profile.transactionsForms.many },
-    { n: trackingDays !== null ? String(trackingDays) : '—', l: trackingDays !== null ? pluralForm(trackingDays, t.profile.trackingDaysForms, locale) : t.profile.trackingDaysForms.many },
+    { n: trackingDays !== null ? String(trackingDays) : '—', l: trackingDays !== null ? pluralForm(trackingDays, t.profile.days, locale) : t.profile.days.many },
+    ...(since ? [{ n: formatDateLocale(since, locale, { day: 'numeric', month: 'numeric', year: 'numeric' }), l: t.profile.trackingSinceLabel }] : []),
   ]
+
+  const openSettings = (section: 'security' | 'data') => {
+    localStorage.setItem('settings_open_section', section)
+    window.location.hash = 'settings'
+    onClose()
+  }
 
   return (
     <div
@@ -231,204 +235,166 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
         onClick={e => e.stopPropagation()}
       >
         {/* Phone: back like any full screen; desktop: ✕ like any window */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 12px 0', flexShrink: 0 }}>
-          <button type="button" className="lg:invisible hit-44" aria-label={t.profile.back} title={t.profile.back} onClick={onClose}
-            style={{ width: 32, height: 32, display: 'grid', placeItems: 'center', borderRadius: '50%', border: '1px solid transparent', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', cursor: 'pointer' }}>
-            {/* F2: the same round back button as Settings (the bare chevron was hard to see) */}
-            <ArrowLeft size={16} />
-          </button>
-          <button type="button" className="hidden lg:grid hit-44" aria-label={t.common.close} title={t.common.close} onClick={onClose}
-            style={{ width: 32, height: 32, placeItems: 'center', borderRadius: '50%', border: '1px solid transparent', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', cursor: 'pointer' }}>
-            <X size={16} />
-          </button>
+        <div className="profile-head">
+          <button type="button" className="round-btn lg:!hidden" aria-label={t.profile.back} title={t.profile.back} onClick={onClose}><ArrowLeft size={18} aria-hidden /></button>
+          <h2>{t.nav.profile}</h2>
+          <button type="button" className="round-btn max-lg:!hidden" aria-label={t.common.close} title={t.common.close} onClick={onClose}><X size={18} aria-hidden /></button>
         </div>
 
-        <div style={{ overflowY: 'auto', flex: 1, padding: '0 16px calc(20px + env(safe-area-inset-bottom))' }}>
-          {/* ── Header ── */}
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 4, marginBottom: 16 }}>
-            <div style={{ position: 'relative', marginBottom: 8 }}>
-              <div ref={avatarEl} style={{ width: 84, height: 84, borderRadius: '50%', overflow: 'hidden', background: photoUrl ? 'transparent' : avatarMonogram ? `linear-gradient(135deg,${avatarMonogram[0]},${avatarMonogram[1]})` : `linear-gradient(135deg,${own.from},${own.to})`, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: photoUploading ? 0.6 : 1 }}>
-                {photoUrl ? (
-                  <img src={avatarSrc(photoUrl)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
-                ) : avatarMonogram ? (
-                  <span style={{ color: 'white', fontWeight: 700, fontSize: 30, fontFamily: "'Outfit', sans-serif" }}>{initial}</span>
-                ) : user?.avatarUrl && !isPhotoUrl(user.avatarUrl) ? (
-                  <span style={{ fontSize: 36, lineHeight: 1 }}>{user.avatarUrl}</span>
-                ) : (
-                  <span style={{ color: 'white', fontWeight: 700, fontSize: 30, fontFamily: "'Outfit', sans-serif" }}>{initial}</span>
-                )}
-              </div>
-              <button type="button" className="hit-44" aria-label={t.profile.editAvatar} title={t.profile.editAvatar} aria-expanded={avatarEdit}
-                onClick={() => setAvatarEdit(v => !v)}
-                style={{ position: 'absolute', bottom: -2, right: -2, width: 28, height: 28, borderRadius: '50%', border: '2px solid var(--aurora-bg)', background: avatarEdit ? 'var(--aurora-emerald)' : 'var(--aurora-fill)', color: avatarEdit ? 'var(--aurora-bg)' : 'var(--aurora-on-fill)', display: 'grid', placeItems: 'center', cursor: 'pointer' }}>
-                {avatarEdit ? <Check size={13} /> : <Pencil size={12} />}
-              </button>
-            </div>
-
-            {avatarEdit && (
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, margin: '6px 0 10px' }}>
-                <button type="button" onClick={handlePhotoUpload} disabled={photoUploading}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 14px', borderRadius: 99, border: 'none', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
-                  <Camera size={14} /> {t.profile.uploadPhoto}
+        <div className="profile-body">
+          <div className="profile-col">
+            {/* ── Who and since when ── */}
+            <section className="profile-card" style={{ padding: 18 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                <div ref={avatarEl} style={{ width: 68, height: 68, flexShrink: 0, borderRadius: '50%', overflow: 'hidden', background: photoUrl ? 'transparent' : avatarMonogram ? `linear-gradient(135deg,${avatarMonogram[0]},${avatarMonogram[1]})` : `linear-gradient(135deg,${own.from},${own.to})`, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: photoUploading ? 0.6 : 1 }}>
+                  {photoUrl ? (
+                    <img src={avatarSrc(photoUrl)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
+                  ) : !avatarMonogram && user?.avatarUrl && !isPhotoUrl(user.avatarUrl) ? (
+                    <span style={{ fontSize: 32, lineHeight: 1 }}>{user.avatarUrl}</span>
+                  ) : (
+                    <span style={{ color: 'white', fontWeight: 700, fontSize: 26, fontFamily: "'Outfit', sans-serif" }}>{initial}</span>
+                  )}
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div className="profile-name">{user?.name || ctxName || t.profile.defaultUser}</div>
+                  <div className="quiet-line" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user?.email}</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-emerald)' }}><BadgeCheck size={15} aria-hidden />{t.profile.verified}</div>
+                </div>
+                <button type="button" className={editing ? 'round-btn is-on' : 'round-btn is-soft'} style={{ alignSelf: 'flex-start' }} aria-label={editing ? t.common.save : t.profile.edit} title={editing ? t.common.save : t.profile.edit} aria-expanded={editing}
+                  onClick={() => setEditing(v => !v)}>
+                  {editing ? <Check size={18} aria-hidden /> : <Pencil size={16} aria-hidden />}
                 </button>
-                <div role="group" aria-label={t.profile.monogramColor} style={{ display: 'flex', gap: 8 }}>
-                  {MONOGRAM_GRADIENTS.map(([key, [c1, c2]]) => {
-                    const v = MONOGRAM_PREFIX + key
-                    const active = !photoUrl && (profileAvatarDraft ? profileAvatarDraft === v : user?.avatarUrl === v)
+              </div>
+
+              {editing && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 16 }}>
+                  <label className="profile-field">
+                    <span>{t.settings.name}</span>
+                    <input
+                      type="text"
+                      value={profileNameDraft}
+                      data-keep-font
+                      autoComplete="name"
+                      maxLength={100}
+                      onChange={e => setProfileNameDraft(e.target.value)}
+                      onBlur={() => void saveName()}
+                      onKeyDown={e => { if (e.key === 'Enter') { e.currentTarget.blur(); setEditing(false) } }}
+                    />
+                  </label>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
+                    <button type="button" className="soft-pill" style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '0 16px' }} onClick={handlePhotoUpload} disabled={photoUploading}>
+                      <Camera size={16} aria-hidden /> {t.profile.uploadPhoto}
+                    </button>
+                    <div role="group" aria-label={t.profile.monogramColor} style={{ display: 'flex', flexWrap: 'wrap', gap: 9 }}>
+                      {MONOGRAM_GRADIENTS.map(([key, [c1, c2]]) => {
+                        const v = MONOGRAM_PREFIX + key
+                        const active = !photoUrl && (profileAvatarDraft ? profileAvatarDraft === v : user?.avatarUrl === v)
+                        return (
+                          <button key={key} type="button" aria-pressed={active} aria-label={`${t.profile.monogramColor} ${key}`}
+                            onClick={async () => {
+                              setProfileAvatarDraft(v)
+                              setPhotoUrl(null)
+                              try { await updateAvatar(v); await refreshUser() } catch { /* non-critical */ }
+                            }}
+                            style={{ width: 32, height: 32, borderRadius: '50%', cursor: 'pointer', background: `linear-gradient(135deg,${c1},${c2})`, border: 'none', boxShadow: active ? '0 0 0 2px var(--aurora-card), 0 0 0 4px var(--aurora-hi)' : 'none', color: '#fff', fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 13 }}>
+                            {initial}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="profile-stats" style={{ gridTemplateColumns: `repeat(${stats.length}, auto)` }}>
+                {stats.map((st, i) => <div key={i}><b>{st.n}</b><span>{st.l}</span></div>)}
+              </div>
+            </section>
+
+            {/* ── Links; country is picked right here ── */}
+            <section className="profile-card">
+              <label className="profile-row">
+                <RowIcon icon={Globe} />
+                <span>{t.profile.country}</span>
+                <small>{regionName(country)}</small>
+                <ChevronRight size={16} aria-hidden />
+                <select
+                  value={country}
+                  aria-label={t.profile.country}
+                  onChange={async e => {
+                    const val = e.target.value
+                    const before = country
+                    setCountry(val)
+                    try { await updateUserSettings({ country: val }); await refreshUser() }
+                    catch (err) { setCountry(before); showErrorToast(apiErrorMessage(err, t.common.saveFailed, t)) }
+                  }}
+                  style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer', width: '100%' }}
+                >
+                  {COUNTRY_OPTIONS.map(c => (
+                    <option key={c.code} value={c.code}>{c.flag} {regionName(c.code)}</option>
+                  ))}
+                </select>
+              </label>
+              {user?.household_enabled && household && (
+                <button type="button" className="profile-row" onClick={() => { window.location.hash = 'household'; onClose() }}>
+                  <RowIcon icon={Users} />
+                  <span>{t.household.title}</span>
+                  <small>{household.name}</small>
+                  <ChevronRight size={16} aria-hidden />
+                </button>
+              )}
+              <button type="button" className="profile-row" onClick={() => openSettings('security')}>
+                <RowIcon icon={ShieldCheck} />
+                <span>{t.profile.security}</span>
+                <small>{user?.has_pin ? t.profile.pinOn : t.profile.pinOff}</small>
+                <ChevronRight size={16} aria-hidden />
+              </button>
+              <button type="button" className="profile-row" onClick={() => openSettings('data')}>
+                <RowIcon icon={Database} />
+                <span>{t.profile.dataBackup}</span>
+                <ChevronRight size={16} aria-hidden />
+              </button>
+            </section>
+          </div>
+
+          <div className="profile-col">
+            {/* ── Achievements: all in sight, a tap explains one ── */}
+            {achievements.length > 0 && (
+              <section className="profile-card" style={{ padding: 18 }}>
+                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
+                  <h3 className="card-title">{t.profile.tabAchievements}</h3>
+                  <span className="quiet-line" style={{ fontWeight: 700 }}>{achievementsOf}</span>
+                </div>
+                <div aria-hidden style={{ height: 8, borderRadius: 99, margin: '12px 0 8px', background: 'var(--aurora-track)', overflow: 'hidden' }}>
+                  <div style={{ width: `${(unlockedCount / achievements.length) * 100}%`, height: '100%', borderRadius: 99, background: 'var(--aurora-fill)' }} />
+                </div>
+                <div className="profile-badges">
+                  {achievementsShown.map(a => {
+                    const Icon = ACHIEVEMENT_ICONS[a.i18nKey]
                     return (
-                      <button key={key} type="button" aria-pressed={active} aria-label={`${t.profile.monogramColor} ${key}`}
-                        onClick={async () => {
-                          setProfileAvatarDraft(v)
-                          setPhotoUrl(null)
-                          try { await updateAvatar(v); await refreshUser() } catch { /* non-critical */ }
-                        }}
-                        style={{ width: 30, height: 30, borderRadius: '50%', cursor: 'pointer', background: `linear-gradient(135deg,${c1},${c2})`, border: 'none', boxShadow: active ? '0 0 0 2px var(--aurora-bg), 0 0 0 4px var(--aurora-hi)' : 'none', color: '#fff', fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 13 }}>
-                        {initial}
+                      <button key={a.key} type="button" className={a.unlocked ? 'is-unlocked' : undefined} aria-pressed={shownAch.key === a.key} onClick={() => setPickedAch(a.key)}>
+                        <i aria-hidden><Icon size={22} strokeWidth={1.8} /></i>
+                        <span>{a.name}</span>
                       </button>
                     )
                   })}
                 </div>
-              </div>
+                <div className="cat-detail" role="status" style={{ margin: '10px 0 0', gap: 2 }}>
+                  <b>{shownAch.name}</b>
+                  <span className="quiet-line">{shownAch.unlocked ? shownAch.desc : shownAch.hint}</span>
+                  {shownAch.unlockedAt && <span className="quiet-line">{t.achievements.unlockedOn.replace('{date}', formatDateLocale(shownAch.unlockedAt, locale, { day: 'numeric', month: 'long', year: 'numeric' }))}</span>}
+                </div>
+              </section>
             )}
 
-            <h2 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 22, fontWeight: 700, color: 'var(--aurora-hi)', margin: 0, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {user?.name || ctxName || t.profile.defaultUser}
-            </h2>
-            <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', margin: 0, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis' }}>{user?.email}</p>
-            {subline && <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0 }}>{subline}</p>}
-          </div>
-
-          {/* ── Stats that hold for everyone ── */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, marginBottom: 12 }}>
-            {stats.map((st, i) => (
-              <div key={i} style={{ background: 'var(--aurora-glass)', borderRadius: 14, padding: '10px 6px', textAlign: 'center', minWidth: 0 }}>
-                <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 17, fontWeight: 700, color: 'var(--aurora-hi)', whiteSpace: 'nowrap' }}>{st.n}</div>
-                <div style={{ ...label, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{st.l}</div>
-              </div>
-            ))}
-          </div>
-
-          {/* ── Own data, edited in place ── */}
-          <div style={{ ...group, marginBottom: 16 }}>
-            <div style={row}>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={label}>{t.settings.name}</div>
-                {nameEdit ? (
-                  <input
-                    type="text"
-                    value={profileNameDraft}
-                    data-keep-font
-                    aria-label={t.settings.name}
-                    autoComplete="name"
-                    autoFocus
-                    maxLength={100}
-                    onChange={e => setProfileNameDraft(e.target.value)}
-                    onBlur={() => void saveName()}
-                    onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }}
-                    style={{ ...value, width: '100%', background: 'transparent', border: 'none', outline: 'none', padding: 0 }}
-                  />
-                ) : (
-                  <div style={value}>{user?.name || ctxName || '—'}</div>
-                )}
-              </div>
-              <button type="button" className="hit-44" aria-label={nameEdit ? t.common.save : t.profile.editName} title={nameEdit ? t.common.save : t.profile.editName}
-                onMouseDown={e => { if (nameEdit) e.preventDefault() }}
-                onClick={() => { if (nameEdit) void saveName(); else setNameEdit(true) }}
-                style={{ width: 30, height: 30, display: 'grid', placeItems: 'center', borderRadius: 9, border: 'none', background: 'transparent', color: nameEdit ? 'var(--aurora-emerald)' : 'var(--aurora-faint)', cursor: 'pointer', flexShrink: 0 }}>
-                {nameEdit ? <Check size={15} /> : <Pencil size={14} />}
+            {onLogout && (
+              <button type="button" className="profile-card profile-logout" onClick={() => setLogoutConfirm(true)}>
+                <LogOut size={17} strokeWidth={2} aria-hidden /> {t.auth.logout}
               </button>
-            </div>
-            <div style={{ ...row, borderTop: divider }}>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={label}>{t.auth.email}</div>
-                <div style={value}>{user?.email ?? '—'}</div>
-              </div>
-              <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, padding: '3px 9px', borderRadius: 99, background: 'rgba(52,211,153,0.12)', color: 'var(--aurora-emerald)', flexShrink: 0 }}>{t.profile.verified}</span>
-            </div>
-            <label style={{ ...row, borderTop: divider, cursor: 'pointer', position: 'relative' }}>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={label}>{t.profile.country}</div>
-                <div style={value}>{COUNTRY_OPTIONS.find(c => c.code === country)?.flag} {regionName(country)}</div>
-              </div>
-              <ChevronRight size={16} style={{ color: 'var(--aurora-faint)', flexShrink: 0 }} />
-              <select
-                value={country}
-                aria-label={t.profile.country}
-                onChange={async e => {
-                  const val = e.target.value
-                  const before = country
-                  setCountry(val)
-                  try { await updateUserSettings({ country: val }); await refreshUser() }
-                  catch (err) { setCountry(before); showErrorToast(apiErrorMessage(err, t.common.saveFailed, t)) }
-                }}
-                style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer', width: '100%' }}
-              >
-                {COUNTRY_OPTIONS.map(c => (
-                  <option key={c.code} value={c.code}>{c.flag} {regionName(c.code)}</option>
-                ))}
-              </select>
-            </label>
+            )}
           </div>
-
-          {/* ── Achievements ── */}
-          {achievements.length > 0 && (
-            <div style={{ marginBottom: 16 }}>
-              <button type="button" aria-expanded={achOpen} aria-controls="profile-achievements" onClick={() => setAchOpen(o => !o)}
-                style={{ ...group, width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', border: 'none', cursor: 'pointer', textAlign: 'left', marginBottom: achOpen ? 10 : 0 }}>
-                <span style={{ flex: 1, fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)' }}>{t.profile.tabAchievements}</span>
-                <span style={label}>{achievementsOf}</span>
-                <ChevronDown size={16} color="var(--aurora-faint)" aria-hidden style={{ flexShrink: 0, transform: achOpen ? 'rotate(180deg)' : undefined, transition: 'transform 0.15s' }} />
-              </button>
-              {/* F1: all of them wrap into rows (a scrolling strip cut the fourth off and hid the rest) */}
-              {achOpen && <div id="profile-achievements" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                {achievementsShown.map(a => (
-                  <button key={a.key} type="button" onClick={() => setSelectedAch(achievements.indexOf(a))}
-                    style={{ flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: 6, height: 32, padding: '0 12px', borderRadius: 99, border: 'none', cursor: 'pointer', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', opacity: a.unlocked ? 1 : 0.45, fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap' }}>
-                    {a.unlocked ? <span aria-hidden>{a.emoji}</span> : <Lock size={13} aria-hidden />}{a.name}
-                  </button>
-                ))}
-              </div>}
-            </div>
-          )}
-
-          {/* ── Links to Settings instead of copies ── */}
-          <div style={{ ...group, marginBottom: 18 }}>
-            {([
-              ['security', t.profile.security, user?.has_pin ? t.profile.pinOnInSettings : t.profile.pinOffInSettings],
-              ['data', t.profile.dataBackup, t.profile.inSettings],
-            ] as const).map(([section, title, sub], i) => (
-              <button key={section} type="button" onClick={() => { localStorage.setItem('settings_open_section', section); window.location.hash = 'settings'; onClose() }} className="profile-link"
-                style={{ ...row, width: '100%', background: 'transparent', border: 'none', borderTop: i > 0 ? divider : 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ ...value, fontSize: 14 }}>{title}</div>
-                  <div style={label}>{sub}</div>
-                </div>
-                <ChevronRight size={16} style={{ color: 'var(--aurora-faint)', flexShrink: 0 }} />
-              </button>
-            ))}
-          </div>
-
-          {onLogout && (
-            <button type="button" onClick={() => setLogoutConfirm(true)}
-              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, width: '100%', height: 44, border: 'none', background: 'transparent', color: 'var(--aurora-rose)', fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>
-              <LogOut size={15} strokeWidth={2} /> {t.auth.logout}
-            </button>
-          )}
         </div>
       </div>
-
-      {selectedAch !== null && achievements[selectedAch] && (
-        <AchievementDetailModal
-          emoji={achievements[selectedAch].emoji}
-          color={achievements[selectedAch].color}
-          name={achievements[selectedAch].name}
-          desc={achievements[selectedAch].desc}
-          hint={achievements[selectedAch].hint}
-          unlocked={achievements[selectedAch].unlocked}
-          unlockedAt={achievements[selectedAch].unlockedAt}
-          onClose={() => setSelectedAch(null)}
-        />
-      )}
 
       {/* ── Logout confirm ── */}
       <ConfirmDialog

@@ -11,7 +11,7 @@ describe('personColors', () => {
   })
   it('uses the monogram the person picked', () => {
     const c = personColors([{ id: 'a', avatar_url: 'monogram:emerald-cyan' }, { id: 'b', avatar_url: 'monogram:emerald-cyan' }])
-    expect(c.get('a')).toEqual({ from: 'var(--aurora-emerald)', to: 'var(--aurora-cyan)' })
+    expect(c.get('a')).toEqual({ from: '#047857', to: '#0E7490' })
     expect(c.get('b')!.from).not.toBe(c.get('a')!.from)
   })
 })
