@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { showErrorToast } from '../lib/toastStore'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronDown, ChevronLeft, ChevronRight, Download, Tag } from 'lucide-react'
+import { PageHead } from '../components/PageHead'
 import { GlassCard } from '../components/GlassCard'
 import { QueryError, Skeleton } from '../components/QueryState'
 import { getMonthlySeries } from '../api/transactions'
@@ -148,6 +149,7 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
 
   return (
     <div style={{ position: 'relative', flex: 1, overflowY: 'auto', padding: '14px 20px var(--page-pad-bottom-nofab)' }}>
+      <PageHead top={14} summary={isLoading || isError ? undefined : year} />
       <div style={{ maxWidth: 1292, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <div className="top-pill">

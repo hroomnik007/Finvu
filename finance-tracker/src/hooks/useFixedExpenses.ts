@@ -1,15 +1,17 @@
 import { useCallback, useMemo } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { createTransaction, updateTransaction, deleteTransaction, changeFixedPrice, endFixedSeries } from '../api/transactions'
+import { createTransaction, updateTransaction, deleteTransaction, changeFixedPrice, endFixedSeries, type TransactionPayload } from '../api/transactions'
 import { useAuth } from '../context/AuthContext'
 import { trackingStartOf } from '../utils/trackingStart'
 import type { FixedExpense, ApiTransaction } from '../types'
 import type { DataScope } from './useIncomes'
 import { todayISO } from '../utils/format'
 import { getAllTransactions } from '../api/allTransactions'
-import { createOrQueue, isQueuedId, removeQueued } from '../lib/offlineQueue'
+import { createNow, createOrQueue, isQueuedId, removeQueued, type InstantCreate } from '../lib/offlineQueue'
 import { useOfflineQueue } from './useOfflineQueue'
 import { queuedFixedRows } from '../utils/queuedRows'
+import { markFresh, moveFresh } from '../lib/freshRows'
+import { mayBeTaken } from '../utils/recurringNames'
 
 export function parseDescription(desc: string | null, fallbackDay: number): { label: string; note: string; dayOfMonth: number; period?: 3 | 12; anchorMonth?: number } {
   if (!desc) return { label: '', note: '', dayOfMonth: fallbackDay }
@@ -35,6 +37,18 @@ export function parseDescription(desc: string | null, fallbackDay: number): { la
 function encodeDescription(label: string, note: string, dayOfMonth: number, period?: number, anchorMonth?: number): string {
   const periodic = (period === 3 || period === 12) && anchorMonth !== undefined && anchorMonth >= 1 && anchorMonth <= 12
   return JSON.stringify(periodic ? { l: label, n: note, d: dayOfMonth, p: period, m: anchorMonth } : { l: label, n: note, d: dayOfMonth })
+}
+
+// `startDate` (YYYY-MM-DD) is the first month it applies; today when not given
+function toPayload(expense: Omit<FixedExpense, 'id'>, startDate?: string): TransactionPayload {
+  return {
+    type: 'expense',
+    amount: expense.amount,
+    description: encodeDescription(expense.label, expense.note, expense.dayOfMonth, expense.period, expense.anchorMonth),
+    date: startDate ?? todayISO(),
+    isFixed: true,
+    categoryId: expense.categoryId ?? null,
+  }
 }
 
 // Whether the item is charged in the given calendar month (1–12) at all: a
@@ -180,8 +194,8 @@ export function useFixedExpenses(month?: number, year?: number, scope: DataScope
   const queue = useOfflineQueue()
   const monthKey = qKey[1]
   const fixedExpenses = useMemo(
-    () => [...(scope === 'personal' ? queuedFixedRows(queue, monthKey, parseDescription) : []), ...(serverFixed ?? [])],
-    [serverFixed, queue, monthKey, scope],
+    () => [...(scope === 'personal' ? queuedFixedRows(queue, monthKey, parseDescription, serverFixed).filter(f => month === undefined || occursInMonth(f, month)) : []), ...(serverFixed ?? [])],
+    [serverFixed, queue, monthKey, month, scope],
   )
 
   const invalidate = useCallback(() => Promise.all([
@@ -192,19 +206,18 @@ export function useFixedExpenses(month?: number, year?: number, scope: DataScope
     qc.invalidateQueries({ queryKey: ['subscriptionSuggestions'] }),
   ]), [qc])
 
-  // `startDate` (YYYY-MM-DD) is the first month it applies; today when not given
   const addFixedExpense = useCallback(async (expense: Omit<FixedExpense, 'id'>, startDate?: string): Promise<void> => {
-    const today = startDate ?? todayISO()
-    const { queued } = await createOrQueue({
-      type: 'expense',
-      amount: expense.amount,
-      description: encodeDescription(expense.label, expense.note, expense.dayOfMonth, expense.period, expense.anchorMonth),
-      date: today,
-      isFixed: true,
-      categoryId: expense.categoryId ?? null,
-    }, createTransaction)
+    const { queued } = await createOrQueue(toPayload(expense, startDate), createTransaction)
     if (!queued) await invalidate()
   }, [invalidate])
+
+  /** Shows the payment at once and saves it behind (see createNow). Null: wait for the server (addFixedExpense). */
+  const addFixedExpenseNow = useCallback((expense: Omit<FixedExpense, 'id'>, startDate?: string): InstantCreate | null => {
+    if (mayBeTaken(qc, 'expense', expense.label)) return null
+    const added = createNow(toPayload(expense, startDate), createTransaction, (serverId, id) => { moveFresh(id, serverId); return invalidate() })
+    if (added) markFresh(added.id)
+    return added
+  }, [qc, invalidate])
 
   // `priceFrom` (YYYY-MM) makes a changed amount a price change from that month
   // on, so earlier months keep the old amount; without it the amount is a
@@ -238,5 +251,5 @@ export function useFixedExpenses(month?: number, year?: number, scope: DataScope
     await invalidate()
   }, [invalidate])
 
-  return { fixedExpenses, isLoading, isError, refetch, addFixedExpense, updateFixedExpense, deleteFixedExpense, endFixedExpense }
+  return { fixedExpenses, isLoading, isError, refetch, addFixedExpense, addFixedExpenseNow, updateFixedExpense, deleteFixedExpense, endFixedExpense }
 }

@@ -6,8 +6,15 @@ import type { FixedExpense, Income, VariableExpense } from '../types'
 
 const ym = (date: string) => date.substring(0, 7)
 
-export function queuedVariableRows(queue: readonly QueuedCreate[], monthStr: string | null): VariableExpense[] {
+/** Not yet in the list the server sent (a saved one stays queued until it is). */
+const waiting = (known: readonly { id?: string }[] | undefined) => {
+  const ids = new Set(known?.map(r => r.id))
+  return (q: QueuedCreate) => !q.serverId || !ids.has(q.serverId)
+}
+
+export function queuedVariableRows(queue: readonly QueuedCreate[], monthStr: string | null, known?: readonly { id?: string }[]): VariableExpense[] {
   return queue
+    .filter(waiting(known))
     .filter(q => q.payload.type === 'expense' && !q.payload.isFixed && (!monthStr || ym(q.payload.date) === monthStr))
     .map(q => ({
       id: queuedId(q.key),
@@ -20,8 +27,9 @@ export function queuedVariableRows(queue: readonly QueuedCreate[], monthStr: str
     }))
 }
 
-export function queuedIncomeRows(queue: readonly QueuedCreate[], monthStr: string | null): Income[] {
+export function queuedIncomeRows(queue: readonly QueuedCreate[], monthStr: string | null, known?: readonly { id?: string }[]): Income[] {
   return queue
+    .filter(waiting(known))
     .filter(q => q.payload.type === 'income')
     .filter(q => !monthStr || (q.payload.isFixed ? ym(q.payload.date) <= monthStr : ym(q.payload.date) === monthStr))
     .map(q => ({
@@ -38,9 +46,11 @@ export function queuedIncomeRows(queue: readonly QueuedCreate[], monthStr: strin
 export function queuedFixedRows(
   queue: readonly QueuedCreate[],
   monthStr: string | null,
-  decode: (desc: string | null, fallbackDay: number) => { label: string; note: string; dayOfMonth: number },
+  decode: (desc: string | null, fallbackDay: number) => Pick<FixedExpense, 'label' | 'note' | 'dayOfMonth' | 'period' | 'anchorMonth'>,
+  known?: readonly { id?: string }[],
 ): FixedExpense[] {
   return queue
+    .filter(waiting(known))
     .filter(q => q.payload.type === 'expense' && q.payload.isFixed && (!monthStr || ym(q.payload.date) <= monthStr))
     .map(q => {
       const d = decode(q.payload.description ?? null, Number(q.payload.date.substring(8, 10)) || 1)
@@ -49,6 +59,7 @@ export function queuedFixedRows(
         label: d.label,
         note: d.note,
         dayOfMonth: d.dayOfMonth,
+        ...(d.period ? { period: d.period, anchorMonth: d.anchorMonth } : {}),
         amount: q.payload.amount,
         categoryId: q.payload.categoryId ?? null,
         endedOn: null,
@@ -67,11 +78,12 @@ export function queuedItemLabel(q: QueuedCreate): string {
 }
 
 /**
- * What a row allows: queued rows cannot be edited (only discarded), server
+ * What a row allows: a row being saved allows nothing for that moment, queued
+ * rows cannot be edited (only discarded), server
  * rows cannot be edited or deleted while offline, and in the family view
  * another member's rows are read-only (`mine` false).
  */
-export function rowActions(row: { pending?: 'pending' | 'failed' }, offline: boolean, mine = true): { canEdit: boolean; canDelete: boolean } {
-  if (!mine) return { canEdit: false, canDelete: false }
+export function rowActions(row: { pending?: 'sending' | 'pending' | 'failed' }, offline: boolean, mine = true): { canEdit: boolean; canDelete: boolean } {
+  if (!mine || row.pending === 'sending') return { canEdit: false, canDelete: false }
   return { canEdit: !offline && !row.pending, canDelete: !!row.pending || !offline }
 }

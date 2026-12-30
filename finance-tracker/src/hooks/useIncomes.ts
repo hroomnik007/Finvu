@@ -1,15 +1,17 @@
 import { useCallback, useMemo } from 'react'
 import { usePendingDeleteIds } from './useUndoableDelete'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { createTransaction, updateTransaction, deleteTransaction, changeFixedPrice, endFixedSeries } from '../api/transactions'
+import { createTransaction, updateTransaction, deleteTransaction, changeFixedPrice, endFixedSeries, type TransactionPayload } from '../api/transactions'
 import { useAuth } from '../context/AuthContext'
 import { trackingStartOf } from '../utils/trackingStart'
 import { isEndedInMonth, isNewerRow } from './useFixedExpenses'
 import type { Income, ApiTransaction } from '../types'
 import { getAllTransactions } from '../api/allTransactions'
-import { createOrQueue, isQueuedId, removeQueued } from '../lib/offlineQueue'
+import { createNow, createOrQueue, isQueuedId, removeQueued, type InstantCreate } from '../lib/offlineQueue'
 import { useOfflineQueue } from './useOfflineQueue'
+import { markFresh, moveFresh } from '../lib/freshRows'
 import { queuedIncomeRows } from '../utils/queuedRows'
+import { mayBeTaken } from '../utils/recurringNames'
 
 function adjustDateToMonth(originalDate: string, targetMonth: number, targetYear: number): string {
   const originalDay = parseInt(originalDate.split('-')[2], 10)
@@ -28,6 +30,17 @@ function toIncome(t: ApiTransaction): Income {
     transfer: !!t.isTransfer,
     endedOn: t.endedOn ?? null,
     created_by: t.created_by ?? null,
+  }
+}
+
+function toPayload(income: Omit<Income, 'id'>): TransactionPayload {
+  return {
+    type: 'income',
+    amount: income.amount,
+    description: income.label,
+    date: income.date,
+    isFixed: income.recurring,
+    ...(income.transfer ? { isTransfer: true } : {}),
   }
 }
 
@@ -106,7 +119,7 @@ export function useIncomes(month?: number, year?: number, scope: DataScope = 'pe
   const queue = useOfflineQueue()
   const monthKey = month !== undefined && year !== undefined ? `${year}-${String(month).padStart(2, '0')}` : null
   const rows = useMemo(
-    () => [...(scope === 'personal' ? queuedIncomeRows(queue, monthKey) : []), ...(incomesAll ?? [])]
+    () => [...(scope === 'personal' ? queuedIncomeRows(queue, monthKey, incomesAll) : []), ...(incomesAll ?? [])]
       .filter(r => !r.id || !hidden.has(r.id)),
     [incomesAll, hidden, queue, monthKey, scope],
   )
@@ -123,17 +136,18 @@ export function useIncomes(month?: number, year?: number, scope: DataScope = 'pe
   ]), [qc])
 
   const addIncome = useCallback(async (income: Omit<Income, 'id'>): Promise<string> => {
-    const { id, queued } = await createOrQueue({
-      type: 'income',
-      amount: income.amount,
-      description: income.label,
-      date: income.date,
-      isFixed: income.recurring,
-      ...(income.transfer ? { isTransfer: true } : {}),
-    }, createTransaction)
+    const { id, queued } = await createOrQueue(toPayload(income), createTransaction)
     if (!queued) await invalidate()
     return id
   }, [invalidate])
+
+  /** Shows the income at once and saves it behind (see createNow). Null: wait for the server (addIncome). */
+  const addIncomeNow = useCallback((income: Omit<Income, 'id'>): InstantCreate | null => {
+    if (income.recurring && mayBeTaken(qc, 'income', income.label)) return null
+    const added = createNow(toPayload(income), createTransaction, (serverId, id) => { moveFresh(id, serverId); return invalidate() })
+    if (added) markFresh(added.id)
+    return added
+  }, [qc, invalidate])
 
   const updateIncome = useCallback(async (id: string, changes: Partial<Income>): Promise<void> => {
     await updateTransaction(id, {
@@ -162,5 +176,5 @@ export function useIncomes(month?: number, year?: number, scope: DataScope = 'pe
     await invalidate()
   }, [invalidate])
 
-  return { incomes, transfers, isLoading, isError, refetch, addIncome, updateIncome, deleteIncome, changeIncomePrice, endIncome }
+  return { incomes, transfers, isLoading, isError, refetch, addIncome, addIncomeNow, updateIncome, deleteIncome, changeIncomePrice, endIncome }
 }

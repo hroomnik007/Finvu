@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from 'react'
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
 import { usePageAdd } from '../hooks/usePageAdd'
 import { EmptyStateAction } from '../components/EmptyStateAction'
 import {
@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts'
 import { useSaveFeedback } from '../hooks/useSaveFeedback'
+import { useInstantSave } from '../hooks/useInstantSave'
 import { CompactModal } from '../components/CompactModal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { CsvImportModal } from '../components/CsvImportModal'
@@ -20,7 +21,9 @@ import { monthlyReserve, upcomingIrregular } from '../utils/fixedReserve'
 import { useVariableExpenses } from '../hooks/useVariableExpenses'
 import { useCategories } from '../hooks/useCategories'
 import { useFormatters } from '../hooks/useFormatters'
-import { useCountUp } from '../hooks/useCountUp'
+import { PageHead } from '../components/PageHead'
+import { MonthSwipe } from '../components/MonthSwipe'
+import { CountUp } from '../components/CountUp'
 import { useTranslation } from '../i18n'
 import { countdownBadge as countdownBadgeOf } from '../utils/countdown'
 import type { FixedExpense, Category } from '../types'
@@ -71,7 +74,7 @@ interface FixedExpensesPageProps {
 }
 
 export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpensesPageProps) {
-  const { fixedExpenses: allFixed, isLoading: listLoading, isError: listError, refetch: listRetry, addFixedExpense, updateFixedExpense, deleteFixedExpense, endFixedExpense } = useFixedExpenses(undefined, undefined, scope, true)
+  const { fixedExpenses: allFixed, isLoading: listLoading, isError: listError, refetch: listRetry, addFixedExpense, addFixedExpenseNow, updateFixedExpense, deleteFixedExpense, endFixedExpense } = useFixedExpenses(undefined, undefined, scope, true)
   const { isMine, ownerOf } = useRowOwner(scope)
   const listFailed = listError && allFixed.length === 0
   const nowYM = useMemo(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` }, [])
@@ -84,6 +87,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
   const { t, locale } = useTranslation()
   const offline = useOffline()
   const feedback = useSaveFeedback()
+  const saveInstantly = useInstantSave()
   const [mounted, setMounted] = useState(false)
   useEffect(() => {
     const id = requestAnimationFrame(() => setMounted(true))
@@ -108,6 +112,8 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
   const [initialPrefill] = useState(peekFixedPrefill)
   useEffect(() => { clearFixedPrefill() }, [])
   const [sheetOpen, setSheetOpen] = useState(initialPrefill !== null)
+  const sheetOpenRef = useRef(sheetOpen)
+  useEffect(() => { sheetOpenRef.current = sheetOpen }, [sheetOpen])
   const [editing, setEditing] = useState<FixedExpense | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const pickerCats = useMemo(() => pickerCategories(categories, 'expense', editing?.categoryId), [categories, editing?.categoryId])
@@ -151,7 +157,6 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
     activeCat === null ? total : fixedExpenses.filter(e => catKey(e) === activeCat).reduce((s, e) => s + monthlyEquivalent(e), 0)
   , [fixedExpenses, activeCat, total, catKey])
   const variableTotal = useMemo(() => variableExpenses.reduce((s, e) => s + e.amount, 0), [variableExpenses])
-  const animatedFilteredTotal = useCountUp(filteredTotal, 800)
 
   const filtered = useMemo(
     () => activeCat === null
@@ -290,7 +295,23 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
           ? (startMonth === suggestedStart.slice(0, 7) ? suggestedStart : `${startMonth}-01`)
           : undefined
         // No undo: deleting a fixed expense removes its whole series by name.
-        await addFixedExpense({ label: label.trim(), amount: amt, dayOfMonth: day, categoryId: catId, note, period, anchorMonth: period === 1 ? undefined : anchorMonth }, start)
+        const expense = { label: label.trim(), amount: amt, dayOfMonth: day, categoryId: catId, note, period, anchorMonth: period === 1 ? undefined : anchorMonth }
+        const added = addFixedExpenseNow(expense, start)
+        if (added) {
+          closeSheet()
+          saveInstantly(added, {
+            reopen: () => {
+              if (sheetOpenRef.current) return false
+              setEditing(null)
+              setLabel(label); setAmount(amount); setDayOfMonth(dayOfMonth); setCategoryId(categoryId); setNote(note)
+              setPeriod(period); setAnchorMonth(anchorMonth); setSuggestedStart(suggestedStart); setStartMonth(startMonth)
+              setSheetOpen(true)
+              return true
+            },
+          })
+          return
+        }
+        await addFixedExpense(expense, start)
       }
       closeSheet()
       feedback.saved()
@@ -421,14 +442,17 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
             there it left an empty gap above "Fixné vs Variabilné" on phones */}
         <div style={{ flex: 1, minWidth: 0, paddingTop: 20, paddingLeft: 20, paddingRight: 20, paddingBottom: 'var(--page-pad-bottom)', display: 'flex', flexDirection: 'column', gap: 16 }}>
 
+          <PageHead gap={16} summary={listLoading || listFailed ? undefined : `${formatAmount(filteredTotal)}${t.expenses.perMonthSuffix}`} />
+
           {/* Hero wallet card */}
+          <MonthSwipe>
           <HeroCard variant="expense" compact>
             <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 6 }}>
               {t.expenses.fixed.title} · {t.expenses.fixed.recurringMonthly}
             </div>
             {/* Hero (HM, phone and desktop): the bar is the viewed month, paid against still to come */}
             <HeroLedger
-              figure={<HeroFigure main={formatAmountParts(animatedFilteredTotal).main} rest={`${formatAmountParts(animatedFilteredTotal).rest}${t.expenses.perMonthSuffix}`} />}
+              figure={<CountUp value={filteredTotal}>{v => <HeroFigure main={formatAmountParts(v).main} rest={`${formatAmountParts(v).rest}${t.expenses.perMonthSuffix}`} />}</CountUp>}
               sub={<>{t.expenses.fixed.yearlyLabel} <b>{formatAmount(filteredTotal * 12)}</b>{monthItems.length > 0 ? ` · ${t.expenses.fixed.statusCount.replace('{paid}', String(paidItems.length)).replace('{total}', String(monthItems.length))}` : ''}</>}
               segments={[
                 { value: paidSum, color: 'var(--aurora-out)' },
@@ -441,6 +465,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
               ]}
             />
           </HeroCard>
+          </MonthSwipe>
 
           <SubscriptionSuggestions onAdd={openFromSuggestion} onEditPrice={openPriceChange} />
 
@@ -663,7 +688,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
               const monthAbbr = MONTHS_SK[month - 1] ?? ''
               return (
                 <SwipeableRow key={expense.id} radius={0} disabled={!rowActions(expense, offline, isMine(expense.ownerId)).canDelete} onDelete={() => setDeleteId(expense.id!)} isOpen={openSwipeId === expense.id} onOpen={() => setOpenSwipeId(expense.id!)}>
-                  <DenseRow onClick={() => openEdit(expense)} className="expense-row">
+                  <DenseRow rowId={expense.id} onClick={() => openEdit(expense)} className="expense-row">
                     {/* Date tile */}
                     <div style={{
                       width: 46, height: 46, borderRadius: 12, flexShrink: 0,

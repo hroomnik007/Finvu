@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Tag } from 'lucide-react'
+import { PageHead } from '../components/PageHead'
 import { GlassCard } from '../components/GlassCard'
 import { QueryError, Skeleton } from '../components/QueryState'
 import { closedMonth, markMonthCloseSeen, useMonthClose } from '../hooks/useMonthClose'
@@ -43,6 +44,7 @@ export function MonthClosePage({ onNavigate, onMonthChange }: {
 
   return (
     <div style={{ flex: 1, overflowY: 'auto', padding: `20px calc(20px + var(--page-inset, 0px)) var(--page-pad-bottom-nofab)` }}>
+      <PageHead />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
           <h1 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 20, fontWeight: 700, color: 'var(--aurora-hi)', margin: 0 }}>

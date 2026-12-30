@@ -13,7 +13,8 @@ import { ListSkeleton, QueryError } from '../components/QueryState'
 import { HeroCard, HeroFigure, HeroLedger } from '../components/HeroCard'
 import { useSavings } from '../hooks/useSavings'
 import { useFormatters } from '../hooks/useFormatters'
-import { useCountUp } from '../hooks/useCountUp'
+import { PageHead } from '../components/PageHead'
+import { CountUp } from '../components/CountUp'
 import { useTranslation } from '../i18n'
 import { formatDateLocale } from '../utils/format'
 import { pluralText } from '../utils/plural'
@@ -151,7 +152,6 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
       return lists.flat().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5)
     },
   })
-  const animatedTotalSaved = useCountUp(totalSaved, 800)
 
   function openAdd() {
     setFocusTarget(false)
@@ -407,6 +407,7 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
       <div style={{ flex: 1, overflowY: 'auto', paddingBottom: 'var(--page-pad-bottom)' }}>
+      <PageHead top={0} side={0} summary={listLoading || listFailed ? undefined : formatAmount(totalSaved)} />
       <div style={{ padding: `20px calc(20px + var(--page-inset, 0px))`, minHeight: '100%' }}>
 
         <div className="savings-layout">
@@ -418,7 +419,7 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
             {t.savings.totalSavingsLabel} · {pluralText(goalCount, t.savings.activeGoals, locale)}
           </div>
           <HeroLedger
-            figure={<HeroFigure main={formatAmountParts(animatedTotalSaved).main} rest={formatAmountParts(animatedTotalSaved).rest} />}
+            figure={<CountUp value={totalSaved}>{v => <HeroFigure main={formatAmountParts(v).main} rest={formatAmountParts(v).rest} />}</CountUp>}
             sub={totalTarget > 0 ? <>{t.savings.ofAmount.replace('{amount}', formatAmount(totalTarget))} · <b>{formatPercent(Math.min(overallPct, 100))}</b></> : undefined}
             segments={totalTarget > 0 ? [
               { value: totalSaved, color: 'var(--aurora-save)' },

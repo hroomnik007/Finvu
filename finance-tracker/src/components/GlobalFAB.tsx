@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NameField } from './NameField'
 import { TagPicker } from './TagPicker'
 import { useTags } from '../hooks/useTags'
@@ -21,6 +21,7 @@ import { useSavings } from '../hooks/useSavings'
 import { useTranslation } from '../i18n'
 import { chipColors } from '../utils/chip'
 import { useAuth } from '../context/AuthContext'
+import { useInstantSave } from '../hooks/useInstantSave'
 import { useSaveFeedback } from '../hooks/useSaveFeedback'
 import { dateForRecurringToggle, defaultEntryDate } from '../utils/entryDefaults'
 import { ValidFromHint } from './ValidFromHint'
@@ -112,9 +113,9 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
   useEffect(() => subscribeAddForm(type => { setActiveModal(type) }), [])
 
   // ── Data hooks ────────────────────────────────────────────────────────────
-  const { addIncome, deleteIncome } = useIncomes(month, year)
-  const { addVariableExpense, deleteVariableExpense, variableExpenses } = useVariableExpenses(month, year)
-  const { addFixedExpense } = useFixedExpenses()
+  const { addIncome, addIncomeNow, deleteIncome } = useIncomes(month, year)
+  const { addVariableExpense, addVariableExpenseNow, deleteVariableExpense, variableExpenses } = useVariableExpenses(month, year)
+  const { addFixedExpense, addFixedExpenseNow } = useFixedExpenses()
   const { fixedExpenses } = useFixedExpenses(month, year)
   const { categories, addCategory } = useCategories()
   const quickCategories = useCategoriesByUsage(categories)
@@ -126,6 +127,15 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
   const { t } = useTranslation()
   const { user } = useAuth()
   const feedback = useSaveFeedback()
+  const saveInstantly = useInstantSave()
+  // Reopens a form whose save failed, unless another one is open by then
+  const activeModalRef = useRef(activeModal)
+  useEffect(() => { activeModalRef.current = activeModal }, [activeModal])
+  const reopenForm = (type: ModalType, restore: () => void) => () => {
+    if (activeModalRef.current) return false
+    restore(); setActiveModal(type)
+    return true
+  }
   const savingsEnabled = user?.savings_enabled ?? false
 
   // ── Income form state ─────────────────────────────────────────────────────
@@ -234,10 +244,21 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
     const amt = (parseAmountInput(incAmt) ?? NaN)
     if (!incLabel.trim() || isNaN(amt) || amt <= 0) return
     try {
-      const id = await addIncome({ amount: amt, label: incLabel.trim(), date: incDate, recurring: incRecurring, transfer: incTransfer })
+      const income = { amount: amt, label: incLabel.trim(), date: incDate, recurring: incRecurring, transfer: incTransfer }
+      // Null when the server has to be asked first (a recurring one whose name may be taken)
+      const added = addIncomeNow(income)
+      if (added) {
+        closeModal()
+        saveInstantly(added, {
+          // Deleting a recurring income removes its whole series (matched by name),
+          // so undo is offered only for one-off incomes.
+          remove: incRecurring ? undefined : deleteIncome,
+          reopen: reopenForm('income', () => { setIncAmt(incAmt); setIncLabel(incLabel); setIncDate(incDate); setIncRecurring(incRecurring); setIncTransfer(incTransfer) }),
+        })
+        return
+      }
+      const id = await addIncome(income)
       closeModal()
-      // Deleting a recurring income removes its whole series (matched by name),
-      // so undo is offered only for one-off incomes.
       feedback.saved(incRecurring ? undefined : () => deleteIncome(id))
     } catch (err) {
       feedback.failed(err)
@@ -268,7 +289,20 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
           else if (newPct >= 90 && bs.percentage < 90) showToast(t.expenses.categories.nearLimitToast.replace('{name}', bs.categoryName))
         }
       }
-      const id = await addVariableExpense({ amount: amt, categoryId: catId, note: varNote, date: varDate, tagId: varTransfer ? null : varTagId || null, transfer: varTransfer })
+      const expense = { amount: amt, categoryId: catId, note: varNote, date: varDate, tagId: varTransfer ? null : varTagId || null, transfer: varTransfer }
+      const added = addVariableExpenseNow(expense)
+      if (added) {
+        closeModal()
+        saveInstantly(added, {
+          remove: deleteVariableExpense,
+          reopen: reopenForm('variable', () => {
+            setVarAmt(varAmt); setVarCatId(catId); setVarNote(varNote); setVarDate(varDate); setVarTagId(varTagId); setVarTransfer(varTransfer)
+            setVarNewCatMode(false); setVarNewCatName('')
+          }),
+        })
+        return
+      }
+      const id = await addVariableExpense(expense)
       closeModal()
       feedback.saved(() => deleteVariableExpense(id))
     } catch (err) {
@@ -281,7 +315,16 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
     const day = parseInt(fixDay)
     if (!fixLabel.trim() || isNaN(amt) || amt <= 0 || isNaN(day) || day < 1 || day > 31) return
     try {
-      await addFixedExpense({ label: fixLabel.trim(), amount: amt, dayOfMonth: day, categoryId: fixCatId || null, note: '', period: fixPeriod, anchorMonth: fixPeriod === 1 ? undefined : fixAnchor })
+      const expense = { label: fixLabel.trim(), amount: amt, dayOfMonth: day, categoryId: fixCatId || null, note: '', period: fixPeriod, anchorMonth: fixPeriod === 1 ? undefined : fixAnchor }
+      const added = addFixedExpenseNow(expense)
+      if (added) {
+        closeModal()
+        saveInstantly(added, {
+          reopen: reopenForm('fixed', () => { setFixLabel(fixLabel); setFixAmt(fixAmt); setFixDay(fixDay); setFixCatId(fixCatId); setFixPeriod(fixPeriod); setFixAnchor(fixAnchor) }),
+        })
+        return
+      }
+      await addFixedExpense(expense)
       closeModal()
       feedback.saved()
     } catch (err) {

@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
+import { freshAge } from '../lib/freshRows'
 import { useLongPress } from '../hooks/useLongPress'
 
 /** Day header for grouped lists: "18 Nedeľa" left, "2 transakcie · −35,60 €" right (from two transactions on: with one it would repeat the row under it); the same side padding as the rows, so the day total lines up with the amounts. */
@@ -47,18 +48,21 @@ export function SectionCard({ title, note, children }: { title: string; note?: s
 }
 
 /** A row inside a DenseCard. Transparent: the card's glass background shows through (SwipeableRow clips its delete action to the revealed part). */
-export function DenseRow({ children, onClick, selected, style, className, onLongPress }: { children: ReactNode; onClick?: () => void; selected?: boolean; style?: CSSProperties; className?: string; onLongPress?: () => void }) {
+export function DenseRow({ rowId, children, onClick, selected, style, className, onLongPress }: { /** Lets a row added a moment ago light up. */ rowId?: string; children: ReactNode; onClick?: () => void; selected?: boolean; style?: CSSProperties; className?: string; onLongPress?: () => void }) {
   const press = useLongPress(onLongPress)
+  // Read once: the row is mounted again under its final id and goes on from there
+  const [age] = useState(() => freshAge(rowId))
   return (
     <div
       role="listitem"
-      className={`dense-row${className ? ' ' + className : ''}`}
+      className={['dense-row', className, age !== null && 'is-fresh'].filter(Boolean).join(' ')}
       onClick={() => { if (press.consumeClick()) return; onClick?.() }}
       {...press.handlers}
       style={{
         display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px',
         cursor: onClick ? 'pointer' : undefined,
         outline: selected ? '2px solid var(--aurora-violet)' : undefined, outlineOffset: -2,
+        ...(age !== null ? { animationDelay: `-${age}ms` } : {}),
         ...style,
       }}
     >

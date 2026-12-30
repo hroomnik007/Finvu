@@ -12,15 +12,11 @@ export interface Toast {
   id: number
   message: string
   variant?: ToastVariant
-  icon?: string
-  label?: string
   action?: ToastAction
 }
 
 export interface ShowToastOptions {
   variant?: ToastVariant
-  icon?: string
-  label?: string
   action?: ToastAction
   /** ms before the toast disappears; defaults to 4 s, 6 s with an action. */
   duration?: number

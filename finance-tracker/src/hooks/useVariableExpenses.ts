@@ -1,13 +1,14 @@
 import { useCallback, useMemo } from 'react'
 import { usePendingDeleteIds } from './useUndoableDelete'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { createTransaction, updateTransaction, deleteTransaction } from '../api/transactions'
+import { createTransaction, updateTransaction, deleteTransaction, type TransactionPayload } from '../api/transactions'
 import { useAuth } from '../context/AuthContext'
 import type { VariableExpense, ApiTransaction } from '../types'
 import type { DataScope } from './useIncomes'
 import { getAllTransactions } from '../api/allTransactions'
-import { createOrQueue, isQueuedId, removeQueued } from '../lib/offlineQueue'
+import { createNow, createOrQueue, isQueuedId, removeQueued, type InstantCreate } from '../lib/offlineQueue'
 import { useOfflineQueue } from './useOfflineQueue'
+import { markFresh, moveFresh } from '../lib/freshRows'
 import { queuedVariableRows } from '../utils/queuedRows'
 
 function toVariableExpense(t: ApiTransaction): VariableExpense {
@@ -25,6 +26,19 @@ function toVariableExpense(t: ApiTransaction): VariableExpense {
     tagName: t.tagName ?? null,
     splitGroup: t.splitGroup ?? null,
     transfer: !!t.isTransfer,
+  }
+}
+
+function toPayload(expense: Omit<VariableExpense, 'id'>): TransactionPayload {
+  return {
+    type: 'expense',
+    amount: expense.amount,
+    categoryId: expense.categoryId || null,
+    description: expense.note,
+    date: expense.date,
+    isFixed: false,
+    ...(expense.tagId ? { tagId: expense.tagId } : {}),
+    ...(expense.transfer ? { isTransfer: true } : {}),
   }
 }
 
@@ -61,7 +75,7 @@ export function useVariableExpenses(month?: number, year?: number, scope: DataSc
   const queue = useOfflineQueue()
   const monthKey = variableExpenseQueryKey(month, year)[1]
   const rows = useMemo(
-    () => [...(scope === 'personal' ? queuedVariableRows(queue, monthKey) : []), ...(variableExpensesAll ?? [])]
+    () => [...(scope === 'personal' ? queuedVariableRows(queue, monthKey, variableExpensesAll) : []), ...(variableExpensesAll ?? [])]
       .filter(r => !r.id || !hidden.has(r.id)),
     [variableExpensesAll, hidden, queue, monthKey, scope],
   )
@@ -79,18 +93,16 @@ export function useVariableExpenses(month?: number, year?: number, scope: DataSc
   ]), [qc])
 
   const addVariableExpense = useCallback(async (expense: Omit<VariableExpense, 'id'>): Promise<string> => {
-    const { id, queued } = await createOrQueue({
-      type: 'expense',
-      amount: expense.amount,
-      categoryId: expense.categoryId || null,
-      description: expense.note,
-      date: expense.date,
-      isFixed: false,
-      ...(expense.tagId ? { tagId: expense.tagId } : {}),
-      ...(expense.transfer ? { isTransfer: true } : {}),
-    }, createTransaction)
+    const { id, queued } = await createOrQueue(toPayload(expense), createTransaction)
     if (!queued) await invalidate()
     return id
+  }, [invalidate])
+
+  /** Shows the expense at once and saves it behind (see createNow). */
+  const addVariableExpenseNow = useCallback((expense: Omit<VariableExpense, 'id'>): InstantCreate | null => {
+    const added = createNow(toPayload(expense), createTransaction, (serverId, id) => { moveFresh(id, serverId); return invalidate() })
+    if (added) markFresh(added.id)
+    return added
   }, [invalidate])
 
   const updateVariableExpense = useCallback(async (id: string, changes: Partial<VariableExpense>): Promise<void> => {
@@ -111,5 +123,5 @@ export function useVariableExpenses(month?: number, year?: number, scope: DataSc
     await invalidate()
   }, [invalidate])
 
-  return { variableExpenses, transfers, isLoading, isError, refetch, addVariableExpense, updateVariableExpense, deleteVariableExpense }
+  return { variableExpenses, transfers, isLoading, isError, refetch, addVariableExpense, addVariableExpenseNow, updateVariableExpense, deleteVariableExpense }
 }
