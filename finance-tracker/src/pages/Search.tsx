@@ -5,7 +5,7 @@ import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
 import { GlassCard } from '../components/GlassCard'
 import { getTransactions } from '../api/transactions'
 import { useTags } from '../hooks/useTags'
-import { SEARCH_TAG_KEY } from '../utils/searchTag'
+import { SEARCH_TAG_KEY, SEARCH_TEXT_KEY } from '../utils/searchTag'
 import { parseDescription } from '../hooks/useFixedExpenses'
 import { useFormatters } from '../hooks/useFormatters'
 import { useTranslation } from '../i18n'
@@ -67,10 +67,12 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
   const { t, locale } = useTranslation()
   const { user } = useAuth()
   const { formatAmount, formatAmountWhole, formatDate } = useFormatters()
-  const [text, setText] = useState('')
+  const [text, setText] = useState(() => {
+    try { return sessionStorage.getItem(SEARCH_TEXT_KEY) ?? '' } catch { return '' }
+  })
   // Phone: amount and date filters fold into one row (they took half the screen)
   const [moreOpen, setMoreOpen] = useState(false)
-  const [debounced, setDebounced] = useState('')
+  const [debounced, setDebounced] = useState(text)
   const [type, setType] = useState<TypeFilter>('all')
   const [minAmount, setMinAmount] = useState('')
   const [maxAmount, setMaxAmount] = useState('')
@@ -84,7 +86,7 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
   })
   // Used once: the next visit to Hľadať starts unfiltered (removed here, not in
   // the initializer, which StrictMode runs twice)
-  useEffect(() => { try { sessionStorage.removeItem(SEARCH_TAG_KEY) } catch { /* private mode */ } }, [])
+  useEffect(() => { try { sessionStorage.removeItem(SEARCH_TAG_KEY); sessionStorage.removeItem(SEARCH_TEXT_KEY) } catch { /* private mode */ } }, [])
   const [paging, setPaging] = useState({ key: '', limit: PAGE })
   const { members } = useHousehold()
   const { categories } = useCategories()

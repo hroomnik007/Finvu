@@ -39,13 +39,6 @@ export const BUDGET_LEVEL_COLOR: Record<BudgetLevel, string> = {
   planned: 'var(--aurora-lo)',
 }
 
-/** Card tint for the worst level in a set (planned and ok leave the card neutral). */
-export function budgetSeverity(levels: BudgetLevel[]): 'red' | 'warning' | null {
-  if (levels.includes('over')) return 'red'
-  if (levels.includes('near')) return 'warning'
-  return null
-}
-
 const RANK: Record<BudgetLevel, number> = { over: 0, near: 1, ok: 2, planned: 3 }
 
 /** Sort key: over first, then near, then the rest; within a level the fullest first. */

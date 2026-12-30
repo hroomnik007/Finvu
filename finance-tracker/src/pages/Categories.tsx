@@ -4,10 +4,10 @@ import { TagsSection } from '../components/TagsSection'
 import { usePageAdd } from '../hooks/usePageAdd'
 import { DialogHeader } from '../components/DialogHeader'
 import { useModalA11y } from '../hooks/useModalA11y'
-import { Trash2, Tag, Users } from 'lucide-react'
+import { Check, Pencil, Trash2, Tag, Users } from 'lucide-react'
 import { EmptyStateAction } from '../components/EmptyStateAction'
 import { DndContext, closestCenter, MouseSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
-import { SortableContext, verticalListSortingStrategy, rectSortingStrategy, arrayMove } from '@dnd-kit/sortable'
+import { SortableContext, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable'
 import { useSaveFeedback } from '../hooks/useSaveFeedback'
 import { useSubmitGuard } from '../hooks/useSubmitGuard'
 import { CompactModal } from '../components/CompactModal'
@@ -26,16 +26,17 @@ import { useCountUp } from '../hooks/useCountUp'
 import { useTranslation } from '../i18n'
 import { showErrorToast } from '../lib/toastStore'
 import { apiErrorMessage } from '../utils/apiError'
-import { ofPreposition, pluralText } from '../utils/plural'
+import { pluralText } from '../utils/plural'
 import { reorderCategories as reorderCategoriesApi, shareCategories } from '../api/categories'
 import { useAuth } from '../context/AuthContext'
 import type { Category } from '../types'
 import AmountInput from '../components/AmountInput'
 import { decimalSeparator, formatAmountInput, parseAmountInput } from '../utils/amountInput'
 import { sharedFixedLimit, sharedLimitFor } from '../utils/sharedLimit'
-import { budgetLevel, budgetSeverity, compareBudget, limitIsFixedOnly, BUDGET_LEVEL_COLOR } from '../utils/budgetLevel'
+import { budgetLevel, compareBudget, limitIsFixedOnly } from '../utils/budgetLevel'
 import { useSharedBudgets } from '../hooks/useSharedBudgets'
-import { SortableGridCard, SortableListCard, SortableMobileCard, SortableMobileRow, type BudgetStatus } from '../components/categories/CategoryCards'
+import { ArrangeCategoryRow, CategoryRow, IncomeCategoryRow, type BudgetStatus } from '../components/categories/CategoryRows'
+import { SEARCH_TEXT_KEY } from '../utils/searchTag'
 
 const selectBtnStyle = (active: boolean): React.CSSProperties => ({
   padding: '7px 14px', borderRadius: 12, fontSize: 13, fontWeight: 600, cursor: 'pointer',
@@ -72,10 +73,13 @@ function FormField({ label, children }: { label: string; children: React.ReactNo
   )
 }
 
+type CategoryTab = 'expense' | 'income' | 'tags'
+const TABS: CategoryTab[] = ['expense', 'income', 'tags']
+
 export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: string) => void; onNavigate?: (page: Page) => void }) {
   const { categories, isLoading: listLoading, isError: listError, refetch: listRetry, addCategory, updateCategory, deleteCategory, reload } = useCategories()
   const listFailed = listError && categories.length === 0
-  const { formatAmount, formatAmountParts } = useFormatters()
+  const { formatAmount, formatAmountWhole } = useFormatters()
   const { t, locale } = useTranslation()
   const feedback = useSaveFeedback()
   // Saves started from the confirm dialogs (not via the modal's own button)
@@ -95,10 +99,12 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
     let id: string | null = null
     try { id = sessionStorage.getItem('finvu_focus_category') } catch { /* private mode */ }
     if (!id) return
+    const focusId = id
     const timer = window.setTimeout(() => {
       try { sessionStorage.removeItem('finvu_focus_category') } catch { /* private mode */ }
-      const el = Array.from(document.querySelectorAll<HTMLElement>(`[data-cat-id="${id}"]`)).find(e => e.offsetParent !== null)
+      const el = Array.from(document.querySelectorAll<HTMLElement>(`[data-cat-id="${focusId}"]`)).find(e => e.offsetParent !== null)
       if (!el) return
+      setOpenId(focusId)
       el.scrollIntoView({ block: 'center', behavior: 'smooth' })
       el.animate([{ boxShadow: '0 0 0 3px var(--aurora-violet)' }, { boxShadow: '0 0 0 3px transparent' }], { duration: 1800, easing: 'ease-out' })
     }, 250)
@@ -136,27 +142,14 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [budgetStatuses, categories, variableExpenses, fixedExpenses])
 
-  // Single most urgent over/near-budget category gets a tinted card — everything else stays neutral
   const levelOfStatus = useCallback((b: BudgetStatus) => budgetLevel(b.spent, b.limit, limitIsFixedOnly(categories.find(c => c.id === b.categoryId))), [categories])
-  const worstBudgetStatus = useMemo(() =>
-    [...heroStatuses].filter(b => b.limit > 0).sort(compareBudget(levelOfStatus))[0],
-  [heroStatuses, levelOfStatus])
-  const urgentSeverity = worstBudgetStatus ? budgetSeverity([levelOfStatus(worstBudgetStatus)]) : null
-  const urgentCategoryId = urgentSeverity ? worstBudgetStatus!.categoryId : null
 
   const [sheetOpen, setSheetOpen] = useState(false)
   const [editing, setEditing] = useState<Category | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
-  const [openSwipeId, setOpenSwipeId] = useState<string | null>(null)
-  const [view, setView] = useState<'grid' | 'list'>('grid')
-  // Phone: compact rows by default, cards on request (remembered on this device)
-  const [mobileView, setMobileView] = useState<'grid' | 'list'>(() => {
-    try { return localStorage.getItem('finvu_categories_mobile_view') === 'grid' ? 'grid' : 'list' } catch { return 'list' }
-  })
-  const pickMobileView = (v: 'grid' | 'list') => {
-    setMobileView(v)
-    try { localStorage.setItem('finvu_categories_mobile_view', v) } catch { /* private mode */ }
-  }
+  const [tab, setTab] = useState<CategoryTab>('expense')
+  // The row whose detail is open
+  const [openId, setOpenId] = useState<string | null>(null)
   const [autoLimitWarning, setAutoLimitWarning] = useState(false)
   const { panelRef: autoLimitModalRef, titleId: autoLimitModalTitleId, dialogProps: autoLimitModalProps } = useModalA11y({ open: autoLimitWarning, onClose: () => setAutoLimitWarning(false), role: 'alertdialog' })
 
@@ -177,13 +170,18 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
       ...categories.filter(c => !localIds.includes(c.id!)),
     ]
   }, [categories, localIds])
-  // Budgets first, income categories (no limit, no bar) in their own group after them
-  const groupedCategories = useMemo(() => [
-    ...sortedCategories.filter(c => c.type !== 'income'),
-    ...sortedCategories.filter(c => c.type === 'income'),
-  ], [sortedCategories])
-  const firstIncomeId = groupedCategories.find(c => c.type === 'income')?.id
-  const groupHeading: React.CSSProperties = { gridColumn: '1 / -1', margin: '10px 0 0', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-lo)' }
+  const tabCategories = useMemo(() => sortedCategories.filter(c => (c.type === 'income') === (tab === 'income')), [sortedCategories, tab])
+  // What a row counts: a shared category the whole family, the others only you
+  const statusOf = useCallback((id?: string) => heroStatuses.find(b => b.categoryId === id) ?? cardStatuses.find(b => b.categoryId === id), [heroStatuses, cardStatuses])
+  // Over the limit or close to it first (worst on top), then the rest in the user's own order
+  const { loudCategories, calmCategories } = useMemo(() => {
+    const isLoud = (c: Category) => { const st = statusOf(c.id); return !!st && ['over', 'near'].includes(levelOfStatus(st)) }
+    const bySeverity = compareBudget(levelOfStatus)
+    return {
+      loudCategories: tabCategories.filter(isLoud).sort((a, b) => bySeverity(statusOf(a.id)!, statusOf(b.id)!)),
+      calmCategories: tabCategories.filter(c => !isLoud(c)),
+    }
+  }, [tabCategories, statusOf, levelOfStatus])
 
   const sensors = useSensors(
     useSensor(MouseSensor),
@@ -231,8 +229,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
   const [bulkBusy, setBulkBusy] = useState(false)
   const [shareConfirm, setShareConfirm] = useState<null | 'single' | 'bulk'>(null)
 
-  function cardClick(cat: Category) {
-    if (!selectMode) { openEdit(cat); return }
+  function toggleSelected(cat: Category) {
     setSelectedIds(prev => {
       const next = new Set(prev)
       if (next.has(cat.id!)) next.delete(cat.id!); else next.add(cat.id!)
@@ -291,7 +288,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
   }
 
   function openAdd() {
-    setEditing(null); setName(''); setColor(PRESET_COLORS[6]); setIcon('🛒'); setBudgetLimit(''); setCatType('expense'); setAutoLimit(false); setLimitReserve(''); setSharedFlag(false)
+    setEditing(null); setName(''); setColor(PRESET_COLORS[6]); setIcon('🛒'); setBudgetLimit(''); setCatType(tab === 'income' ? 'income' : 'expense'); setAutoLimit(false); setLimitReserve(''); setSharedFlag(false)
     setSheetOpen(true)
   }
   // The bottom nav's "+" opens this page's own form (it replaced the floating button)
@@ -391,35 +388,31 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
 
   const heroTotalSpent = heroStatuses.reduce((s, b) => s + b.spent, 0)
   const heroTotalLimit = heroStatuses.reduce((s, b) => s + b.limit, 0)
-  const heroOverallPct = heroTotalLimit > 0 ? Math.round(heroTotalSpent / heroTotalLimit * 100) : 0
-  const heroNearLimitCount = heroStatuses.filter(b => levelOfStatus(b) === 'near').length
-  // Once something is actually over, say so (and count only those) instead of "near limit"
-  const heroOverLimitCount = heroStatuses.filter(b => levelOfStatus(b) === 'over').length
-  const heroCatCount = categories.length
-  const heroLevel = budgetLevel(heroTotalSpent, heroTotalLimit)
-  const heroBarColor = heroLevel === 'ok' ? 'var(--aurora-out)' : BUDGET_LEVEL_COLOR[heroLevel]
+  const heroLeft = heroTotalLimit - heroTotalSpent
+  // Where the money went: every category with a limit, in its own colour, the largest first
+  const heroParts = heroStatuses.filter(b => b.spent > 0).sort((a, b) => b.spent - a.spent)
+    .map(b => ({ id: b.categoryId, name: b.categoryName, spent: b.spent, color: categories.find(c => c.id === b.categoryId)?.color ?? 'var(--aurora-out)' }))
+  const expenseTotal = categories.filter(c => c.type === 'expense').reduce((sum, c) => sum + (statusOf(c.id)?.spent ?? 0), 0)
+  const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate()
+  // Fixed payments still to come aren't free money; the family's are not known here
+  const fixedToComeOf = (cat: Category) => cat.shared
+    ? (cat.sharedFixedTotal ? undefined : 0)
+    : fixedExpenses.filter(f => f.categoryId === cat.id && !isFixedExpenseDue(f.dayOfMonth, now.getMonth() + 1, now.getFullYear(), now)).reduce((sum, f) => sum + f.amount, 0)
+  const showPayments = (cat: Category) => {
+    try { sessionStorage.setItem(SEARCH_TEXT_KEY, cat.name) } catch { /* private mode: Hľadať opens empty */ }
+    onNavigate?.('search')
+  }
   const animatedHeroSpent = useCountUp(heroTotalSpent, 800)
 
-  // Mriežka / Zoznam switch (desktop: grid or rows; phone: cards or compact rows)
-  const viewToggle = (current: 'grid' | 'list', set: (v: 'grid' | 'list') => void) => (
-                <div style={{display:'inline-flex',background:'var(--aurora-glass)',border:'1px solid transparent',borderRadius:14,padding:3,gap:2}}>
-                  {(['grid','list'] as const).map(v => (
-                    <button key={v} onClick={() => set(v)} aria-pressed={current === v} style={{
-                      display:'inline-flex',alignItems:'center',gap:6,padding:'7px 14px',
-                      borderRadius:10,fontSize:13,fontWeight:600,border:'none',cursor:'pointer',
-                      fontFamily: "'Manrope', sans-serif",
-                      transition:'all 0.15s',background:current===v?'var(--aurora-fill)':'transparent',
-                      color:current===v?'var(--aurora-on-fill)':'var(--aurora-lo)',
-                    }}>
-                      {v === 'grid' ? (
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-                      ) : (
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-                      )}
-                      {v === 'grid' ? t.expenses.categories.viewGrid : t.expenses.categories.viewList}
-                    </button>
-                  ))}
-                </div>
+  const tabLabels: Record<CategoryTab, string> = { expense: t.search.exp, income: t.search.inc, tags: t.tags.title }
+  const pickTab = (next: CategoryTab) => { setTab(next); setOpenId(null); exitSelectMode() }
+  const expenseRow = (cat: Category) => (
+    <CategoryRow
+      key={cat.id} cat={cat} status={statusOf(cat.id)} split={cat.shared ? familySplit(cat) : undefined}
+      totalSpent={expenseTotal} daysLeft={daysLeft} fixedToCome={fixedToComeOf(cat)}
+      open={openId === cat.id} onToggle={() => setOpenId(id => (id === cat.id ? null : cat.id!))}
+      onEdit={() => openEdit(cat)} onShowPayments={() => showPayments(cat)}
+    />
   )
 
   return (
@@ -431,55 +424,20 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
 
           {/* Hero wallet card */}
           <HeroCard variant="expense" compact>
-            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 6 }}>
-              {t.expenses.categories.title} · {t.expenses.activeCount.replace('{n}', String(heroCatCount))}
-            </div>
-            {/* The bar below already shows how much of the limit is used; the
-                "38 % z 3 778,86 €" chip beside the amount repeated the tiles */}
-            <div className="hero-split">
-            <div>
-            <div style={{ display: 'flex', alignItems: 'baseline' }}>
-              <span style={{
-                fontFamily: "'Outfit', sans-serif", fontWeight: 800, fontSize: 'clamp(34px, 9vw, 44px)', lineHeight: 1,
-                background: 'linear-gradient(120deg, var(--aurora-hi), var(--aurora-violet))',
-                WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent',
-              }}>
-                {formatAmountParts(animatedHeroSpent).main}
-              </span>
-              <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 22, fontWeight: 700, color: 'var(--aurora-hi)' }}>
-                {formatAmountParts(animatedHeroSpent).rest}
-              </span>
-            </div>
-            {/* Says what the big number is: spent this month in categories that have a limit */}
-            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', marginTop: 6 }}>
-              {t.expenses.categories.spentFromBudget} · {t.dashboard.budgetThisMonth}
-            </div>
-            </div>
-            {/* Phone: the bar between the amount and the numbers; desktop: under the whole row (H1) */}
-            {heroTotalLimit > 0 && (
-              <div className="lg:hidden" style={{ height: 8, borderRadius: 99, background: 'var(--aurora-gline)', overflow: 'hidden', marginTop: 12 }}>
-                <div style={{ height: '100%', width: `${Math.min(heroOverallPct, 100)}%`, background: heroBarColor, borderRadius: 99, transition: 'width 1s cubic-bezier(0.4,0,0.2,1)' }} />
-              </div>
-            )}
-            <div className="hero-stats" style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-              <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '8px 12px', flex: 1, minWidth: 0 }}>
-                <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{t.expenses.categories.totalLimit}</div>
-                <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-hi)' }}>{formatAmount(heroTotalLimit)}</div>
-              </div>
-              <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '8px 12px', flex: 1, minWidth: 0 }}>
-                {/* Past the total limit say by how much, not "Zostáva 0,00 €" */}
-                <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{heroTotalSpent > heroTotalLimit ? t.expenses.categories.overBudget : t.expenses.categories.remaining}</div>
-                <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: heroTotalSpent > heroTotalLimit ? 'var(--aurora-rose)' : 'var(--aurora-hi)' }}>{heroTotalSpent > heroTotalLimit ? `+${formatAmount(heroTotalSpent - heroTotalLimit)}` : formatAmount(heroTotalLimit - heroTotalSpent)}</div>
-              </div>
-              <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 16, padding: '8px 12px', flex: 1, minWidth: 0 }}>
-                <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 4 }}>{heroOverLimitCount > 0 ? t.expenses.categories.exceeded : t.expenses.categories.nearLimit}</div>
-                <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: heroOverLimitCount > 0 ? 'var(--aurora-rose)' : heroNearLimitCount > 0 ? 'var(--aurora-amber)' : 'var(--aurora-hi)' }}>{heroOverLimitCount > 0 ? t.expenses.categories.exceededOf.replace('{n}', String(heroOverLimitCount)).replace('{z}', ofPreposition(heroStatuses.length, locale)).replace('{total}', String(heroStatuses.length)) : heroNearLimitCount}</div>
-              </div>
-            </div>
+            <div className="quiet-line">{t.expenses.categories.spentFromBudget} · {t.dashboard.budgetThisMonth}</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: '0 16px' }}>
+              <span className="big-sum">{formatAmount(animatedHeroSpent)}</span>
+              {heroTotalLimit > 0 && (
+                <span className="quiet-line">
+                  {t.expenses.categories.ofLimit.replace('{amount}', formatAmountWhole(heroTotalLimit))} · <b style={{ color: heroLeft < 0 ? 'var(--aurora-over)' : 'var(--aurora-hi)' }}>
+                    {(heroLeft < 0 ? t.dashboard.budgetOverBy : t.expenses.categories.leftAmount).replace('{amount}', formatAmount(Math.abs(heroLeft)))}
+                  </b>
+                </span>
+              )}
             </div>
             {heroTotalLimit > 0 && (
-              <div className="hidden lg:block" style={{ height: 8, borderRadius: 99, background: 'var(--aurora-gline)', overflow: 'hidden', marginTop: 14 }}>
-                <div style={{ height: '100%', width: `${Math.min(heroOverallPct, 100)}%`, background: heroBarColor, borderRadius: 99, transition: 'width 1s cubic-bezier(0.4,0,0.2,1)' }} />
+              <div role="img" aria-label={heroParts.map(p => `${p.name} ${formatAmount(p.spent)}`).join(', ')} style={{ display: 'flex', gap: 2, height: 14, borderRadius: 99, marginTop: 12, overflow: 'hidden', background: 'color-mix(in srgb, var(--aurora-hi) 13%, transparent)' }}>
+                {heroParts.map(p => <span key={p.id} title={`${p.name} ${formatAmount(p.spent)}`} style={{ width: `${(p.spent / Math.max(heroTotalLimit, heroTotalSpent)) * 100}%`, background: p.color }} />)}
               </div>
             )}
           </HeroCard>
@@ -495,87 +453,56 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
             </GlassCard>
           ) : (
             <>
-              {/* View toggle + select — phone */}
-              <div className="flex lg:hidden" style={{ alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 8 }}>
-                {viewToggle(mobileView, pickMobileView)}
-                {!selectMode && <button onClick={() => setSelectMode(true)} style={selectBtnStyle(false)}>{t.expenses.categories.selectMode}</button>}
-              </div>
-
-              {/* View toggle + select — desktop */}
-              <div className="hidden lg:flex" style={{alignItems:'center',gap:10, marginTop: 8}}>
-                {viewToggle(view, setView)}
-                {!selectMode && (
-                  <>
-                      <button onClick={() => setSelectMode(true)} style={selectBtnStyle(false)}>{t.expenses.categories.selectMode}</button>
-                  </>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 8 }}>
+                <div className="seg on-page" role="group" aria-label={t.expenses.categories.title} style={{ flex: 1, maxWidth: 440 }}>
+                  <span className="seg-thumb" aria-hidden style={{ width: `calc((100% - 8px) / ${TABS.length})`, transform: `translateX(${TABS.indexOf(tab) * 100}%)` }} />
+                  {TABS.map(k => <button key={k} type="button" aria-pressed={tab === k} onClick={() => pickTab(k)}>{tabLabels[k]}</button>)}
+                </div>
+                {tab !== 'tags' && (
+                  <button type="button" className={selectMode ? 'round-btn is-on' : 'round-btn'} aria-pressed={selectMode} aria-label={t.expenses.categories.arrange} title={t.expenses.categories.arrange}
+                    onClick={() => { if (selectMode) exitSelectMode(); else { setOpenId(null); setSelectMode(true) } }}>
+                    {selectMode ? <Check size={18} aria-hidden /> : <Pencil size={16} aria-hidden />}
+                  </button>
                 )}
               </div>
 
-              {/* Desktop — dnd-kit sortable */}
-              <div className="hidden lg:block">
-                <DndContext
-                  sensors={sensors}
-                  collisionDetection={closestCenter}
-                  onDragEnd={handleDragEnd}
-                >
-                  <SortableContext
-                    items={groupedCategories.map(c => c.id!)}
-                    strategy={view === 'list' ? verticalListSortingStrategy : rectSortingStrategy}
-                  >
-                    <div style={{
-                      display: view === 'grid' ? 'grid' : 'flex',
-                      gridTemplateColumns: view === 'grid' ? 'repeat(auto-fill, minmax(min(100%, 250px), 1fr))' : undefined,
-                      flexDirection: view === 'list' ? 'column' : undefined,
-                      gap: 12,
-                    }}>
-                      {groupedCategories.map(cat => {
-                        const status = cardStatuses.find(b => b.categoryId === cat.id)
-                        const familyStatus = familyStatuses.find(b => b.categoryId === cat.id)
-                        const severity = cat.id === urgentCategoryId ? urgentSeverity : null
-                        const split = cat.shared ? familySplit(cat) : undefined
-                        const card = view === 'list'
-                          ? <SortableListCard key={cat.id} cat={cat} status={status} familyStatus={familyStatus} split={split} formatAmount={formatAmount} t={t} onEdit={cardClick} onDelete={id => setDeleteId(id)} severity={severity} selected={selectedIds.has(cat.id!)} />
-                          : <SortableGridCard key={cat.id} cat={cat} status={status} familyStatus={familyStatus} split={split} formatAmount={formatAmount} t={t} onEdit={cardClick} onDelete={id => setDeleteId(id)} severity={severity} selected={selectedIds.has(cat.id!)} />
-                        return cat.id === firstIncomeId
-                          ? [<p key="income-group" style={groupHeading}>{t.expenses.categories.incomeGroup}</p>, card]
-                          : card
-                      })}
-                    </div>
-                  </SortableContext>
-                </DndContext>
-              </div>
-
-              {/* Mobile list with drag & drop */}
-              <div className="lg:hidden">
-                <DndContext
-                  sensors={sensors}
-                  collisionDetection={closestCenter}
-                  onDragEnd={handleDragEnd}
-                >
-                  <SortableContext
-                    items={groupedCategories.map(c => c.id!)}
-                    strategy={verticalListSortingStrategy}
-                  >
-                    <div className={mobileView === 'list' ? 'dense-card' : undefined} style={mobileView === 'list' ? undefined : { display: 'flex', flexDirection: 'column', gap: 8 }}>
-                      {groupedCategories.map(cat => {
-                        const status = cardStatuses.find(b => b.categoryId === cat.id)
-                        const familyStatus = familyStatuses.find(b => b.categoryId === cat.id)
-                        const severity = cat.id === urgentCategoryId ? urgentSeverity : null
-                        const Item = mobileView === 'list' ? SortableMobileRow : SortableMobileCard
-                        const card = <Item key={cat.id} cat={cat} status={status} familyStatus={familyStatus} split={cat.shared ? familySplit(cat) : undefined} formatAmount={formatAmount} t={t} onEdit={cardClick} onDelete={(id) => setDeleteId(id)} selected={selectedIds.has(cat.id!)} isSwipeOpen={openSwipeId === cat.id} onSwipeOpen={() => setOpenSwipeId(cat.id!)} severity={severity} />
-                        return cat.id === firstIncomeId
-                          ? [<p key="income-group" style={mobileView === 'list' ? { ...groupHeading, margin: 0, padding: '12px 12px 6px' } : groupHeading}>{t.expenses.categories.incomeGroup}</p>, card]
-                          : card
-                      })}
-                    </div>
-                  </SortableContext>
-                </DndContext>
-              </div>
+              {tab !== 'tags' && (selectMode ? (
+                <div className="cat-board is-arranging">
+                  <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                    <SortableContext items={tabCategories.map(c => c.id!)} strategy={verticalListSortingStrategy}>
+                      {tabCategories.map(cat => <ArrangeCategoryRow key={cat.id} cat={cat} selected={selectedIds.has(cat.id!)} onToggle={() => toggleSelected(cat)} />)}
+                    </SortableContext>
+                  </DndContext>
+                </div>
+              ) : tabCategories.length === 0 ? (
+                <GlassCard radius={18}><p className="quiet-line" style={{ margin: 0 }}>{t.expenses.categories.noCategories}</p></GlassCard>
+              ) : (
+                <div className="cat-board">
+                  {tab === 'income'
+                    ? <div className="cat-grid">{tabCategories.map(cat => <IncomeCategoryRow key={cat.id} cat={cat} onEdit={() => openEdit(cat)} />)}</div>
+                    : (
+                      <>
+                        {loudCategories.length > 0 && (
+                          <section>
+                            <h2 className="cat-group"><i style={{ background: 'var(--aurora-over)' }} />{t.expenses.categories.groupLoud}<span>{loudCategories.length}</span></h2>
+                            <div className="cat-grid">{loudCategories.map(expenseRow)}</div>
+                          </section>
+                        )}
+                        {calmCategories.length > 0 && (
+                          <section>
+                            {loudCategories.length > 0 && <h2 className="cat-group"><i style={{ background: 'var(--aurora-emerald)' }} />{t.expenses.categories.groupCalm}<span>{calmCategories.length}</span></h2>}
+                            <div className="cat-grid">{calmCategories.map(expenseRow)}</div>
+                          </section>
+                        )}
+                      </>
+                    )}
+                </div>
+              ))}
             </>
           )}
 
           {/* Trips and projects across categories (N7) */}
-          <TagsSection onNavigate={onNavigate} />
+          {tab === 'tags' && categories.length > 0 && <TagsSection onNavigate={onNavigate} />}
 
           {/* Room under the last section for the bottom nav. flexShrink 0: an empty
               item of this scrolling flex column would otherwise shrink to nothing
@@ -590,13 +517,13 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
       {selectMode && (
         <BulkBar
           count={selectedIds.size}
-          total={categories.length}
+          total={tabCategories.length}
           hint={t.expenses.categories.selectHint}
           countLabel={t.expenses.categories.selectedCount}
           selectAllLabel={t.common.selectAll}
           cancelLabel={t.common.cancel}
           onCancel={exitSelectMode}
-          onSelectAll={() => setSelectedIds(new Set(categories.map(c => c.id!)))}
+          onSelectAll={() => setSelectedIds(new Set(tabCategories.map(c => c.id!)))}
         >
           <button onClick={openBulk} disabled={selectedIds.size === 0} style={{ padding: '8px 16px', borderRadius: 12, border: 'none', cursor: selectedIds.size === 0 ? 'not-allowed' : 'pointer', opacity: selectedIds.size === 0 ? 0.5 : 1, fontWeight: 700, fontSize: 13, color: 'var(--aurora-on-fill)', background: 'var(--aurora-fill)', fontFamily: "'Outfit', sans-serif" }}>
             {t.expenses.categories.bulkEdit}
@@ -891,7 +818,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
         open={deleteId !== null}
         message={t.expenses.categories.removeMessage}
         onConfirm={() => { if (deleteId !== null) handleDelete(deleteId) }}
-        onCancel={() => { setDeleteId(null); setOpenSwipeId(null) }}
+        onCancel={() => setDeleteId(null)}
       />
     </div>
   )
