@@ -18,7 +18,7 @@ import { useCountUp } from '../hooks/useCountUp'
 import { useTranslation, getLocalizedMonthNames } from '../i18n'
 import { dayHeaderParts, signFor } from '../utils/format'
 import { pluralCount } from '../utils/plural'
-import { DayHeader, DenseCard, DenseRow } from '../components/DenseList'
+import { DayCard, DenseRow } from '../components/DenseList'
 import type { Translations } from '../i18n'
 import { todayISO } from '../utils/format'
 import { dateForRecurringToggle, defaultEntryDate } from '../utils/entryDefaults'
@@ -217,6 +217,36 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
     if (!income.transfer) { last.dayTotal += income.amount; last.dayCount++ }
     return acc
   }, [])
+  // One row, shared by the phone and the desktop list
+  const rowMain = (income: Income) => (
+    <>
+      {income.transfer ? <TransferIcon /> : <div style={{ width: 40, height: 40, borderRadius: 13, background: 'color-mix(in srgb, var(--aurora-in) 14%, transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+        {income.recurring ? <Repeat size={17} color="var(--aurora-in)" aria-hidden /> : <Calendar size={17} color="var(--aurora-in)" aria-hidden />}
+      </div>}
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
+        <span style={{ minWidth: 0 }}>
+          <span style={{ display: 'block', fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{income.label}</span>
+          <span style={{ display: 'block', fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', marginTop: 2 }}>
+            {income.transfer ? transferNote('income', income.created_by) : income.recurring ? t.income.recurringBadge : t.income.oneTimeLabel}
+          </span>
+        </span>
+        {income.recurring && income.date > todayISO() && (
+          // Counts in the balance from its payday on (like a fixed expense on its due day)
+          <span style={{ fontSize: 13, fontWeight: 700, padding: '2px 7px', borderRadius: 99, background: 'color-mix(in srgb, var(--aurora-amber) 15%, transparent)', color: 'var(--aurora-amber)', whiteSpace: 'nowrap', flexShrink: 0 }}>
+            {t.income.expectedBadge}
+          </span>
+        )}
+        <PendingBadge state={income.pending} />
+      </div>
+    </>
+  )
+  const rowAmount = (income: Income) => (
+    <span className="row-amount" style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 600, fontSize: 16, color: income.transfer ? 'var(--aurora-lo)' : 'var(--aurora-emerald)', flexShrink: 0 }}>{income.transfer ? '' : '+'}{formatAmount(income.amount)}</span>
+  )
+  const rowOwner = (income: Income) => {
+    const owner = ownerOf(income.created_by)
+    return owner && <span title={owner.name} style={{ display: 'flex', flexShrink: 0 }}><MemberAvatar userId={owner.id} userName={owner.name} size={22} avatarUrl={owner.avatar_url} /></span>
+  }
   const daySummary = (n: number, total: number) => (n > 1 ? `${pluralCount(n, t.common.txCount, locale)} · +${formatAmount(total)}` : undefined)
 
   return (
@@ -233,7 +263,7 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
             <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 6 }}>
               {t.income.title} · {MONTH_NAME} {year}
             </div>
-            {/* Hero (HM, phone and desktop): the bar splits the month into recurring and one-off income */}
+            {/* No bar here (NV mockup): the two parts of the month are the first two figures */}
             {listLoading || listFailed ? <div><HeroAmountPlaceholder error={listFailed} /></div> : (
               <HeroLedger
                 figure={<HeroFigure main={`${signFor(animatedTotal, '+')}${formatAmountParts(animatedTotal).main}`} rest={formatAmountParts(animatedTotal).rest} />}
@@ -241,13 +271,9 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
                   {pluralCount(sorted.length, t.common.txCount, locale)}
                   {lastReceived ? ` · ${t.income.heroLast.replace('{date}', formatLongDate(lastReceived, { day: 'numeric', month: 'long' }))}` : ''}
                 </> : undefined}
-                segments={[
-                  { value: recurringTotal, color: 'var(--aurora-cyan)' },
-                  { value: oneTimeTotal, color: 'var(--aurora-in)' },
-                ]}
                 cells={[
-                  { key: 'rec', label: t.income.recurringLabel, value: formatAmount(recurringTotal), dot: 'var(--aurora-cyan)' },
-                  { key: 'one', label: t.income.oneTimeLabel, value: formatAmount(oneTimeTotal), dot: 'var(--aurora-in)' },
+                  { key: 'rec', label: t.income.recurringLabel, value: formatAmount(recurringTotal) },
+                  { key: 'one', label: t.income.oneTimeLabel, value: formatAmount(oneTimeTotal) },
                   { key: 'year', label: t.income.yearlyIncomeTitle.replace('{year}', String(year)), value: formatAmount(yearlyIncome) },
                 ]}
               />
@@ -265,79 +291,44 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
             </GlassCard>
           ) : (
             <>
-              {/* Mobile: day-grouped GlassCard rows */}
+              <h2 className="card-title" style={{ padding: '0 4px' }}>{t.income.records}</h2>
+              {/* Mobile: swipe to delete; desktop: actions on hover */}
               <div className="lg:hidden" onClick={() => setOpenSwipeId(null)}>
                 {dayGroups.map(({ date, dayNum, weekday, full, items, dayTotal, dayCount }) => (
-                  <div key={date} style={{ marginBottom: 16 }}>
-                    <DayHeader dayNum={dayNum} weekday={weekday} full={full} summary={daySummary(dayCount, dayTotal)} />
-                    <DenseCard>
-                      {items.map(income => (
-                        <SwipeableRow key={income.id} radius={0} disabled={!rowActions(income, offline, isMine(income.created_by)).canDelete} onDelete={() => requestDelete(income)} isOpen={openSwipeId === income.id} onOpen={() => setOpenSwipeId(income.id!)}>
-                          <DenseRow onClick={() => openEdit(income)}>
-                            {income.transfer ? <TransferIcon /> : <div style={{ width: 38, height: 38, borderRadius: 12, background: 'rgba(52,211,153,0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                              {income.recurring ? <Repeat size={17} color="var(--aurora-emerald)" /> : <Calendar size={17} color="var(--aurora-emerald)" />}
-                            </div>}
-                            <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
-                              <span style={{ minWidth: 0 }}>
-                                <span style={{ display: 'block', fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{income.label}</span>
-                                {income.transfer && <span style={{ display: 'block', fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', marginTop: 2 }}>{transferNote('income', income.created_by)}</span>}
-                              </span>
-                              {income.recurring && <Repeat size={11} color="var(--aurora-faint)" aria-label={t.income.recurringBadge} style={{ flexShrink: 0 }} />}
-                              {income.recurring && income.date > todayISO() && (
-                                // Counts in the balance from its payday on (like a fixed expense on its due day)
-                                <span style={{ fontSize: 13, fontWeight: 700, padding: '2px 7px', borderRadius: 99, background: 'color-mix(in srgb, var(--aurora-amber) 15%, transparent)', color: 'var(--aurora-amber)', whiteSpace: 'nowrap', flexShrink: 0 }}>
-                                  {t.income.expectedBadge}
-                                </span>
-                              )}
-                              <PendingBadge state={income.pending} />
-                            </div>
-                            <span style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 15, color: income.transfer ? 'var(--aurora-lo)' : 'var(--aurora-emerald)', flexShrink: 0 }}>{income.transfer ? '' : '+'}{formatAmount(income.amount)}</span>
-                            {ownerOf(income.created_by) && <span title={ownerOf(income.created_by)!.name} style={{ display: 'flex', flexShrink: 0 }}><MemberAvatar userId={ownerOf(income.created_by)!.id} userName={ownerOf(income.created_by)!.name} size={22} avatarUrl={ownerOf(income.created_by)!.avatar_url} /></span>}
-                          </DenseRow>
-                        </SwipeableRow>
-                      ))}
-                    </DenseCard>
-                  </div>
+                  <DayCard key={date} dayNum={dayNum} weekday={weekday} full={full} summary={daySummary(dayCount, dayTotal)}>
+                    {items.map(income => (
+                      <SwipeableRow key={income.id} radius={0} disabled={!rowActions(income, offline, isMine(income.created_by)).canDelete} onDelete={() => requestDelete(income)} isOpen={openSwipeId === income.id} onOpen={() => setOpenSwipeId(income.id!)}>
+                        <DenseRow onClick={() => openEdit(income)}>
+                          {rowMain(income)}
+                          {rowAmount(income)}
+                          {rowOwner(income)}
+                        </DenseRow>
+                      </SwipeableRow>
+                    ))}
+                  </DayCard>
                 ))}
               </div>
 
-              {/* Desktop: day-grouped GlassCard rows */}
               <div className="hidden lg:block">
                 {dayGroups.map(({ date, dayNum, weekday, full, items, dayTotal, dayCount }) => (
-                  <div key={date} style={{ marginBottom: 20 }}>
-                    <DayHeader dayNum={dayNum} weekday={weekday} full={full} summary={daySummary(dayCount, dayTotal)} />
-                    <DenseCard>
-                      {items.map(income => (
+                  <DayCard key={date} dayNum={dayNum} weekday={weekday} full={full} summary={daySummary(dayCount, dayTotal)}>
+                    {items.map(income => {
+                      const actions = rowActions(income, offline, isMine(income.created_by))
+                      return (
                         <DenseRow className="expense-row" key={income.id} onClick={() => openEdit(income)}>
-                            {income.transfer ? <TransferIcon /> : <div style={{ width: 38, height: 38, borderRadius: 12, background: 'rgba(52,211,153,0.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                              {income.recurring ? <Repeat size={17} color="var(--aurora-emerald)" /> : <Calendar size={17} color="var(--aurora-emerald)" />}
-                            </div>}
-                            <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
-                              <span style={{ minWidth: 0 }}>
-                                <span style={{ display: 'block', fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{income.label}</span>
-                                {income.transfer && <span style={{ display: 'block', fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', marginTop: 2 }}>{transferNote('income', income.created_by)}</span>}
-                              </span>
-                              {income.recurring && <Repeat size={11} color="var(--aurora-faint)" aria-label={t.income.recurringBadge} style={{ flexShrink: 0 }} />}
-                              {income.recurring && income.date > todayISO() && (
-                                // Counts in the balance from its payday on (like a fixed expense on its due day)
-                                <span style={{ fontSize: 13, fontWeight: 700, padding: '2px 7px', borderRadius: 99, background: 'color-mix(in srgb, var(--aurora-amber) 15%, transparent)', color: 'var(--aurora-amber)', whiteSpace: 'nowrap', flexShrink: 0 }}>
-                                  {t.income.expectedBadge}
-                                </span>
-                              )}
-                              <PendingBadge state={income.pending} />
-                            </div>
+                          {rowMain(income)}
                           <div className="row-end" style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }} onClick={e => e.stopPropagation()}>
-                            {ownerOf(income.created_by) && <span title={ownerOf(income.created_by)!.name} style={{ display: 'flex' }}><MemberAvatar userId={ownerOf(income.created_by)!.id} userName={ownerOf(income.created_by)!.name} size={22} avatarUrl={ownerOf(income.created_by)!.avatar_url} /></span>}
-                            <span className="row-amount" style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 15, color: income.transfer ? 'var(--aurora-lo)' : 'var(--aurora-emerald)' }}>{income.transfer ? '' : '+'}{formatAmount(income.amount)}</span>
+                            {rowOwner(income)}
+                            {rowAmount(income)}
                             {isMine(income.created_by) && <span className="expense-actions" style={{ display: 'inline-flex', gap: 4 }}>
-                            <button onClick={() => openEdit(income)} disabled={!rowActions(income, offline, isMine(income.created_by)).canEdit} className="btn-icon" aria-label={t.common.edit} title={t.common.edit} style={{ color: 'var(--aurora-faint)' }}><Edit2 size={13} /></button>
-                            <button onClick={() => requestDelete(income)} disabled={!rowActions(income, offline, isMine(income.created_by)).canDelete} className="btn-icon" aria-label={t.common.delete} title={t.common.delete} style={{ color: 'var(--aurora-faint)' }}><Trash2 size={13} /></button>
+                              <button onClick={() => openEdit(income)} disabled={!actions.canEdit} className="btn-icon" aria-label={t.common.edit} title={t.common.edit} style={{ color: 'var(--aurora-faint)' }}><Edit2 size={13} /></button>
+                              <button onClick={() => requestDelete(income)} disabled={!actions.canDelete} className="btn-icon" aria-label={t.common.delete} title={t.common.delete} style={{ color: 'var(--aurora-faint)' }}><Trash2 size={13} /></button>
                             </span>}
                           </div>
                         </DenseRow>
-                      ))}
-                    </DenseCard>
-                  </div>
+                      )
+                    })}
+                  </DayCard>
                 ))}
               </div>
             </>

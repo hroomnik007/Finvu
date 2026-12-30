@@ -1208,7 +1208,9 @@ html.compact .card { padding: var(--card-padding); }
   overflow: hidden;
   box-shadow: var(--aurora-card-shadow);
 }
-.dense-card > * + * { border-top: 1px solid var(--aurora-gline); }
+.dense-card:not(.is-day) > * + * { border-top: 1px solid var(--aurora-gline); }
+.dense-card.is-day { padding: 4px 4px 6px; }
+.dense-card.is-day .dense-row { border-radius: 16px; }
 .dense-row { background: transparent; transition: background 0.12s; }
 @media (hover: hover) { .dense-row:hover { background: var(--aurora-hover); } }
 

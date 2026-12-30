@@ -134,7 +134,7 @@ export const cs: Translations = {
     add: 'Přidat příjem',
     editTitle: 'Upravit příjem',
     addTitle: 'Přidat příjem',
-    records: 'Záznamy',
+    records: 'Transakce',
     recurring: 'Opakující se',
     recurringBadge: 'Opakující se',
     expectedBadge: 'Očekávaný',

@@ -23,6 +23,16 @@ export function DenseCard({ children, style }: { children: ReactNode; style?: CS
   return <div className="dense-card" role="list" style={style}>{children}</div>
 }
 
+/** One day of a list as one card: the day on top, its rows under it without a line in between (NV). */
+export function DayCard({ children, ...header }: Parameters<typeof DayHeader>[0] & { children: ReactNode }) {
+  return (
+    <section className="dense-card is-day" style={{ marginBottom: 12 }}>
+      <DayHeader {...header} />
+      <div role="list">{children}</div>
+    </section>
+  )
+}
+
 /** A row inside a DenseCard. Transparent: the card's glass background shows through (SwipeableRow clips its delete action to the revealed part). */
 export function DenseRow({ children, onClick, selected, style, className, onLongPress }: { children: ReactNode; onClick?: () => void; selected?: boolean; style?: CSSProperties; className?: string; onLongPress?: () => void }) {
   const press = useLongPress(onLongPress)

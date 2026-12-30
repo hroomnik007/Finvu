@@ -134,7 +134,7 @@ export const en: Translations = {
     add: 'Add income',
     editTitle: 'Edit income',
     addTitle: 'Add income',
-    records: 'Records',
+    records: 'Transactions',
     recurring: 'Recurring',
     recurringBadge: 'Recurring',
     expectedBadge: 'Expected',
