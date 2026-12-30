@@ -901,13 +901,16 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
         {/* A new fixed expense is dated today and counts from this month on. */}
         {!editing && <ValidFromHint date={todayISO()} />}
 
-        <input
-          type="text"
-          placeholder={`${t.expenses.fixed.noteLabel} ${t.common.optional}`}
-          value={note}
-          onChange={e => setNote(e.target.value)}
-          style={{ width: '100%', background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 14, padding: '11px 14px', color: 'var(--aurora-hi)', fontSize: 13, fontFamily: "'Manrope', sans-serif", outline: 'none', boxSizing: 'border-box' }}
-        />
+        {/* No note when adding (owner, 2026-12-30); a payment that has one keeps it editable */}
+        {!!editing?.note && (
+          <input
+            type="text"
+            placeholder={`${t.expenses.fixed.noteLabel} ${t.common.optional}`}
+            value={note}
+            onChange={e => setNote(e.target.value)}
+            style={{ width: '100%', background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 14, padding: '11px 14px', color: 'var(--aurora-hi)', fontSize: 13, fontFamily: "'Manrope', sans-serif", outline: 'none', boxSizing: 'border-box' }}
+          />
+        )}
 
         {!editing && suggestedStart && (
           <div style={{ background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 14, padding: '10px 14px' }}>
