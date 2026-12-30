@@ -2,6 +2,8 @@ import { useState, useEffect, useMemo } from 'react'
 import { PieChart, Pie, Cell, Sector, ResponsiveContainer } from 'recharts'
 import { Tag } from 'lucide-react'
 import { GlassCard } from './GlassCard'
+import { FoldHead } from './FoldHead'
+import { FOLD_CARD_PADDING } from '../utils/foldCard'
 import { distinctColors } from '../utils/distinctColors'
 import { wholePercents } from '../utils/wholePercents'
 import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
@@ -20,6 +22,8 @@ interface CategoryDonutCardProps {
   title: string
   /** Denominator for the percentage labels — defaults to the sum of `data` values. */
   total?: number
+  /** Phone Prehľad: the title row folds the card back to its summary. */
+  onFold?: () => void
 }
 
 /**
@@ -27,7 +31,7 @@ interface CategoryDonutCardProps {
  * Household module. Self-contained interaction state (clicked > legend hover >
  * pie hover), identical visual style in both places.
  */
-export function CategoryDonutCard({ data, title, total }: CategoryDonutCardProps) {
+export function CategoryDonutCard({ data, title, total, onFold }: CategoryDonutCardProps) {
   const { formatAmount, formatPercent } = useFormatters()
   const { t } = useTranslation()
 
@@ -88,10 +92,10 @@ export function CategoryDonutCard({ data, title, total }: CategoryDonutCardProps
     <>
       <GlassCard
         radius={20}
-        style={{ position: 'relative', zIndex: clickedIndex !== null ? 11 : 'auto', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}
+        style={{ position: 'relative', zIndex: clickedIndex !== null ? 11 : 'auto', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', ...(onFold && { padding: FOLD_CARD_PADDING }) }}
         onClick={resetPie}
       >
-        <h3 className="card-title" style={{ margin: '0 0 12px' }}>{title}</h3>
+        {onFold ? <FoldHead title={title} open onToggle={onFold} /> : <h3 className="card-title" style={{ margin: '0 0 12px' }}>{title}</h3>}
         {pieData.length === 0 ? (
           <div style={{ display: 'flex', justifyContent: 'center' }}>
             <div style={{ position: 'relative', width: 190, height: 190, minHeight: 190 }}>

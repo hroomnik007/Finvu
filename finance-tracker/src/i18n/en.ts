@@ -103,7 +103,6 @@ export const en: Translations = {
     lastMonth: 'Last month',
     refresh: 'Refresh',
     setLimits: 'Set limits',
-    showLess: 'Show less ↑',
     viewPersonal: 'Mine',
     viewFamily: 'Family',
     noUpcomingPayments: 'No upcoming payments',
@@ -127,7 +126,6 @@ export const en: Translations = {
     fcMonthChange: '{amount} this month',
     topSpending: 'You spend most on',
     topSpendingFamily: 'You spend most on',
-    allCategories: 'All categories',
   },
   income: {
     title: 'Income',

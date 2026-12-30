@@ -6,6 +6,8 @@ import { useFormatters } from '../hooks/useFormatters'
 import { useTranslation } from '../i18n'
 import { pluralText } from '../utils/plural'
 import { GlassCard } from './GlassCard'
+import { FoldHead } from './FoldHead'
+import { FOLD_CARD_PADDING } from '../utils/foldCard'
 import { ownCategory } from '../utils/ownCategory'
 import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
 import { todayISO } from '../utils/format'
@@ -19,6 +21,8 @@ interface ExpenseHeatmapProps {
   year: number
   categories?: Category[]
   onNavigate?: (page: 'variable-expenses') => void
+  /** Phone Prehľad: the title row folds the card. */
+  onFold?: () => void
 }
 
 
@@ -30,7 +34,7 @@ type TooltipState = {
   dayExpenses: VariableExpense[]
 } | null
 
-export function ExpenseHeatmap({ expenses, month, year, categories = [], onNavigate }: ExpenseHeatmapProps) {
+export function ExpenseHeatmap({ expenses, month, year, categories = [], onNavigate, onFold }: ExpenseHeatmapProps) {
   const { formatAmount, formatAmountWhole, formatLongDate } = useFormatters()
   const { t, locale } = useTranslation()
   const { settings } = useSettingsContext()
@@ -88,10 +92,10 @@ export function ExpenseHeatmap({ expenses, month, year, categories = [], onNavig
   const legendBorder = '1px solid var(--aurora-gline)'
 
   return (
-    <GlassCard radius={20} style={{ height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}>
-      <h3 className="card-title" style={{ marginBottom: 4 }}>
-        {t.dashboard.heatmapTitle}
-      </h3>
+    <GlassCard radius={20} style={{ height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', ...(onFold && { padding: FOLD_CARD_PADDING }) }}>
+      {onFold
+        ? <FoldHead title={t.dashboard.heatmapTitle} open onToggle={onFold} />
+        : <h3 className="card-title" style={{ marginBottom: 4 }}>{t.dashboard.heatmapTitle}</h3>}
       <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', marginBottom: 12 }}>
         {monthLabel}
       </p>

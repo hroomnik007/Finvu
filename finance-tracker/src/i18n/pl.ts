@@ -103,7 +103,6 @@ export const pl: Translations = {
     lastMonth: 'Poprzedni miesiąc',
     refresh: 'Odśwież',
     setLimits: 'Ustaw',
-    showLess: 'Pokaż mniej ↑',
     viewPersonal: 'Moje',
     viewFamily: 'Rodzinne',
     noUpcomingPayments: 'Brak nadchodzących płatności',
@@ -127,7 +126,6 @@ export const pl: Translations = {
     fcMonthChange: '{amount} w miesiącu',
     topSpending: 'Najwięcej wydajesz na',
     topSpendingFamily: 'Najwięcej wydajecie na',
-    allCategories: 'Wszystkie kategorie',
   },
   income: {
     title: 'Przychody',
