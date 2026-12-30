@@ -1,6 +1,6 @@
 // The rows of Kategórie: the everyday one with its budget and a detail under
 // it, and the one for arranging (select several, drag to reorder).
-import { Check, ChevronRight, GripVertical, Pencil, Receipt, Users } from 'lucide-react'
+import { Check, GripVertical, Pencil, Receipt, Users } from 'lucide-react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useFormatters } from '../../hooks/useFormatters'
@@ -30,6 +30,15 @@ function limitBreakdown(cat: Category, formatAmount: (n: number) => string, t: R
 const SharedMark = () => {
   const { t } = useTranslation()
   return <Users size={13} color="var(--aurora-faint)" aria-label={t.expenses.categories.sharedBadge} style={{ display: 'inline', marginLeft: 6, verticalAlign: '-1px' }} />
+}
+
+// Desktop: the detail floats under its tile; without room there it opens above it
+function placeDetail(el: HTMLDivElement | null) {
+  const cell = el?.parentElement
+  if (!el || !cell) return
+  const height = el.offsetHeight + 24
+  const { top, bottom } = cell.getBoundingClientRect()
+  el.classList.toggle('is-up', bottom + height > window.innerHeight && top - height > 0)
 }
 
 /**
@@ -87,7 +96,7 @@ export function CategoryRow({ cat, status, split, totalSpent, daysLeft, fixedToC
         </span>
       </button>
       {open && (
-        <div className="cat-detail">
+        <div ref={placeDetail} className="cat-detail">
           {members.map(m => (
             <span key={m.id} className="member-line"><i style={{ background: m.color }} /><span>{m.me ? ct.you : m.name}</span><b>{formatAmount(m.amount)}</b></span>
           ))}
@@ -102,19 +111,6 @@ export function CategoryRow({ cat, status, split, totalSpent, daysLeft, fixedToC
           </span>
         </div>
       )}
-    </div>
-  )
-}
-
-/** An income category has no limit and no bar: a tap opens its form. */
-export function IncomeCategoryRow({ cat, onEdit }: { cat: Category; onEdit: () => void }) {
-  return (
-    <div data-cat-id={cat.id} className="cat-cell">
-      <button type="button" className="cat-row" onClick={onEdit}>
-        <CategoryIconTile icon={cat.icon} color={cat.color} />
-        <span className="cat-row-main"><span className="cat-row-name">{cat.name}</span></span>
-        <ChevronRight size={16} color="var(--aurora-faint)" aria-hidden style={{ flexShrink: 0 }} />
-      </button>
     </div>
   )
 }

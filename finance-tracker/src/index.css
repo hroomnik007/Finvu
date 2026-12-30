@@ -749,20 +749,20 @@ input[type=number] { -moz-appearance: textfield; }
 .cat-row-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; font-weight: 600; }
 .cat-row-sum { flex: none; font-size: 14.5px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cat-detail { display: flex; flex-direction: column; gap: 8px; margin: 2px 0 8px 50px; padding: 12px 14px; border-radius: 16px; background: var(--aurora-soft); font-family: 'Manrope', sans-serif; font-size: 14px; color: var(--aurora-hi); }
-.budget-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
-.budget-tile { padding: 2px 14px; border-radius: 18px; }
+.budget-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; }
+.budget-tile { padding: 2px 14px; border-radius: 18px; background: var(--aurora-soft); }
 .budget-tile .cat-row:hover { background: transparent; }
-.budget-rings { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px 0; margin-top: 8px; }
-.budget-ring { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 8px 0; border: none; border-radius: 16px; background: transparent; color: var(--aurora-hi); font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; }
-.budget-ring[aria-pressed="true"] { background: var(--aurora-soft); }
-@media (hover: hover) { .budget-ring:hover { background: var(--aurora-hover); } }
-.budget-ring-dial { position: relative; width: 56px; height: 56px; display: grid; place-items: center; }
+.budget-rings { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 4px 0; }
+.budget-ring { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 6px 2px; border: none; border-radius: 16px; background: transparent; color: var(--aurora-hi); font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; }
+.budget-ring-dial { position: relative; width: 56px; height: 56px; margin-bottom: 5px; display: grid; place-items: center; }
 .budget-ring-dial > svg:first-child { position: absolute; inset: 0; }
 .budget-ring-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.budget-ring-sum { color: var(--aurora-lo); font-weight: 500; font-variant-numeric: tabular-nums; }
 .cat-row-note { font-size: 13px; color: var(--aurora-lo); font-variant-numeric: tabular-nums; }
 .soft-pill.cat-action { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 14px; background: var(--aurora-card); }
 .cat-board { display: flex; flex-direction: column; gap: 14px; margin-top: 6px; padding: 14px 16px; border-radius: 22px; background: var(--aurora-card); box-shadow: var(--aurora-card-shadow); }
 .cat-board.is-arranging { gap: 0; padding: 6px 16px; }
+.cat-cell, .cat-detail { scroll-margin: 24px 0 calc(var(--page-pad-bottom) + 12px); }
 .cat-group { display: flex; align-items: center; gap: 8px; margin: 0 0 2px; font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 700; color: var(--aurora-lo); }
 .cat-group > i { width: 9px; height: 9px; border-radius: 99px; flex: none; }
 .cat-group > span { margin-left: auto; }
@@ -782,8 +782,12 @@ input[type=number] { -moz-appearance: textfield; }
   .cat-cell { padding: 4px 16px; border-radius: 20px; background: var(--aurora-card); box-shadow: var(--aurora-card-shadow); }
   .cat-cell.is-loud { background: color-mix(in srgb, var(--cell-tint) 10%, var(--aurora-card)); }
   .cat-cell > .cat-row:hover { background: transparent; }
-  .cat-cell > .cat-detail { margin-left: 0; margin-bottom: 12px; }
-  .cat-cell.is-loud > .cat-detail { background: color-mix(in srgb, var(--aurora-card) 60%, transparent); }
+  /* The detail floats over the tiles below, nothing else moves */
+  .cat-cell { position: relative; }
+  .cat-cell:has(> .cat-detail) { z-index: 20; }
+  .cat-cell > .cat-detail { position: absolute; top: calc(100% + 8px); left: 0; right: 0; margin: 0; padding: 16px; border-radius: 20px; background: var(--aurora-panel); box-shadow: 0 0 0 1px var(--aurora-gline), 0 18px 44px rgba(0, 0, 0, .28); }
+  .cat-cell > .cat-detail.is-up { top: auto; bottom: calc(100% + 8px); }
+  .cat-cell > .cat-detail .cat-action { background: var(--aurora-soft); }
 }
 .card-title { margin: 0; font-family: 'Outfit', sans-serif; font-size: 16px; font-weight: 600; color: var(--aurora-hi); }
 /* Segmented switch (Prehľad's balance card): the thumb slides under the labels */
