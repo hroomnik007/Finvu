@@ -729,7 +729,7 @@ input[type=number] { -moz-appearance: textfield; }
 .dlg-menu button { padding: 0 12px; border-radius: 10px; }
 .dlg-menu button:hover { background: var(--aurora-glass); }
 /* Quiet link in a card's head ("Zobraziť všetky") */
-.card-link { padding: 0; border: none; background: transparent; color: var(--aurora-hi); text-decoration: underline; text-underline-offset: 3px; font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.card-link { padding: 0; border: none; background: transparent; color: var(--aurora-lo); font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 /* One-line row that unfolds the rest of a card */
 .fold-btn { padding: 0; }
 .card-title { margin: 0; font-family: 'Outfit', sans-serif; font-size: 16px; font-weight: 600; color: var(--aurora-hi); }

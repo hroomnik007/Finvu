@@ -77,7 +77,6 @@ interface VarForm {
 const emptyForm = (month: number, year: number): VarForm => ({ amount: '', categoryId: '', note: '', date: defaultEntryDate(month, year), tagId: '', transfer: false })
 
 
-const PHONE_CHIPS = 2
 
 const pillStyle = (active: boolean): React.CSSProperties => ({
   display: 'inline-flex', alignItems: 'center', gap: 6,
@@ -145,9 +144,6 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
     setSelectMode(true)
     setSelectedIds(new Set([e.id!]))
   }
-  // Phone: the first chips and the picked one; the rest opens in place instead of scrolling sideways
-  const [allChips, setAllChips] = useState(false)
-  const hiddenOnPhone = (id: string | undefined, i: number) => !allChips && i >= PHONE_CHIPS && id !== activeCategory
   const selectButton = (
     <button type="button" className="hit-44" onClick={() => setSelectMode(true)} style={{ padding: 0, background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-violet-text)', whiteSpace: 'nowrap' }}>
       {t.expenses.variable.selectShort}
@@ -396,7 +392,6 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
       return acc
     }, [])
   }, [listed, locale])
-  const foldedChips = categoriesWithExpenses.filter((c, i) => hiddenOnPhone(c.id, i)).length
   // One row, shared by the phone and the desktop list
   const rowMain = (e: VariableExpense) => {
     const cat = e.transfer ? null : catOf(e)
@@ -452,7 +447,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
             )}
           </HeroCard>
 
-          {/* Category filter pills (wrapping; the phone folds the rest under "Ďalšie N") + "Označiť viac" on desktop; on the phone "Označiť" sits in the list's first day header */}
+          {/* Category filter pills (all of them, wrapping) + "Označiť viac" on desktop; on the phone "Označiť" sits in the list's first day header */}
           {(categoriesWithExpenses.length > 0 || (!selectMode && listed.length > 0)) && (
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, minWidth: 0 }}>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', flex: 1, minWidth: 0 }}>
@@ -461,20 +456,15 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
                     {t.expenses.variable.allCategories}
                   </button>
                 )}
-                {categoriesWithExpenses.map((c, i) => {
+                {categoriesWithExpenses.map(c => {
                   const Icon = CATEGORY_ICON_MAP[c.icon ?? ''] ?? Tag
                   return (
-                    <button key={c.id} type="button" className={hiddenOnPhone(c.id, i) ? 'max-lg:hidden!' : undefined} onClick={() => setActiveCategory(activeCategory === c.id ? null : (c.id ?? null))} style={pillStyle(activeCategory === c.id)}>
+                    <button key={c.id} type="button" onClick={() => setActiveCategory(activeCategory === c.id ? null : (c.id ?? null))} style={pillStyle(activeCategory === c.id)}>
                       <Icon size={14} color="currentColor" strokeWidth={1.8} />
                       <span>{c.name}</span>
                     </button>
                   )
                 })}
-                {foldedChips > 0 && (
-                  <button type="button" className="card-link hit-44 lg:hidden" onClick={() => setAllChips(true)} style={{ padding: '0 8px' }}>
-                    {pluralText(foldedChips, t.expenses.heroOthers, locale)}
-                  </button>
-                )}
               </div>
               {!selectMode && listed.length > 0 && (
                 <button type="button" className="hidden lg:inline-flex" onClick={() => setSelectMode(true)} style={{ padding: '8px 14px', borderRadius: 14, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: "'Manrope', sans-serif", background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', border: '1px solid transparent', whiteSpace: 'nowrap', flexShrink: 0 }}>
