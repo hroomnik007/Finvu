@@ -192,7 +192,7 @@ export const en: Translations = {
       nameLabel: 'What for?',
       namePlaceholderShort: 'e.g. Lidl, Fuel',
       suggestedCategory: 'Suggested category: {name}',
-      newCategory: '+ New category',
+      newCategory: 'New',
       newCategoryName: 'Category name',
       saveChanges: 'Save changes',
       defaultExpense: 'Expense',

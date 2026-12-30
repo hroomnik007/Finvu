@@ -192,7 +192,7 @@ export const pl: Translations = {
       nameLabel: 'Na co?',
       namePlaceholderShort: 'np. Lidl, Tankowanie',
       suggestedCategory: 'Sugerowana kategoria: {name}',
-      newCategory: '+ Nowa kategoria',
+      newCategory: 'Nowa',
       newCategoryName: 'Nazwa kategorii',
       saveChanges: 'Zapisz zmiany',
       defaultExpense: 'Wydatek',

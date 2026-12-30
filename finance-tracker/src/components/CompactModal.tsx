@@ -122,9 +122,10 @@ export function CompactModal({
             </button>
           )}
           {submitDisabled && !busy && submitHint && (
-            <span style={{ marginLeft: 'auto', ...(onSubmitMore ? { flexBasis: '100%' } : {}), fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', textAlign: 'right' }}>{submitHint}</span>
+            <span style={{ marginLeft: 'auto', fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', textAlign: 'right' }}>{submitHint}</span>
           )}
-          {onSubmitMore && (
+          {/* Until the form is complete the hint has this place: no extra row above the buttons */}
+          {onSubmitMore && !(submitDisabled && !busy && submitHint) && (
             <button type="button" className="soft-pill dlg-more" onClick={() => submitWith(onSubmitMore)} disabled={disabled}>{submitMoreLabel}</button>
           )}
           <button

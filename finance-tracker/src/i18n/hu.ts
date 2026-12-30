@@ -192,7 +192,7 @@ export const hu: Translations = {
       nameLabel: 'Mire?',
       namePlaceholderShort: 'pl. Lidl, Tankolás',
       suggestedCategory: 'Javasolt kategória: {name}',
-      newCategory: '+ Új kategória',
+      newCategory: 'Új',
       newCategoryName: 'Kategória neve',
       saveChanges: 'Módosítások mentése',
       defaultExpense: 'Kiadás',

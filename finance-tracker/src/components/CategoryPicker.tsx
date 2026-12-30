@@ -13,7 +13,7 @@ export function CategoryCircle({ icon: Icon, label, selected, tint, onClick }: {
 }) {
   return (
     <button
-      type="button" onClick={onClick} aria-pressed={selected}
+      type="button" onClick={onClick} aria-pressed={selected} title={label}
       data-selected={selected || undefined}
       style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, flexShrink: 0, background: 'none', border: 'none', cursor: 'pointer', padding: 0, width: `var(--chip-w, ${CHIP_WIDTH}px)`, scrollSnapAlign: 'start' }}
     >
@@ -24,7 +24,7 @@ export function CategoryCircle({ icon: Icon, label, selected, tint, onClick }: {
       }}>
         <Icon size={18} color={selected ? 'var(--aurora-on-fill)' : tint ?? 'var(--aurora-lo)'} strokeWidth={1.8} />
       </div>
-      <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: selected ? 'var(--aurora-hi)' : 'var(--aurora-lo)', textAlign: 'center', lineHeight: 1.2, maxWidth: '100%', overflowWrap: 'break-word', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{label}</span>
+      <span className="chip-label" style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: selected ? 'var(--aurora-hi)' : 'var(--aurora-lo)', textAlign: 'center', lineHeight: 1.2, maxWidth: '100%', overflowWrap: 'break-word', display: '-webkit-box', WebkitLineClamp: 'var(--chip-lines, 2)', WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{label}</span>
     </button>
   )
 }
@@ -129,7 +129,7 @@ export function CategoryPicker({ categories, selectedId, onPick, extra }: {
   // "All" stays pinned at the right edge, so it is visible even when the
   // categories fit the row exactly and nothing hints that more exist.
   return (
-    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 4, padding: '2px 2px 4px' }}>
+    <div className="chips-folded" style={{ display: 'flex', alignItems: 'flex-start', gap: 4, padding: '2px 2px 4px' }}>
       <div
         ref={rowRef}
         data-testid="category-picker"

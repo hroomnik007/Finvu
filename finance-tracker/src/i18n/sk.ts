@@ -190,7 +190,7 @@ export const sk = {
       nameLabel: 'Za čo?',
       namePlaceholderShort: 'napr. Lidl, Tankovanie',
       suggestedCategory: 'Navrhnutá kategória: {name}',
-      newCategory: '+ Nová kategória',
+      newCategory: 'Nová',
       newCategoryName: 'Názov kategórie',
       saveChanges: 'Uložiť zmeny',
       defaultExpense: 'Výdavok',

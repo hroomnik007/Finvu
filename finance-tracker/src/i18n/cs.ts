@@ -192,7 +192,7 @@ export const cs: Translations = {
       nameLabel: 'Za co?',
       namePlaceholderShort: 'např. Lidl, Tankování',
       suggestedCategory: 'Navržená kategorie: {name}',
-      newCategory: '+ Nová kategorie',
+      newCategory: 'Nová',
       newCategoryName: 'Název kategorie',
       saveChanges: 'Uložit změny',
       defaultExpense: 'Výdaj',
