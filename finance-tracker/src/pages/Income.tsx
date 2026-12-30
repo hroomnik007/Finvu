@@ -171,12 +171,14 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
         feedback.saved()
       } else {
         const income = { amount, label: form.label, date: form.date, recurring: form.recurring, transfer: form.transfer }
-        // A recurring one can be refused (the same name twice), so its form waits for the answer
-        const added = form.recurring ? null : addIncomeNow(income)
+        // Null when the server has to be asked first (a recurring one whose name may be taken)
+        const added = addIncomeNow(income)
         if (added) {
           setSheetOpen(false)
           saveInstantly(added, {
-            remove: deleteIncome,
+            // Deleting a recurring income removes its whole series (matched by
+            // name), so undo is offered only for one-off incomes.
+            remove: form.recurring ? undefined : deleteIncome,
             reopen: () => {
               if (sheetOpenRef.current) return false
               setEditing(null); setForm(form); setSheetOpen(true)
@@ -187,8 +189,6 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
         }
         const id = await addIncome(income)
         setSheetOpen(false)
-        // Deleting a recurring income removes its whole series (matched by
-        // name), so undo is offered only for one-off incomes.
         feedback.saved(form.recurring ? undefined : () => deleteIncome(id))
       }
     } catch (err) {
