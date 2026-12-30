@@ -114,7 +114,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
   // ── Data hooks ────────────────────────────────────────────────────────────
   const { addIncome, addIncomeNow, deleteIncome } = useIncomes(month, year)
   const { addVariableExpense, addVariableExpenseNow, deleteVariableExpense, variableExpenses } = useVariableExpenses(month, year)
-  const { addFixedExpense } = useFixedExpenses()
+  const { addFixedExpense, addFixedExpenseNow } = useFixedExpenses()
   const { fixedExpenses } = useFixedExpenses(month, year)
   const { categories, addCategory } = useCategories()
   const quickCategories = useCategoriesByUsage(categories)
@@ -234,20 +234,20 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
     if (!incLabel.trim() || isNaN(amt) || amt <= 0) return
     try {
       const income = { amount: amt, label: incLabel.trim(), date: incDate, recurring: incRecurring, transfer: incTransfer }
-      // A recurring one can be refused (the same name twice), so its form waits for the answer
-      const added = incRecurring ? null : addIncomeNow(income)
+      // Null when the server has to be asked first (a recurring one whose name may be taken)
+      const added = addIncomeNow(income)
       if (added) {
         closeModal()
         saveInstantly(added, {
-          remove: deleteIncome,
-          reopen: reopenForm('income', () => { setIncAmt(incAmt); setIncLabel(incLabel); setIncDate(incDate); setIncRecurring(false); setIncTransfer(incTransfer) }),
+          // Deleting a recurring income removes its whole series (matched by name),
+          // so undo is offered only for one-off incomes.
+          remove: incRecurring ? undefined : deleteIncome,
+          reopen: reopenForm('income', () => { setIncAmt(incAmt); setIncLabel(incLabel); setIncDate(incDate); setIncRecurring(incRecurring); setIncTransfer(incTransfer) }),
         })
         return
       }
       const id = await addIncome(income)
       closeModal()
-      // Deleting a recurring income removes its whole series (matched by name),
-      // so undo is offered only for one-off incomes.
       feedback.saved(incRecurring ? undefined : () => deleteIncome(id))
     } catch (err) {
       feedback.failed(err)
@@ -301,7 +301,16 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
     const day = parseInt(fixDay)
     if (!fixLabel.trim() || isNaN(amt) || amt <= 0 || isNaN(day) || day < 1 || day > 31) return
     try {
-      await addFixedExpense({ label: fixLabel.trim(), amount: amt, dayOfMonth: day, categoryId: fixCatId || null, note: '', period: fixPeriod, anchorMonth: fixPeriod === 1 ? undefined : fixAnchor })
+      const expense = { label: fixLabel.trim(), amount: amt, dayOfMonth: day, categoryId: fixCatId || null, note: '', period: fixPeriod, anchorMonth: fixPeriod === 1 ? undefined : fixAnchor }
+      const added = addFixedExpenseNow(expense)
+      if (added) {
+        closeModal()
+        saveInstantly(added, {
+          reopen: reopenForm('fixed', () => { setFixLabel(fixLabel); setFixAmt(fixAmt); setFixDay(fixDay); setFixCatId(fixCatId); setFixPeriod(fixPeriod); setFixAnchor(fixAnchor) }),
+        })
+        return
+      }
+      await addFixedExpense(expense)
       closeModal()
       feedback.saved()
     } catch (err) {

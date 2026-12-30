@@ -11,6 +11,7 @@ import { createNow, createOrQueue, isQueuedId, removeQueued, type InstantCreate 
 import { useOfflineQueue } from './useOfflineQueue'
 import { markFresh, moveFresh } from '../lib/freshRows'
 import { queuedIncomeRows } from '../utils/queuedRows'
+import { mayBeTaken } from '../utils/recurringNames'
 
 function adjustDateToMonth(originalDate: string, targetMonth: number, targetYear: number): string {
   const originalDay = parseInt(originalDate.split('-')[2], 10)
@@ -140,12 +141,13 @@ export function useIncomes(month?: number, year?: number, scope: DataScope = 'pe
     return id
   }, [invalidate])
 
-  /** Shows the income at once and saves it behind (see createNow). One-off incomes only. */
+  /** Shows the income at once and saves it behind (see createNow). Null: wait for the server (addIncome). */
   const addIncomeNow = useCallback((income: Omit<Income, 'id'>): InstantCreate | null => {
+    if (income.recurring && mayBeTaken(qc, 'income', income.label)) return null
     const added = createNow(toPayload(income), createTransaction, (serverId, id) => { moveFresh(id, serverId); return invalidate() })
     if (added) markFresh(added.id)
     return added
-  }, [invalidate])
+  }, [qc, invalidate])
 
   const updateIncome = useCallback(async (id: string, changes: Partial<Income>): Promise<void> => {
     await updateTransaction(id, {

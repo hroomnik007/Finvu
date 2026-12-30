@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login } from './helpers'
+import { login, unique } from './helpers'
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
@@ -62,4 +62,64 @@ test('a save the server refuses gives the typed expense back', async ({ page }) 
   await expect(page.getByRole('status').getByText(/Nepodarilo sa uložiť/)).toBeVisible()
   await expect(form.getByPlaceholder(/napr\. Lidl/)).toHaveValue('E2E späť')
   await expect(page.locator('.dense-row', { hasText: 'E2E späť' })).toHaveCount(0)
+})
+
+test('a new fixed payment shows before the server answers; a taken name waits and keeps the form', async ({ page }) => {
+  const name = unique('E2E fix')
+  await login(page)
+  await page.evaluate("location.hash = 'fixed-expenses'")
+  await expect(page.getByText(/Fixné výdavky/).first()).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  let answer = () => {}
+  const held = new Promise<void>(resolve => { answer = resolve })
+  await page.route('**/api/transactions', async route => { if (route.request().method() === 'POST') await held; await route.continue() })
+
+  const form = page.getByRole('dialog')
+  const add = async () => {
+    await page.getByRole('navigation').last().getByRole('button', { name: 'Pridať' }).click()
+    await form.getByRole('button', { name: '7', exact: true }).click()
+    await form.locator('input:not([readonly])').first().fill(name)
+    await form.getByRole('button', { name: /Uložiť|Pridať/ }).last().click()
+  }
+  await add()
+  await expect(form).toHaveCount(0)
+  const row = page.locator('.dense-row', { hasText: name })
+  await expect(row).toHaveCount(1)
+  answer()
+  await page.waitForLoadState('networkidle')
+  await expect(row).toHaveCount(1)
+
+  await add()
+  await expect(page.getByRole('status').getByText(/s týmto názvom už existuje/)).toBeVisible()
+  await expect(form.locator('input:not([readonly])').first()).toHaveValue(name)
+  await expect(row).toHaveCount(1)
+})
+
+test('a recurring income shows at once and comes back whole when the save fails', async ({ page }) => {
+  const name = unique('E2E mzda')
+  await login(page)
+  await page.evaluate("location.hash = 'income'")
+  // The title is there before the page itself listens to "+": wait for its card
+  await expect(page.getByText(/^Príjmy · \S+ \d{4}/)).toBeVisible()
+  let answer = () => {}
+  const held = new Promise<void>(resolve => { answer = resolve })
+  await page.route('**/api/transactions', async route => {
+    if (route.request().method() !== 'POST') return route.continue()
+    await held
+    return route.fulfill({ status: 500, json: { error: 'x' }, headers: { 'access-control-allow-origin': 'http://localhost:5173', 'access-control-allow-credentials': 'true' } })
+  })
+  await page.getByRole('navigation').last().getByRole('button', { name: 'Pridať' }).click()
+  const form = page.getByRole('dialog')
+  await form.getByRole('button', { name: '7', exact: true }).click()
+  await form.locator('input:not([readonly])').first().fill(name)
+  const recurring = form.locator('button[aria-pressed]', { hasText: /Opak/ })
+  await recurring.click()
+  await form.getByRole('button', { name: /Uložiť|Pridať/ }).last().click()
+  await expect(form).toHaveCount(0)
+  const row = page.locator('.dense-row', { hasText: name })
+  await expect(row).toHaveCount(1)
+  answer()
+  await expect(form.locator('input:not([readonly])').first()).toHaveValue(name)
+  await expect(recurring).toHaveAttribute('aria-pressed', 'true')
+  await expect(row).toHaveCount(0)
 })
