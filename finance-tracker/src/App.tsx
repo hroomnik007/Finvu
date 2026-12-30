@@ -2,7 +2,6 @@ import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { PersonColorsProvider } from './components/PersonColorsProvider'
 import { modalStack } from './utils/modalA11y'
 import { useQueryClient } from '@tanstack/react-query'
-import { AppNav } from './components/AppNav'
 import { BottomNav } from './components/BottomNav'
 import { Topbar } from './components/Topbar'
 import { GlobalFAB, type FabLaunch } from './components/GlobalFAB'
@@ -41,7 +40,7 @@ import { useBudgetTemplate, isBudgetTemplateDismissed, dismissBudgetTemplate } f
 import { PinLock } from './components/PinLock'
 import { PinLockProvider, usePinLockContext } from './context/PinLockContext'
 import { useToast } from './hooks/useToast'
-import { useTranslation, type Translations } from './i18n'
+import { useTranslation } from './i18n'
 import { subscribeAchievementUnlocks } from './utils/achievementEvents'
 import { getAchievementMeta } from './data/achievements'
 import { useAuth } from './context/AuthContext'
@@ -64,14 +63,14 @@ import { updateUserSettings, sessionCheck } from './api/auth'
 import { trackingStartOf } from './utils/trackingStart'
 import {
   resolveTheme, applyAccentColor, applyBackgroundColor, bgColorStorageKey, defaultBgColor,
-  DEFAULT_ACCENT_COLOR, type ThemePreference,
+  ACCENT_COLOR_KEY, DEFAULT_ACCENT_COLOR, type ThemePreference,
 } from './utils/theme'
 
 // Initialize appearance preferences from localStorage before first render
 ;(() => {
   try {
     const html = document.documentElement
-    const accent = JSON.parse(localStorage.getItem('accent_color') ?? 'null') as string | null
+    const accent = JSON.parse(localStorage.getItem(ACCENT_COLOR_KEY) ?? 'null') as string | null
     const isMobile = window.innerWidth < 768
     const compactKey = isMobile ? 'finvu_compact_mobile' : 'finvu_compact_desktop'
     const compactDefault = isMobile ? 'true' : 'false'
@@ -99,17 +98,6 @@ export type Page =
   | 'search'
   | 'annual'
   | 'month-close'
-
-// Pages without a visible <h1> of their own get a visually hidden one (App renders it)
-const SR_ONLY_TITLE: Partial<Record<Page, (t: Translations) => string>> = {
-  dashboard: t => t.nav.overview,
-  income: t => t.nav.income,
-  'variable-expenses': t => t.nav.variable,
-  'fixed-expenses': t => t.nav.fixed,
-  categories: t => t.nav.categories,
-  savings: t => t.nav.savings,
-  household: t => t.nav.household,
-}
 
 const VALID_PAGES: Page[] = ['dashboard', 'income', 'variable-expenses', 'fixed-expenses', 'categories', 'settings', 'household', 'savings', 'search', 'annual', 'month-close']
 
@@ -335,37 +323,17 @@ function App() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated])
 
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
-    try { return localStorage.getItem('sidebar_collapsed') === 'true' } catch { return false }
-  })
-
-  const toggleSidebar = () => {
-    setSidebarCollapsed(prev => {
-      const next = !prev
-      try { localStorage.setItem('sidebar_collapsed', String(next)) } catch { /* ignore */ }
-      return next
-    })
-  }
-
-  const setSidebar = (collapsed: boolean) => {
-    setSidebarCollapsed(collapsed)
-    try { localStorage.setItem('sidebar_collapsed', String(collapsed)) } catch { /* ignore */ }
-  }
-
-  // Keyboard shortcuts (listed in the command palette): ← collapses and →
-  // expands the sidebar, N new expense, P new income, / opens Hľadať (Topbar).
+  // Keyboard shortcuts (listed in the command palette): N new expense,
+  // P new income, / opens Hľadať (Topbar).
   // Outside text fields and open dialogs.
-  const shortcutRef = useRef({ page, setSidebar })
-  useEffect(() => { shortcutRef.current = { page, setSidebar } })
+  const shortcutRef = useRef({ page })
+  useEffect(() => { shortcutRef.current = { page } })
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null
       if (el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))) return
       if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return
       if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-        shortcutRef.current.setSidebar(e.key === 'ArrowLeft'); return
-      }
       const key = e.key.toLowerCase()
       if (key !== 'n' && key !== 'p') return
       e.preventDefault()
@@ -545,24 +513,6 @@ function App() {
         onTransactionNavigate={(type) => { setPage(type === 'income' ? 'income' : 'variable-expenses'); setCmdPaletteOpen(false) }}
       />
 
-      {/* Sidebar — desktop only */}
-      {isDesktop && (
-        <AppNav
-          current={page}
-          onChange={setPage}
-          collapsed={sidebarCollapsed}
-          onToggle={toggleSidebar}
-          onOpenProfile={() => { setProfileOrigin(null); setIsProfileOpen(true) }}
-        />
-      )}
-
-      {/* Physical gap between sidebar and main — transparent so the app
-          shell's radial background glow (set on the wrapper above) shows
-          through continuously across sidebar + gap + main, with no seams. */}
-      {isDesktop && (
-        <div style={{ width: '12px', flexShrink: 0, background: 'transparent' }} />
-      )}
-
       {/* Main content column */}
       <main style={{
         flex: 1,
@@ -572,8 +522,6 @@ function App() {
         overflow: 'hidden',
         background: 'transparent',
       }}>
-        {/* Pages that show no visible title still need one for screen readers */}
-        {SR_ONLY_TITLE[page] && <h1 className="sr-only">{SR_ONLY_TITLE[page](t)}</h1>}
         <Topbar
           page={page}
           month={month}
@@ -587,12 +535,13 @@ function App() {
           onToggleTheme={handleToggleTheme}
         />
         <OfflineStatus />
-        {!isDesktop && EXPENSE_MENU_PAGES.includes(page) && <ExpenseTabs current={page} onChange={setPage} />}
+        {EXPENSE_MENU_PAGES.includes(page) && <ExpenseTabs current={page} onChange={setPage} />}
         <PullToRefresh onRefresh={() => queryClient.refetchQueries()}>
           <Suspense fallback={null}>
           {page === 'dashboard' && (
             <Dashboard
               month={month} year={year} onNavigate={setPage} dashView={dashView}
+              onMonthChange={(m, y) => handleMonthChange(m, y, 'dashboard')}
               budgetTemplateOffer={budgetTemplateOffered ? {
                 onOpen: () => setShowBudgetTemplate(true),
                 onDismiss: handleDismissBudgetTemplate,

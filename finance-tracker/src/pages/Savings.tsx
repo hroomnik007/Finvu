@@ -58,7 +58,7 @@ const mutedText: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fo
 const rowName: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 13.5, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
 const rowSub: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', marginTop: 2 }
 const rowAmount: React.CSSProperties = { fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, color: 'var(--aurora-hi)', whiteSpace: 'nowrap', flexShrink: 0 }
-const newGoalBtn: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 12px', borderRadius: 10, border: 'none', background: 'var(--aurora-violet)', color: '#fff', fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }
+const newGoalBtn: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 12px', borderRadius: 10, border: 'none', background: 'var(--aurora-fill)', color: 'var(--aurora-on-fill)', fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }
 
 function daysUntil(deadline: string): number {
   const today = new Date()
@@ -413,7 +413,7 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
         <GoalInvites onJoined={openJoined} />
         {/* Hero: saved of the target, the bar under the whole row (H1) */}
-        <HeroCard variant="income">
+        <HeroCard variant="savings">
           <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 8 }}>
             {t.savings.totalSavingsLabel} · {pluralText(goalCount, t.savings.activeGoals, locale)}
           </div>
@@ -446,7 +446,7 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
           </div>
           {totalTarget > 0 && (
             <div role="progressbar" aria-valuenow={Math.min(overallPct, 100)} aria-valuemin={0} aria-valuemax={100} style={{ height: 8, borderRadius: 99, background: 'var(--aurora-gline)', overflow: 'hidden', marginTop: 14 }}>
-              <div style={{ height: '100%', width: `${Math.min(overallPct, 100)}%`, background: 'var(--aurora-emerald)', borderRadius: 99, transition: 'width 1s cubic-bezier(0.4,0,0.2,1)' }} />
+              <div style={{ height: '100%', width: `${Math.min(overallPct, 100)}%`, background: 'var(--aurora-save)', borderRadius: 99, transition: 'width 1s cubic-bezier(0.4,0,0.2,1)' }} />
             </div>
           )}
         </HeroCard>

@@ -72,8 +72,7 @@ describe('tap targets', () => {
 
   it('month arrows and the Moje/Rodinné toggle use it and expose state', () => {
     const s = read('components/Topbar.tsx')
-    expect(s).toContain('aria-label={t.common.prevMonth}')
-    expect(s).toContain('aria-label={t.common.nextMonth}')
+    expect(s).toContain('aria-label={dir < 0 ? t.common.prevMonth : t.common.nextMonth}')
     expect(s).toContain('aria-pressed={dashView === v}')
     expect(s).toContain('role="group" aria-label={t.common.viewScope}')
     expect(s.match(/className="hit-44"/g)?.length).toBeGreaterThanOrEqual(4)

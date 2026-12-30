@@ -31,6 +31,7 @@ export function dateFormatOptions(locale: string): { value: string; label: strin
 // income / near the limit / over it elsewhere in the app. A colour picked
 // before stays applied; it just is no longer offered.
 export const ACCENT_COLORS = [
+  { name: 'colorInk', value: 'ink' },
   { name: 'colorBlue', value: '#3B82F6' },
   { name: 'colorViolet', value: '#7C3AED' },
   { name: 'colorTeal', value: '#0891B2' },
@@ -42,6 +43,7 @@ export const ACCENT_COLORS = [
 // utils/theme.ts backgroundImage()); hex values measured from the Revolut
 // reference screenshots.
 export const BACKGROUND_COLORS_DARK = [
+  { name: 'Graphite', value: '#0A0A0C' },
   { name: 'Navy', value: '#002041' },
   { name: 'Rust', value: '#411800' },
   { name: 'Forest', value: '#0B342E' },
@@ -51,6 +53,7 @@ export const BACKGROUND_COLORS_DARK = [
 ]
 
 export const BACKGROUND_COLORS_LIGHT = [
+  { name: 'Grey', value: '#EFEFF2' },
   { name: 'Sky', value: '#DAEAFA' },
   { name: 'Peach', value: '#FAE7DC' },
   { name: 'Mint', value: '#C3DCD7' },

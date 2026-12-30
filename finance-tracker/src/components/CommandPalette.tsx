@@ -181,8 +181,6 @@ export function CommandPalette({ open, onClose, onNavigate, onAdd, onToggleTheme
   if (!q) {
     rows.push(<div key="s-shortcuts">{sectionTitle(t.palette.shortcuts)}</div>)
     const shortcuts: [string[], string][] = [
-      [['←'], t.palette.scCollapse],
-      [['→'], t.palette.scExpand],
       [['N'], t.expenses.variable.add],
       [['P'], t.income.add],
       [['/'], t.nav.search],

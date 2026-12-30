@@ -397,7 +397,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
   const heroOverLimitCount = heroStatuses.filter(b => levelOfStatus(b) === 'over').length
   const heroCatCount = categories.length
   const heroLevel = budgetLevel(heroTotalSpent, heroTotalLimit)
-  const heroBarColor = heroLevel === 'ok' ? 'var(--aurora-violet)' : BUDGET_LEVEL_COLOR[heroLevel]
+  const heroBarColor = heroLevel === 'ok' ? 'var(--aurora-out)' : BUDGET_LEVEL_COLOR[heroLevel]
   const animatedHeroSpent = useCountUp(heroTotalSpent, 800)
 
   // Mriežka / Zoznam switch (desktop: grid or rows; phone: cards or compact rows)
@@ -408,8 +408,8 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
                       display:'inline-flex',alignItems:'center',gap:6,padding:'7px 14px',
                       borderRadius:10,fontSize:13,fontWeight:600,border:'none',cursor:'pointer',
                       fontFamily: "'Manrope', sans-serif",
-                      transition:'all 0.15s',background:current===v?'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))':'transparent',
-                      color:current===v?'#fff':'var(--aurora-lo)',
+                      transition:'all 0.15s',background:current===v?'var(--aurora-fill)':'transparent',
+                      color:current===v?'var(--aurora-on-fill)':'var(--aurora-lo)',
                     }}>
                       {v === 'grid' ? (
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
@@ -430,7 +430,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
         <div style={{ flex: 1, overflowY: 'auto', touchAction: 'pan-y', padding: `20px calc(20px + var(--page-inset, 0px))`, display: 'flex', flexDirection: 'column', gap: 8 }}>
 
           {/* Hero wallet card */}
-          <HeroCard variant="neutral" compact>
+          <HeroCard variant="expense" compact>
             <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 6 }}>
               {t.expenses.categories.title} · {t.expenses.activeCount.replace('{n}', String(heroCatCount))}
             </div>
@@ -598,7 +598,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
           onCancel={exitSelectMode}
           onSelectAll={() => setSelectedIds(new Set(categories.map(c => c.id!)))}
         >
-          <button onClick={openBulk} disabled={selectedIds.size === 0} style={{ padding: '8px 16px', borderRadius: 12, border: 'none', cursor: selectedIds.size === 0 ? 'not-allowed' : 'pointer', opacity: selectedIds.size === 0 ? 0.5 : 1, fontWeight: 700, fontSize: 13, color: 'white', background: 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))', fontFamily: "'Outfit', sans-serif" }}>
+          <button onClick={openBulk} disabled={selectedIds.size === 0} style={{ padding: '8px 16px', borderRadius: 12, border: 'none', cursor: selectedIds.size === 0 ? 'not-allowed' : 'pointer', opacity: selectedIds.size === 0 ? 0.5 : 1, fontWeight: 700, fontSize: 13, color: 'var(--aurora-on-fill)', background: 'var(--aurora-fill)', fontFamily: "'Outfit', sans-serif" }}>
             {t.expenses.categories.bulkEdit}
           </button>
           <button onClick={() => setBulkDeleteOpen(true)} disabled={selectedIds.size === 0} aria-label={t.expenses.categories.bulkDelete} style={{ width: 36, height: 36, borderRadius: 12, border: '1px solid rgba(251,113,133,0.3)', background: 'rgba(251,113,133,0.1)', color: 'var(--aurora-rose)', cursor: selectedIds.size === 0 ? 'not-allowed' : 'pointer', opacity: selectedIds.size === 0 ? 0.5 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -771,14 +771,14 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
                 onClick={() => setAutoLimit(v => !v)}
                 style={{
                   width: 38, height: 22, borderRadius: 11, border: 'none', cursor: 'pointer',
-                  background: autoLimit ? 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))' : 'var(--aurora-glass)',
+                  background: autoLimit ? 'var(--aurora-fill)' : 'var(--toggle-inactive)',
                   position: 'relative', transition: 'background 0.2s', flexShrink: 0,
                 }}
                 aria-label={t.expenses.categories.autoLimit}
               >
                 <span style={{
                   position: 'absolute', top: 3, left: autoLimit ? 19 : 3,
-                  width: 16, height: 16, borderRadius: '50%', background: 'white',
+                  width: 16, height: 16, borderRadius: '50%', background: autoLimit ? 'var(--aurora-on-fill)' : 'white',
                   transition: 'left 0.2s', boxShadow: '0 1px 3px rgba(0,0,0,0.3)',
                 }} />
               </button>
@@ -837,14 +837,14 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
                 onClick={() => setSharedFlag(v => !v)}
                 style={{
                   width: 38, height: 22, borderRadius: 11, border: 'none', cursor: 'pointer',
-                  background: sharedFlag ? 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))' : 'var(--aurora-glass)',
+                  background: sharedFlag ? 'var(--aurora-fill)' : 'var(--toggle-inactive)',
                   position: 'relative', transition: 'background 0.2s', flexShrink: 0,
                 }}
                 aria-label={t.expenses.categories.sharedLabel}
               >
                 <span style={{
                   position: 'absolute', top: 3, left: sharedFlag ? 19 : 3,
-                  width: 16, height: 16, borderRadius: '50%', background: 'white',
+                  width: 16, height: 16, borderRadius: '50%', background: sharedFlag ? 'var(--aurora-on-fill)' : 'white',
                   transition: 'left 0.2s', boxShadow: '0 1px 3px rgba(0,0,0,0.3)',
                 }} />
               </button>
@@ -878,7 +878,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
               <button
                 type="button"
                 onClick={() => { setAutoLimitWarning(false); void saveGuard.run(() => doSave()) }}
-                style={{ flex: 1, height: 44, borderRadius: 14, background: 'linear-gradient(135deg, var(--aurora-violet), var(--aurora-fuchsia))', fontSize: 13, fontWeight: 700, color: 'white', border: 'none', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
+                style={{ flex: 1, height: 44, borderRadius: 14, background: 'var(--aurora-fill)', fontSize: 13, fontWeight: 700, color: 'var(--aurora-on-fill)', border: 'none', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
               >
                 {t.expenses.overrideLimitReplace}
               </button>

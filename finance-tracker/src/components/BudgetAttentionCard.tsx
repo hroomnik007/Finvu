@@ -19,23 +19,23 @@ const FALLBACK_COLOR = '#6b7280'
 /**
  * Dashboard "Rozpočet": what needs attention first. Categories over the limit
  * or close to it say in money how much is over / left; the rest is within the
- * limit: folded on the phone, a two-column list on desktop (`wide`).
+ * limit and folded. The total on top carries a mark of an even pace.
  * Categories whose limit is only their fixed payments never warn: "čaká 450 €"
  * until the payments are in, then "✓ zaplatené" (O13).
  */
-export function BudgetAttentionCard({ title, items, categories, empty, wide, showScope }: {
+export function BudgetAttentionCard({ title, items, categories, empty, expected, showScope }: {
   title: string
   items: BudgetAttentionItem[]
   categories: Category[]
   /** Shown when no category has a limit. */
   empty?: ReactNode
-  /** Desktop, under the charts: cards for the attention rows, the rest in two columns. */
-  wide?: boolean
+  /** Spent by today at an even pace (running month only): the mark on the total bar. */
+  expected?: number
   /** Family view: own categories count only the user, shared ones the family, so each says which. */
   showScope?: boolean
 }) {
   const { t } = useTranslation()
-  const { formatAmount, formatPair } = useFormatters()
+  const { formatAmount, formatAmountWhole, formatPair } = useFormatters()
   const [open, setOpen] = useState(false)
   const key = (n: string) => n.trim().toLowerCase()
   const catOf = (b: BudgetAttentionItem) => categories.find(c => c.id === b.categoryId) ?? categories.find(c => key(c.name) === key(b.categoryName))
@@ -104,40 +104,52 @@ export function BudgetAttentionCard({ title, items, categories, empty, wide, sho
       </div>
     )
   }
-  const card = (b: BudgetAttentionItem) => (
-    <div key={b.categoryId} style={{ minWidth: 0, padding: 14, borderRadius: 16, background: `color-mix(in srgb, ${BUDGET_LEVEL_COLOR[levelOf(b)]} 9%, transparent)` }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>{iconTile(b)}{name(b)}</div>
-      <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 18, fontWeight: 700, margin: '10px 0 8px', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', color: BUDGET_LEVEL_COLOR[levelOf(b)] }}>{status(b)}</p>
-      {bar(b)}
-      <p style={{ ...text13, color: 'var(--aurora-lo)', margin: '8px 0 0', fontVariantNumeric: 'tabular-nums' }}>{formatPair(b.spent, b.limit)}</p>
-    </div>
-  )
+  // The whole budget: spent of all limits, and where an even pace would be today
+  const spent = items.reduce((n, b) => n + b.spent, 0)
+  const limit = items.reduce((n, b) => n + b.limit, 0)
+  const left = limit - spent
+  const markAt = expected !== undefined && limit > 0 ? Math.min((expected / limit) * 100, 100) : null
+  // 2 % of the budget is noise, not a faster pace
+  const ahead = expected !== undefined && spent > expected + limit * 0.02
+  const chip = overCount > 0 ? { text: t.dashboard.budgetOverCount.replace('{n}', String(overCount)), color: 'var(--aurora-over)' }
+    : expected === undefined ? null
+    : ahead ? { text: t.dashboard.budgetAhead, color: 'var(--aurora-amber)' }
+    : { text: t.dashboard.budgetOnPace, color: 'var(--aurora-emerald)' }
+  const big: React.CSSProperties = { fontFamily: "'Outfit', sans-serif", fontSize: 21, fontWeight: 600, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', color: 'var(--aurora-hi)' }
 
   return (
     <GlassCard radius={20}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: wide && attention.length > 0 ? 12 : 6 }}>
-        <h3 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }}>{title}</h3>
-        {overCount > 0 && (
-          <span style={{ ...text13, fontWeight: 700, color: 'var(--aurora-over)', background: 'color-mix(in srgb, var(--aurora-over) 14%, transparent)', padding: '2px 9px', borderRadius: 99, whiteSpace: 'nowrap' }}>
-            {t.dashboard.budgetOverCount.replace('{n}', String(overCount))}
-          </span>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+        <h3 className="card-title">{title}</h3>
+        {chip && items.length > 0 && (
+          <span style={{ ...text13, fontWeight: 700, color: chip.color, background: `color-mix(in srgb, ${chip.color} 14%, transparent)`, padding: '3px 10px', borderRadius: 99, whiteSpace: 'nowrap' }}>{chip.text}</span>
         )}
       </div>
 
-      {items.length === 0 ? empty : wide ? (
+      {items.length === 0 ? empty : (
         <>
-          {attention.length > 0 && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12 }}>{attention.map(card)}</div>
-          )}
-          {calm.length > 0 && (
-            <>
-              <p style={{ ...text13, color: 'var(--aurora-lo)', margin: attention.length > 0 ? '16px 0 4px' : '0 0 4px' }}>{t.dashboard.budgetInLimit}</p>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', columnGap: 32 }}>{calm.map(row)}</div>
-            </>
-          )}
-        </>
-      ) : (
-        <>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '6px 12px', marginBottom: 14 }}>
+            <div>
+              <div style={{ ...text13, color: 'var(--aurora-lo)' }}>{t.dashboard.budgetSpent}</div>
+              <div style={big}>{formatAmount(spent)} <span style={{ fontSize: 15, fontWeight: 500, color: 'var(--aurora-lo)' }}>/ {formatAmountWhole(limit)}</span></div>
+            </div>
+            <div style={{ marginLeft: 'auto', textAlign: 'right' }}>
+              <div style={{ ...text13, color: 'var(--aurora-lo)' }}>{left < 0 ? t.dashboard.budgetOverTotal : t.dashboard.budgetRemaining}</div>
+              <div style={left < 0 ? { ...big, color: 'var(--aurora-over)' } : big}>{formatAmount(Math.abs(left))}</div>
+            </div>
+          </div>
+          <div style={{ position: 'relative', paddingBottom: markAt !== null ? 28 : 10 }}>
+            <div style={{ height: 12, borderRadius: 99, background: 'var(--aurora-track)', overflow: 'hidden' }}>
+              <div style={{ height: '100%', width: `${Math.min((spent / limit) * 100, 100)}%`, borderRadius: 99, background: left < 0 ? 'var(--aurora-over)' : 'var(--aurora-out)' }} />
+            </div>
+            {markAt !== null && expected !== undefined && (
+              <>
+                <span aria-hidden style={{ position: 'absolute', top: -5, left: `calc(${markAt}% - 1.5px)`, width: 3, height: 22, borderRadius: 2, background: 'var(--aurora-hi)', boxShadow: '0 0 0 2px var(--aurora-card)' }} />
+                {/* Under the mark, pushed inside the card near either end */}
+                <span style={{ ...text13, position: 'absolute', top: 20, left: `${markAt}%`, transform: `translateX(-${markAt}%)`, color: 'var(--aurora-lo)', whiteSpace: 'nowrap' }}>{t.dashboard.budgetExpected.replace('{amount}', formatAmountWhole(Math.round(expected)))}</span>
+              </>
+            )}
+          </div>
           {attention.length === 0 && <p style={{ ...text13, color: 'var(--aurora-hi)', margin: 0 }}>{t.dashboard.budgetAllOk}</p>}
           {attention.map(row)}
           {calm.length > 0 && (

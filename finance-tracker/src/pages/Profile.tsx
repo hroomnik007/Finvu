@@ -260,7 +260,7 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
               </div>
               <button type="button" className="hit-44" aria-label={t.profile.editAvatar} title={t.profile.editAvatar} aria-expanded={avatarEdit}
                 onClick={() => setAvatarEdit(v => !v)}
-                style={{ position: 'absolute', bottom: -2, right: -2, width: 28, height: 28, borderRadius: '50%', border: '2px solid var(--aurora-bg)', background: avatarEdit ? 'var(--aurora-emerald)' : 'var(--aurora-violet)', color: '#fff', display: 'grid', placeItems: 'center', cursor: 'pointer' }}>
+                style={{ position: 'absolute', bottom: -2, right: -2, width: 28, height: 28, borderRadius: '50%', border: '2px solid var(--aurora-bg)', background: avatarEdit ? 'var(--aurora-emerald)' : 'var(--aurora-fill)', color: avatarEdit ? 'var(--aurora-bg)' : 'var(--aurora-on-fill)', display: 'grid', placeItems: 'center', cursor: 'pointer' }}>
                 {avatarEdit ? <Check size={13} /> : <Pencil size={12} />}
               </button>
             </div>

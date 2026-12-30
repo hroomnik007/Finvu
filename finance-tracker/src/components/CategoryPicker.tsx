@@ -5,8 +5,8 @@ import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
 import { useTranslation } from '../i18n'
 import { CHIP_GAP, CHIP_WIDTH, wholeChipWidth } from '../utils/chipWidth'
 
-export function CategoryCircle({ icon: Icon, label, selected, accent, accent2 = accent, tint, onClick }: {
-  icon: LucideIcon; label: string; selected: boolean; accent: string; accent2?: string
+export function CategoryCircle({ icon: Icon, label, selected, tint, onClick }: {
+  icon: LucideIcon; label: string; selected: boolean
   /** Icon colour while not selected (the category's own colour, so same-icon categories differ) */
   tint?: string
   onClick: () => void
@@ -19,10 +19,10 @@ export function CategoryCircle({ icon: Icon, label, selected, accent, accent2 = 
     >
       <div style={{
         width: 42, height: 42, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: selected ? `linear-gradient(135deg,${accent},${accent2})` : 'var(--aurora-glass)',
+        background: selected ? 'var(--aurora-fill)' : 'var(--aurora-glass)',
         border: selected ? '1px solid transparent' : '1px solid transparent',
       }}>
-        <Icon size={18} color={selected ? '#fff' : tint ?? 'var(--aurora-lo)'} strokeWidth={1.8} />
+        <Icon size={18} color={selected ? 'var(--aurora-on-fill)' : tint ?? 'var(--aurora-lo)'} strokeWidth={1.8} />
       </div>
       <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: selected ? 'var(--aurora-hi)' : 'var(--aurora-lo)', textAlign: 'center', lineHeight: 1.2, maxWidth: '100%', overflowWrap: 'break-word', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{label}</span>
     </button>
@@ -37,12 +37,10 @@ export interface PickerCategory { id?: string; name: string; icon?: string | nul
  * phone screen. The last chip ("All") unfolds a grid of everything;
  * picking from the grid folds it back.
  */
-export function CategoryPicker({ categories, selectedId, onPick, gradient = false, extra }: {
+export function CategoryPicker({ categories, selectedId, onPick, extra }: {
   categories: PickerCategory[]
   selectedId: string
   onPick: (id: string) => void
-  /** Selected chip uses a two-tone gradient of the category colour (dashboard forms). */
-  gradient?: boolean
   /** Extra chip after the categories, e.g. "+ New category". */
   extra?: React.ReactNode
 }) {
@@ -99,7 +97,7 @@ export function CategoryPicker({ categories, selectedId, onPick, gradient = fals
     <CategoryCircle
       icon={expanded ? ChevronUp : LayoutGrid}
       label={expanded ? t.common.fewerCategories : t.common.allCategories}
-      selected={false} accent="var(--aurora-violet)"
+      selected={false}
       onClick={() => setExpanded(e => !e)}
     />
   )
@@ -111,7 +109,7 @@ export function CategoryPicker({ categories, selectedId, onPick, gradient = fals
           icon={CATEGORY_ICON_MAP[c.icon ?? ''] ?? Tag}
           label={c.name}
           selected={selectedId === c.id}
-          accent={c.color} accent2={gradient ? c.color : undefined} tint={c.color}
+          tint={c.color}
           onClick={() => { onPick(c.id ?? ''); setExpanded(false) }}
         />
       ))}

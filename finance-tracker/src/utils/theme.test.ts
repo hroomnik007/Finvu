@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { accentFill, accentFillEnd, contrastRatio, parseThemePreference, readableAccent, storedThemePreference } from './theme'
+import { accentFill, contrastRatio, parseThemePreference, readableAccent, storedThemePreference } from './theme'
 
 const ACCENTS = ['#7C3AED', '#3B82F6', '#10B981', '#F59E0B', '#EC4899', '#EF4444']
 
@@ -9,9 +9,8 @@ describe('accent colours reach WCAG AA', () => {
     expect(contrastRatio('#3B82F6', '#ffffff')).toBeCloseTo(3.68, 2)
   })
 
-  it.each(ACCENTS)('white text on the %s button gradient is ≥ 4.5:1', (c) => {
+  it.each(ACCENTS)('white text on the %s button is ≥ 4.5:1', (c) => {
     expect(contrastRatio(accentFill(c), '#ffffff')).toBeGreaterThanOrEqual(4.5)
-    expect(contrastRatio(accentFillEnd(c), '#ffffff')).toBeGreaterThanOrEqual(4.5)
   })
 
   it('keeps an accent that already passes unchanged', () => {

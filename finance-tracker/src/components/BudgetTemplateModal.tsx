@@ -169,10 +169,10 @@ export function BudgetTemplateModal({ onComplete, onClose }: BudgetTemplateModal
             style={{
               flex: 2,
               height: '48px',
-              background: selected ? 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))' : 'var(--aurora-glass)',
+              background: selected ? 'var(--aurora-fill)' : 'var(--aurora-glass)',
               border: 'none',
               borderRadius: '14px',
-              color: 'white',
+              color: 'var(--aurora-on-fill)',
               fontSize: '15px',
               fontWeight: 600,
               cursor: selected && !loading ? 'pointer' : 'default',

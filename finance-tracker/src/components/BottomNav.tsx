@@ -47,17 +47,16 @@ export function BottomNav({ current, onChange, onAdd }: BottomNavProps) {
     bottom: 'calc(var(--nav-clearance) + 8px)',
     left: '20px',
     right: '20px',
-    background: 'linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0) 40%), var(--aurora-panel)',
-    border: '1px solid color-mix(in srgb, var(--aurora-violet) 22%, transparent)',
-    borderRadius: '16px',
+    background: 'var(--aurora-panel)',
+    borderRadius: '22px',
     padding: '10px 8px 8px',
     zIndex: 99,
-    boxShadow: '0 -8px 28px color-mix(in srgb, var(--aurora-violet) 16%, transparent), 0 -10px 30px rgba(0,0,0,0.4)',
+    boxShadow: 'var(--aurora-nav-shadow)',
   }
 
   const dragHandle = (
     <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
-      <div style={{ width: 36, height: 4, borderRadius: 2, background: 'var(--aurora-faint)' }} />
+      <div style={{ width: 36, height: 4, borderRadius: 2, background: 'var(--aurora-track)' }} />
     </div>
   )
 
@@ -94,9 +93,9 @@ export function BottomNav({ current, onChange, onAdd }: BottomNavProps) {
               onClick={() => go(page)}
               style={{
                 display: 'flex', alignItems: 'center', gap: '12px', width: '100%', padding: '12px 16px',
-                background: on ? 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))' : 'transparent',
+                background: on ? 'var(--aurora-fill)' : 'transparent',
                 border: 'none', borderRadius: '12px',
-                color: on ? '#fff' : 'var(--aurora-lo)',
+                color: on ? 'var(--aurora-on-fill)' : 'var(--aurora-lo)',
                 fontSize: '14px', fontFamily: "'Manrope', sans-serif", fontWeight: on ? 600 : 500,
                 cursor: 'pointer', textAlign: 'left',
               }}
@@ -129,18 +128,15 @@ export function BottomNav({ current, onChange, onAdd }: BottomNavProps) {
           style={{
             display: 'flex',
             alignItems: 'center',
-            background: 'rgba(7,6,11,.85)',
-            backdropFilter: 'blur(20px)',
-            WebkitBackdropFilter: 'blur(20px)',
-            border: '1px solid var(--aurora-gline)',
+            background: 'var(--aurora-card)',
             // Fixed inner padding: the home indicator inset goes into the
             // margin below, so the pill keeps its shape on iPhone.
-            padding: collapsed ? '6px 10px 10px' : '8px 10px 10px',
+            padding: collapsed ? '6px 10px' : '7px 10px',
             width: collapsed ? 'auto' : 'calc(100% - 32px)',
             maxWidth: collapsed ? 320 : 480,
             borderRadius: 999,
             marginBottom: 'calc(var(--nav-gap) + var(--safe-bottom))',
-            boxShadow: '0 10px 30px rgba(0,0,0,0.45)',
+            boxShadow: 'var(--aurora-nav-shadow)',
             gap: collapsed ? 0 : 4,
             transition: 'width 0.35s cubic-bezier(0.4,0,0.2,1), max-width 0.35s cubic-bezier(0.4,0,0.2,1), padding 0.35s cubic-bezier(0.4,0,0.2,1), gap 0.3s ease',
           }}
@@ -157,15 +153,10 @@ export function BottomNav({ current, onChange, onAdd }: BottomNavProps) {
                 title={t.fab.title}
                 style={{
                   flex: '0 0 auto', width: collapsed ? 40 : 52, height: collapsed ? 40 : 52, margin: collapsed ? '0 4px' : '0 6px',
-                  borderRadius: '50%', border: 'none', cursor: 'pointer', color: '#fff',
+                  borderRadius: '50%', border: 'none', cursor: 'pointer', color: 'var(--aurora-on-fill)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  background: 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))',
-                  // Rises out of the bar; the ring in the page colour separates it from the bar
-                  transform: collapsed ? 'none' : 'translateY(-14px)',
-                  boxShadow: collapsed
-                    ? '0 6px 18px color-mix(in srgb, var(--aurora-violet) 45%, transparent)'
-                    : '0 8px 22px color-mix(in srgb, var(--aurora-violet) 45%, transparent), 0 0 0 5px var(--aurora-bg)',
-                  transition: 'width 0.3s cubic-bezier(0.4,0,0.2,1), height 0.3s cubic-bezier(0.4,0,0.2,1), transform 0.3s cubic-bezier(0.4,0,0.2,1)',
+                  background: 'var(--aurora-fill)',
+                  transition: 'width 0.3s cubic-bezier(0.4,0,0.2,1), height 0.3s cubic-bezier(0.4,0,0.2,1)',
                 }}
               >
                 <Plus size={collapsed ? 20 : 24} strokeWidth={2.4} aria-hidden />
@@ -213,8 +204,7 @@ function NavTab({
   expanded?: boolean
 }) {
   // Expanded: every tab shows icon-above-label. Collapsed: icon only.
-  // The active tab has no box: violet icon, bright label and a short bar
-  // above the icon.
+  // The active tab is only darker / brighter than the rest.
   const showLabel = !collapsed
   return (
     <button
@@ -230,12 +220,12 @@ function NavTab({
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: collapsed ? 0 : 4,
-        padding: collapsed ? '8px' : '7px 6px 9px',
+        gap: 0,
+        padding: collapsed ? '4px 8px' : '3px 4px 5px',
         borderRadius: collapsed ? 999 : 16,
         position: 'relative',
         fontSize: 12,
-        fontWeight: active ? 600 : 500,
+        fontWeight: active ? 700 : 600,
         color: active ? 'var(--aurora-hi)' : 'var(--aurora-faint)',
         cursor: 'pointer',
         fontFamily: "'Manrope', sans-serif",
@@ -245,15 +235,11 @@ function NavTab({
         transition: 'flex-basis 0.3s cubic-bezier(0.4,0,0.2,1), padding 0.3s cubic-bezier(0.4,0,0.2,1), background 0.3s ease, color 0.2s ease, gap 0.3s ease',
       }}
     >
-      {active && (
-        <span aria-hidden style={{ position: 'absolute', top: collapsed ? 0 : -1, left: '50%', width: 18, height: 3, marginLeft: -9, borderRadius: '0 0 3px 3px', background: 'var(--aurora-violet)' }} />
-      )}
       <div style={{
         width: 32, height: 32,
         borderRadius: 10,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         flexShrink: 0,
-        color: active ? 'var(--aurora-violet)' : undefined,
       }}>
         {icon}
       </div>

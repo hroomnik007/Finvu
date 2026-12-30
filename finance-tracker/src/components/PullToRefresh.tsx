@@ -3,11 +3,11 @@ import { useRef, useState, useCallback, useLayoutEffect, type ReactNode } from '
 const PULL_THRESHOLD = 70
 const MAX_PULL = 110
 const DAMPING = 0.5
-/** Page content column cap, centered on wide screens. 1232 = Annual's 1200px
- * content width + its 16px side padding. Pages keep their scroll container at
+/** Page content column cap, centered on wide screens (the top bar uses the same
+ * number as --page-max in index.css). Pages keep their scroll container at
  * full width (so the scrollbar stays at the screen edge) and add
  * `--page-inset` to their horizontal padding to center the content. */
-const PAGE_MAX_WIDTH = 1232
+const PAGE_MAX_WIDTH = 1332
 
 /** Walks up from the touched element to find the nearest actually-scrollable
  * ancestor (overflow-y: auto/scroll with real overflow) — every page owns its

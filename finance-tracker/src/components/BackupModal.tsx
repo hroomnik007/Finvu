@@ -14,7 +14,7 @@ import { DialogHeader } from './DialogHeader'
 import { useModalA11y } from '../hooks/useModalA11y'
 import { todayISO } from '../utils/format'
 
-const GRADIENT = 'linear-gradient(135deg, var(--aurora-violet), var(--aurora-fuchsia))'
+const GRADIENT = 'var(--aurora-fill)'
 const MIN_PASSWORD = 8
 
 interface BackupModalProps {
@@ -29,7 +29,7 @@ const inputStyle: React.CSSProperties = {
   fontSize: 14, fontFamily: "'Manrope', sans-serif", outline: 'none',
 }
 const primaryBtn = (disabled: boolean): React.CSSProperties => ({
-  width: '100%', height: 48, borderRadius: 14, border: 'none', background: GRADIENT, color: '#fff',
+  width: '100%', height: 48, borderRadius: 14, border: 'none', background: GRADIENT, color: 'var(--aurora-on-fill)',
   fontSize: 15, fontWeight: 600, cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.5 : 1, fontFamily: 'inherit',
 })
 const labelStyle: React.CSSProperties = { display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--aurora-lo)', margin: '0 0 6px', fontFamily: "'Manrope', sans-serif" }

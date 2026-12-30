@@ -22,7 +22,7 @@ export function CategorySummaryCard({ data, title, onShowAll }: { data: DonutDat
   return (
     <GlassCard radius={20}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, marginBottom: 12 }}>
-        <h3 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }}>{title}</h3>
+        <h3 className="card-title">{title}</h3>
         <button type="button" className="card-link hit-44" onClick={onShowAll}>{t.dashboard.allCategories}</button>
       </div>
       <div aria-hidden style={{ display: 'flex', gap: 2, height: 10, borderRadius: 99, overflow: 'hidden', marginBottom: 8 }}>

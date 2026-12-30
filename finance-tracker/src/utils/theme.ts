@@ -70,20 +70,12 @@ function hslToRgb(h: number, s: number, l: number): [number, number, number] {
 }
 
 // ── Accent color ─────────────────────────────────────────────────────────────
-// The accent picker in Settings sets `--accent-color`, `--aurora-violet` and
-// the older v3 `--violet` token — nearly every button, active nav pill,
-// "today" marker etc. across the app is styled off those, which is what
-// makes the picker actually change anything on screen.
-//
-// `--aurora-fuchsia` (the gradient's second stop, e.g.
-// `linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))`) used
-// to stay pinned to a fixed pink regardless of the chosen accent — so e.g.
-// green paired with a hardcoded pink read as a jarring, unrelated "rainbow"
-// combination. It's now derived from the chosen accent itself (same hue,
-// shifted lightness), so every accent produces a coherent monochromatic
-// two-tone gradient instead — see accentFill / accentFillEnd below.
-export const ACCENT_COLOR_KEY = 'accent_color'
-export const DEFAULT_ACCENT_COLOR = '#3B82F6'
+// NV (2026-12-30): the default accent is the theme's ink (black / white), which
+// lives in index.css; a picked colour overrides it. The key is new so a colour
+// saved for the previous look does not carry over.
+export const ACCENT_COLOR_KEY = 'accent_color_v2'
+export const INK_ACCENT = 'ink'
+export const DEFAULT_ACCENT_COLOR = INK_ACCENT
 
 // ── Accent as a text colour ──────────────────────────────────────────────────
 // Most accents are mid-tone (default blue #3B82F6 is ~3:1 on both themes), fine
@@ -121,11 +113,9 @@ export function readableAccent(color: string, theme: ResolvedTheme, min = 4.6): 
   return theme === 'dark' ? '#ffffff' : '#000000'
 }
 
-// Primary buttons, active nav pills, badges etc. put white text on
-// `linear-gradient(var(--aurora-violet), var(--aurora-fuchsia))`. Most picker
-// accents are too light for that (white on #3B82F6 is 3.7:1, on #10B981 2.5:1),
-// so the fill is the accent darkened just enough for white text to reach AA,
-// and the gradient's second stop goes a little darker still instead of lighter.
+// Primary buttons, active pills and switches put white text on a picked accent.
+// Most picker accents are too light for that (white on #3B82F6 is 3.7:1), so the
+// fill is the accent darkened just enough for white text to reach AA.
 export function accentFill(color: string, min = 4.6): string {
   const [h, s, l0] = rgbToHsl(...hexToRgb(color))
   for (let l = l0; l >= 0; l -= 1) {
@@ -135,19 +125,17 @@ export function accentFill(color: string, min = 4.6): string {
   return '#000000'
 }
 
-export function accentFillEnd(color: string): string {
-  const [h, s, l] = rgbToHsl(...hexToRgb(accentFill(color)))
-  return rgbToHex(...hslToRgb(h, s, Math.max(0, l - 8)))
-}
+const ACCENT_PROPS = ['--accent-color', '--aurora-violet', '--violet', '--aurora-fill', '--aurora-on-fill', '--accent-text-dark', '--accent-text-light']
 
 export function applyAccentColor(color: string) {
-  const html = document.documentElement
-  html.style.setProperty('--accent-color', color)
-  html.style.setProperty('--aurora-violet', accentFill(color))
-  html.style.setProperty('--violet', accentFill(color))
-  html.style.setProperty('--aurora-fuchsia', accentFillEnd(color))
-  html.style.setProperty('--accent-text-dark', readableAccent(color, 'dark'))
-  html.style.setProperty('--accent-text-light', readableAccent(color, 'light'))
+  const { style } = document.documentElement
+  if (color === INK_ACCENT) {
+    ACCENT_PROPS.forEach(p => style.removeProperty(p))
+    return
+  }
+  const fill = accentFill(color)
+  const values = [color, fill, fill, fill, '#ffffff', readableAccent(color, 'dark'), readableAccent(color, 'light')]
+  ACCENT_PROPS.forEach((p, i) => style.setProperty(p, values[i]))
 }
 
 // ── Background color ─────────────────────────────────────────────────────────
@@ -160,10 +148,10 @@ export function applyAccentColor(color: string) {
 // color (used as a border/box-shadow color in a few spots that can't take a
 // gradient value) and `--aurora-panel` — the card/panel surface — is never
 // touched by any of this.
-export const BG_COLOR_KEY_DARK = 'bg_color_dark'
-export const BG_COLOR_KEY_LIGHT = 'bg_color_light'
-export const DEFAULT_BG_COLOR_DARK = '#002041'
-export const DEFAULT_BG_COLOR_LIGHT = '#DAEAFA'
+export const BG_COLOR_KEY_DARK = 'bg_color_dark_v2'
+export const BG_COLOR_KEY_LIGHT = 'bg_color_light_v2'
+export const DEFAULT_BG_COLOR_DARK = '#0A0A0C'
+export const DEFAULT_BG_COLOR_LIGHT = '#EFEFF2'
 
 export function bgColorStorageKey(theme: ResolvedTheme): string {
   return theme === 'light' ? BG_COLOR_KEY_LIGHT : BG_COLOR_KEY_DARK
@@ -196,6 +184,12 @@ export function backgroundImage(color: string, theme: ResolvedTheme): string {
 
 export function applyBackgroundColor(color: string, theme: ResolvedTheme) {
   const html = document.documentElement
+  // The default is the flat neutral page from index.css
+  if (color === defaultBgColor(theme)) {
+    html.style.removeProperty('--aurora-bg')
+    html.style.removeProperty('--aurora-bg-image')
+    return
+  }
   html.style.setProperty('--aurora-bg', theme === 'light' ? color : darkBaseTone(color))
   html.style.setProperty('--aurora-bg-image', backgroundImage(color, theme))
 }

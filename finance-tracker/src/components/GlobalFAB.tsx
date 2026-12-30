@@ -67,13 +67,13 @@ function AmountField({ value, onChange, accent }: { value: string; onChange: (v:
   return <AmountEntry value={value} onValueChange={onChange} accent={accent} />
 }
 
-function pillChipStyle(active: boolean, accent: string, accent2: string): React.CSSProperties {
+function pillChipStyle(active: boolean): React.CSSProperties {
   return {
     display: 'inline-flex', alignItems: 'center', gap: 6,
-    background: active ? `linear-gradient(135deg,${accent},${accent2})` : 'var(--aurora-glass)',
+    background: active ? 'var(--aurora-fill)' : 'var(--aurora-glass)',
     border: active ? '1px solid transparent' : '1px solid var(--aurora-gline)',
     borderRadius: 12, padding: '8px 11px',
-    fontSize: 13, color: active ? '#fff' : 'var(--aurora-hi)', fontWeight: 600,
+    fontSize: 13, color: active ? 'var(--aurora-on-fill)' : 'var(--aurora-hi)', fontWeight: 600,
     fontFamily: "'Manrope', sans-serif", cursor: 'pointer', flexShrink: 0,
   }
 }
@@ -353,8 +353,8 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
             style={{
               flex: 1, minWidth: 0, padding: '7px 6px', borderRadius: 9, border: 'none', cursor: 'pointer',
               fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-              background: on ? 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))' : 'transparent',
-              color: on ? '#fff' : 'var(--aurora-lo)',
+              background: on ? 'var(--aurora-fill)' : 'transparent',
+              color: on ? 'var(--aurora-on-fill)' : 'var(--aurora-lo)',
             }}
           >
             {o.label}
@@ -391,7 +391,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
               if (next) setIncTransfer(false)
               setIncDate(d => dateForRecurringToggle(d, next, month, year))
             }}
-            style={pillChipStyle(incRecurring, '#34D399', '#22D3EE')}
+            style={pillChipStyle(incRecurring)}
           >
             <Repeat size={12} /> {t.income.recurringToggle}
           </button>
@@ -418,9 +418,9 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
 
         {varTransfer ? null : !varNewCatMode ? (
           <CategoryPicker
-            categories={quickCategories} selectedId={varCatId} gradient
+            categories={quickCategories} selectedId={varCatId}
             onPick={id => { varSuggestion.pickedManually(); setVarCatId(id) }}
-            extra={<CategoryCircle icon={Plus} label={t.expenses.variable.newCategory} selected={false} accent="#FB7185" accent2="#f43f5e" onClick={() => setVarNewCatMode(true)} />}
+            extra={<CategoryCircle icon={Plus} label={t.expenses.variable.newCategory} selected={false} onClick={() => setVarNewCatMode(true)} />}
           />
         ) : (
           <div style={{ display: 'flex', gap: 8 }}>
@@ -472,7 +472,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
         />
         {categories.length > 0 && (
           <CategoryPicker
-            categories={quickCategories} selectedId={fixCatId} gradient
+            categories={quickCategories} selectedId={fixCatId}
             onPick={id => { fixSuggestion.pickedManually(); setFixCatId(prev => prev === id ? '' : id) }}
           />
         )}

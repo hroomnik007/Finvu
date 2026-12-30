@@ -2,19 +2,20 @@ import { useState, useMemo } from 'react'
 import { CompactModal } from '../components/CompactModal'
 import { DateInput } from '../components/DateInput'
 import { useQuery } from '@tanstack/react-query'
-import { CalendarRange, CheckCircle2, ChevronDown, Tag, Target } from 'lucide-react'
+import { CalendarRange, CheckCircle2, ChevronDown, Tag } from 'lucide-react'
 import { ExpenseHeatmap } from '../components/ExpenseHeatmap'
 import { CategoryDonutCard } from '../components/CategoryDonutCard'
 import { MonthCloseStrip } from '../components/MonthCloseStrip'
 import { ForecastCard, type ForecastRow } from '../components/ForecastCard'
 import { GlassCard } from '../components/GlassCard'
-import { HeroCard, HeroFigure, HeroLedger } from '../components/HeroCard'
-import { HeroAmountPlaceholder, QueryError, Skeleton } from '../components/QueryState'
+import { BalanceCard } from '../components/BalanceCard'
+import { SavingsCard } from '../components/SavingsCard'
+import { budgetPace } from '../utils/budgetPace'
+import { Skeleton } from '../components/QueryState'
 import { SubscriptionSuggestions } from '../components/SubscriptionSuggestions'
 import { setFixedPrefill } from '../utils/fixedPrefill'
 import { ownCategory } from '../utils/ownCategory'
 import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
-import { SAVINGS_ICON_MAP } from '../utils/savingsIcons'
 import { useIncomes } from '../hooks/useIncomes'
 import { useFixedExpenses, isFixedExpenseDue, isEndedInMonth, occursInMonth } from '../hooks/useFixedExpenses'
 import { monthForecast } from '../utils/monthForecast'
@@ -25,7 +26,6 @@ import { useFormatters } from '../hooks/useFormatters'
 import { useTranslation } from '../i18n'
 import { countdownBadge as countdownBadgeOf } from '../utils/countdown'
 import { pluralText } from '../utils/plural'
-import { useSettingsContext } from '../context/SettingsContext'
 import { useAuth } from '../context/AuthContext'
 import { getSummaryCards } from '../api/transactions'
 import { updateUserSettings } from '../api/auth'
@@ -35,25 +35,15 @@ import { useBudgetStatus } from '../hooks/useBudgetStatus'
 import { useSavings } from '../hooks/useSavings'
 import { useHousehold } from '../hooks/useHousehold'
 import { MemberAvatar } from '../components/MemberAvatar'
-import { useCountUp } from '../hooks/useCountUp'
 import type { Page } from '../App'
-import type { Translations } from '../i18n/sk'
 import { todayISO, toLocalISO } from '../utils/format'
 import { FirstRunChecklist } from '../components/FirstRunChecklist'
 
 const FALLBACK_COLOR = '#6b7280'
+const column: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }
 
 function catBg(color: string) {
   return color + '26'
-}
-
-
-function getGreeting(name: string, t: Translations): { text: string } {
-  const hour = new Date().getHours()
-  if (hour >= 5 && hour < 12) return { text: `${t.dashboard.greetingMorning}${name ? `, ${name}` : ''}` }
-  if (hour >= 12 && hour < 18) return { text: `${t.dashboard.greetingDay}${name ? `, ${name}` : ''}` }
-  // From 18:00 until morning: "Dobrou noc" / "Good night" is a goodbye, not a greeting
-  return { text: `${t.dashboard.greetingEvening}${name ? `, ${name}` : ''}` }
 }
 
 
@@ -64,11 +54,12 @@ interface DashboardProps {
   year: number
   onNavigate: (page: Page) => void
   dashView: 'personal' | 'family'
+  onMonthChange: (month: number, year: number) => void
   /** Present while a new account is offered a budget template (see App). */
   budgetTemplateOffer?: { onOpen: () => void; onDismiss: () => void }
 }
 
-export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOffer }: DashboardProps) {
+export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, budgetTemplateOffer }: DashboardProps) {
   const [showTrackingModal, setShowTrackingModal] = useState(false)
   // Phone: the charts start as a short summary / one row and open in place
   const [donutOpen, setDonutOpen] = useState(false)
@@ -88,12 +79,10 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
   const fixedExpenses = useMemo(() =>
     allMonthFixedExpenses.filter(f => isFixedExpenseDue(f.dayOfMonth, month, year)),
   [allMonthFixedExpenses, month, year])
-  const { goals: savingsGoals } = useSavings()
-  const { formatAmount, formatAmountParts, formatLongDate, formatPercent } = useFormatters()
+  const { goals: savingsGoals, reload: reloadSavings } = useSavings()
+  const { formatAmount, formatLongDate } = useFormatters()
   const { t, locale } = useTranslation()
-  const { profileName } = useSettingsContext()
   const { user, refreshUser } = useAuth()
-  const displayName = user?.name || profileName
   const householdEnabled = user?.household_enabled ?? false
   const { members } = useHousehold()
   // Family view mixes every member's bills: tag them with the owner and don't
@@ -106,9 +95,6 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
   // Every category with a limit: the grouped budget card picks what needs
   // attention (over → near), lists "as planned" ones and folds the rest into one line
   const limitedBudgetStatuses = useMemo(() => budgetStatuses.filter(b => b.limit > 0), [budgetStatuses])
-  // The first name is enough to greet with
-  const greeting = getGreeting(displayName.trim().split(/\s+/)[0] ?? '', t)
-
   const incomes = useMemo(() =>
     householdEnabled && dashView === 'personal'
       ? allIncomes.filter(i => i.created_by === user?.id || !i.created_by)
@@ -171,8 +157,6 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
   const dashLoading = incLoading || fixLoading || varLoading || (sumLoading && !summaryCards)
   const dashFailed = !dashLoading && (incError || fixError || varError || (sumError && !summaryCards))
   const retryDash = () => Promise.all([incRetry(), fixRetry(), varRetry(), sumRetry()])
-
-  const todayStr = formatLongDate(new Date())
 
   const now = new Date()
   const daysInMonth = new Date(year, month, 0).getDate()
@@ -277,27 +261,6 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
 
   // ── Shared JSX blocks ──────────────────────────────────────────────────────
 
-  const greetingDesktop = (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 18, paddingBottom: 12, borderBottom: '1px solid var(--aurora-gline)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-        <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 24, fontWeight: 600, color: 'var(--aurora-hi)', letterSpacing: '-0.3px', lineHeight: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{greeting.text}</span>
-      </div>
-      <div style={{ textAlign: 'right', flexShrink: 0 }}>
-        <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-faint)', marginBottom: 4 }}>{t.dashboard.today}</p>
-        <p style={{ fontSize: 13, color: 'var(--aurora-lo)', fontFamily: "'Manrope', sans-serif", margin: 0 }}>{todayStr}</p>
-      </div>
-    </div>
-  )
-
-  const greetingRow = (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-        <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 19, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{greeting.text}</span>
-      </div>
-    </div>
-  )
-
-  // Hero section — wallet card style
   // summaryCards reflects the current dashView scope (personal|family) once loaded.
   // While loading/on error, only fall back to the client-computed totals for the
   // personal view — those are already correctly scoped; there's no equivalent
@@ -306,52 +269,13 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
   const heroBalance = summaryCards?.balance ?? (dashView === 'personal' ? balance : 0)
   const heroIncome = summaryCards?.income ?? (dashView === 'personal' ? totalIncome : 0)
   const heroExpenses = summaryCards?.expenses ?? (dashView === 'personal' ? totalExpenses : 0)
-  const monthResult = heroIncome - heroExpenses
-  const signedAmount = (n: number) => `${n >= 0 ? '+' : '−'}${formatAmount(Math.abs(n))}`
-  const animatedBalance = useCountUp(heroBalance, 800)
-  const animatedIncome = useCountUp(heroIncome, 800)
-  const animatedExpenses = useCountUp(heroExpenses, 800)
-  // The eased count-up's last frame can land a hair off the target (floating-point
-  // rounding): once it is that close, show the exact balance
-  const balanceSettled = Math.abs(animatedBalance - heroBalance) < 0.005
-  // A balance is a state, not a change: only a negative one gets a sign
-  const balanceSign = heroBalance < 0 ? '−' : ''
-  const balanceParts = formatAmountParts(Math.abs(balanceSettled ? heroBalance : animatedBalance))
-  const balanceText = balanceParts.main
   const heroSection = (
-    <HeroCard variant="neutral">
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 8 }}>
-        <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, minWidth: 0 }}>
-          {t.dashboard.totalBalance}
-        </div>
-        {/* Quiet link to the yearly overview (was a second primary button under the card) */}
-        <button
-          type="button"
-          onClick={() => onNavigate('annual')}
-          className="hero-link"
-          aria-label={t.annual.link}
-          title={t.annual.link}
-        >
-          <CalendarRange size={15} aria-hidden /> <span className="hero-link-text">{t.annual.link}</span>
-        </button>
-      </div>
-      {/* Hero (HM, phone and desktop): the month's change is a sentence, the bar is what of the income is left (green) and spent (rose) */}
-      {dashFailed ? <div><QueryError compact onRetry={retryDash} /></div> : dashLoading ? <div><HeroAmountPlaceholder error={false} /></div> : (
-        <HeroLedger
-          figure={<HeroFigure main={`${balanceSign}${balanceText}`} rest={balanceParts.rest} />}
-          sub={<>{t.dashboard.heroMonthChange.replace('{month}', t.dashboard.monthsIn[month - 1])} <b style={{ color: monthResult < 0 ? 'var(--aurora-rose)' : 'var(--aurora-emerald)' }}>{signedAmount(monthResult)}</b></>}
-          segments={[
-            { value: Math.max(heroIncome - heroExpenses, 0), color: 'var(--aurora-emerald)' },
-            { value: heroExpenses, color: 'var(--aurora-rose)' },
-          ]}
-          cells={[
-            { key: 'in', label: t.dashboard.income, value: formatAmount(animatedIncome), dot: 'var(--aurora-emerald)', color: 'var(--aurora-emerald)', onClick: () => onNavigate('income') },
-            { key: 'out', label: t.dashboard.expenses, value: formatAmount(animatedExpenses), dot: 'var(--aurora-rose)', onClick: () => onNavigate('variable-expenses') },
-            { key: 'rate', label: t.dashboard.savingsRate, value: heroIncome > 0 ? formatPercent(Math.round(((heroIncome - heroExpenses) / heroIncome) * 100)) : '—', color: heroIncome > 0 && heroExpenses > heroIncome ? 'var(--aurora-rose)' : undefined },
-          ]}
-        />
-      )}
-    </HeroCard>
+    <BalanceCard
+      month={month} year={year} scope={dashView}
+      balance={heroBalance} income={heroIncome} expenses={heroExpenses}
+      loading={dashLoading} failed={dashFailed} onRetry={retryDash}
+      onMonthChange={onMonthChange}
+    />
   )
 
   // Monthly charges that look like subscriptions: one collapsed row under the
@@ -388,7 +312,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
   const upcomingCardOf = (max: number) => (
       <GlassCard radius={20}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 }}>
-          <h3 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }}>{t.dashboard.upcomingPayments}</h3>
+          <h3 className="card-title">{t.dashboard.upcomingPayments}</h3>
           {upcomingFixed.length > 0 && !familyView && (
             <button
               onClick={() => onNavigate('fixed-expenses')}
@@ -455,9 +379,13 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
       </GlassCard>
   )
 
-  const budgetCardOf = (wide: boolean) => (
+  // Pace only for the running month: a closed one is simply spent, a future one empty
+  const budgetExpected = isCurrentMonth && !dashLoading
+    ? budgetPace({ statuses: limitedBudgetStatuses, categories, monthFixed: allMonthFixedExpenses, dueFixed: fixedExpenses, day: dayOfMonth, daysInMonth, family: familyView })
+    : undefined
+  const budgetCard = (
       <BudgetAttentionCard
-        wide={wide}
+        expected={budgetExpected}
         showScope={familyView}
         title={t.dashboard.budget}
         items={limitedBudgetStatuses}
@@ -501,9 +429,8 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
       : { label: t.dashboard.fcVarAll, amount: minus(isFutureMonth ? totalVariable : variableSoFar) },
     ...(isCurrentMonth ? [{ label: t.dashboard.fcVarRest, sub: t.dashboard.fcVarRestSub, amount: minus(variableRest), tone: 'estimate' as const }] : []),
   ]
-  const forecastCardOf = (compact: boolean) => (
+  const forecastCard = (
       <ForecastCard
-        compact={compact}
         title={isCurrentMonth || isFutureMonth ? t.dashboard.forecastTitle : t.dashboard.monthEnd}
         note={isCurrentMonth ? pluralText(daysInMonth - dayOfMonth, t.dashboard.daysLeft, locale) : undefined}
         rows={forecastRows}
@@ -517,47 +444,13 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
       />
   )
 
-  const savingsCardOf = (compact: boolean) => (user?.savings_enabled && savingsGoals.length > 0) && (
-        <GlassCard radius={20}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-            <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }}>{t.savings.dashboardTitle}</p>
-            <button
-              className="card-link hit-44"
-              onClick={() => onNavigate('savings')}
-            >
-              {t.savings.viewAll}
-            </button>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {savingsGoals.slice(0, 3).map(goal => {
-              const pct = goal.targetAmount > 0 ? Math.min((goal.savedAmount / goal.targetAmount) * 100, 100) : 0
-              const pctLabel = pct >= 100 ? t.savings.doneChip : formatPercent(Math.floor(pct))
-              return (
-                <div key={goal.id}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: compact ? 0 : 4 }}>
-                    <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', display: 'flex', alignItems: 'center', gap: 5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {(() => { const Icon = SAVINGS_ICON_MAP[goal.icon ?? ''] ?? Target; return <Icon size={13} color={goal.color ?? 'var(--aurora-violet)'} strokeWidth={1.8} style={{ flexShrink: 0 }} /> })()}
-                      {goal.name}
-                    </span>
-                    <span style={{ fontSize: 13, fontFamily: "'Outfit', sans-serif", color: pct >= 100 ? 'var(--aurora-emerald)' : 'var(--aurora-lo)', fontWeight: 600, flexShrink: 0, marginLeft: 8 }}>{pctLabel}</span>
-                  </div>
-                  {!compact && <div style={{ height: 6, borderRadius: 99, background: 'var(--aurora-gline)', overflow: 'hidden' }}>
-                    <div style={{ height: '100%', borderRadius: 99, width: `${pct}%`, background: goal.color ?? 'var(--aurora-violet)', transition: 'width 0.4s' }} />
-                  </div>}
-                </div>
-              )
-            })}
-          </div>
-        </GlassCard>
+  const savingsCard = user?.savings_enabled && savingsGoals.length > 0 && (
+    <SavingsCard goals={savingsGoals} onShowAll={() => onNavigate('savings')} onChanged={reloadSavings} />
   )
 
   // U11: days 1–7, under the hero, leads to the month close (hidden once opened or closed)
   const monthCloseStrip = <MonthCloseStrip onOpen={() => onNavigate('month-close')} />
 
-  // Desktop panel: payments first (the panel sits beside the balance), then
-  // the month-end estimate. The budget is the full width of the left column
-  // under the charts, so both columns end about level (D1, 2026-12-09).
-  const rightPanelCards = <>{upcomingCardOf(4)}{forecastCardOf(false)}{savingsCardOf(false)}</>
   // Phone: every card is short, the detail opens in place (audit 2026-12-28)
   const showLessBtn = (onClick: () => void) => (
     <button type="button" className="card-link hit-44" onClick={onClick} style={{ alignSelf: 'center' }}>{t.dashboard.showLess}</button>
@@ -569,7 +462,7 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
   const mobileHeatmap = heatmapOpen ? <>{heatmapCard}{showLessBtn(() => setHeatmapOpen(false))}</> : (
     <GlassCard radius={20} style={{ padding: '4px 16px' }}>
       <button type="button" className="fold-btn" aria-expanded={false} onClick={() => setHeatmapOpen(true)}>
-        <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14 }}>{t.dashboard.heatmapTitle}</span>
+        <span className="card-title">{t.dashboard.heatmapTitle}</span>
         <ChevronDown size={16} aria-hidden />
       </button>
     </GlassCard>
@@ -604,55 +497,37 @@ export function Dashboard({ month, year, onNavigate, dashView, budgetTemplateOff
           MOBILE LAYOUT
       ════════════════════════════════════════ */}
       <div className="flex flex-col gap-4 lg:hidden" style={{ paddingBottom: 'var(--page-pad-bottom)' }}>
-        <div>{greetingRow}</div>
         {heroSection}
         {monthCloseStrip}
-        {/* Daily-use order: balance → month end → upcoming payments → budget → spending → savings */}
-        {forecastCardOf(true)}
+        {budgetCard}
+        {savingsCard}
+        {forecastCard}
         {upcomingCardOf(3)}
         {subscriptionHints}
-        {budgetCardOf(false)}
         {mobileDonut}
-        {savingsCardOf(true)}
         {mobileHeatmap}
       </div>
 
       {/* ════════════════════════════════════════
           DESKTOP LAYOUT
       ════════════════════════════════════════ */}
-      {/* Two rows: the greeting sits over the left column only, so the right
-          panel starts level with the hero card, not with the greeting */}
-      <div className="hidden lg:grid items-start w-full" style={{ gridTemplateColumns: 'minmax(0, 1fr) 320px', columnGap: 24, rowGap: 20, marginTop: 8 }}>
-
-        <div style={{ gridColumn: 1, gridRow: 1, minWidth: 0 }}>{greetingDesktop}</div>
-
-        {/* LEFT */}
-        <div style={{ gridColumn: 1, gridRow: 2, display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0, overflowX: 'hidden' }}>
+      {/* Three columns, each its own stack, so cards of different heights leave no holes */}
+      <div className="hidden lg:grid items-start w-full" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 16 }}>
+        <div style={column}>
           {heroSection}
           {monthCloseStrip}
           {subscriptionHints}
-          <div className="grid grid-cols-2 items-stretch" style={{ gap: 16 }}>
-            {heatmapCard}
-            {pieChartCard}
-          </div>
-          {budgetCardOf(true)}
+          {heatmapCard}
         </div>
-
-        {/* RIGHT panel: the cards themselves, no frame around them */}
-        <div
-          style={{
-            gridColumn: 2,
-            gridRow: 2,
-            minWidth: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 16,
-            alignSelf: 'flex-start',
-          }}
-        >
-          {rightPanelCards}
+        <div style={column}>
+          {budgetCard}
+          {pieChartCard}
         </div>
-
+        <div style={column}>
+          {savingsCard}
+          {forecastCard}
+          {upcomingCardOf(4)}
+        </div>
       </div>
 
     </div>

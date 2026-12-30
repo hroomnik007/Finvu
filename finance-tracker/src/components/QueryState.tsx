@@ -45,8 +45,8 @@ export function QueryError({ onRetry, compact = false }: { onRetry: () => unknow
           style={{
             display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0,
             padding: '9px 16px', borderRadius: 12, border: 'none', cursor: 'pointer',
-            background: 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))',
-            color: '#fff', fontWeight: 700, fontSize: 13, fontFamily: "'Manrope', sans-serif",
+            background: 'var(--aurora-fill)',
+            color: 'var(--aurora-on-fill)', fontWeight: 700, fontSize: 13, fontFamily: "'Manrope', sans-serif",
             marginTop: compact ? 0 : 6,
           }}
         >

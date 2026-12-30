@@ -135,9 +135,9 @@ export function AdminLoginPage({ onSuccess }: AdminLoginPageProps) {
               style={{
                 marginTop: 4,
                 height: 48, width: '100%',
-                background: loading ? 'var(--aurora-glass)' : 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))',
+                background: loading ? 'var(--aurora-glass)' : 'var(--aurora-fill)',
                 border: 'none', borderRadius: 16,
-                color: 'white', fontSize: 14, fontWeight: 700,
+                color: 'var(--aurora-on-fill)', fontSize: 14, fontWeight: 700,
                 cursor: loading ? 'default' : 'pointer',
                 boxShadow: loading ? 'none' : '0 4px 20px color-mix(in srgb, var(--aurora-violet) 40%, transparent)',
                 opacity: loading ? 0.7 : 1,

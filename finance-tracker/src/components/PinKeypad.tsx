@@ -38,7 +38,7 @@ export function PinKeypad({ length, digits, shake, disabled, onKey }: PinKeypadP
             key={i}
             style={{
               width: 14, height: 14, borderRadius: '50%',
-              background: i < digits ? 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))' : 'transparent',
+              background: i < digits ? 'var(--aurora-fill)' : 'transparent',
               border: i < digits ? '1.5px solid transparent' : '1.5px solid var(--aurora-gline)',
               transition: 'all 0.15s',
             }}

@@ -132,7 +132,7 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
         style={glassInputStyle}
       />
       <button onClick={handleDeposit} disabled={saving || !((parseAmountInput(depositInput) ?? 0) > 0)} aria-busy={saving}
-        style={{ padding: '0 18px', borderRadius: 14, background: 'var(--aurora-violet)', color: '#fff', fontSize: 14, fontWeight: 700, border: 'none', cursor: saving ? 'not-allowed' : 'pointer', fontFamily: "'Outfit', sans-serif", opacity: saving ? 0.7 : 1 }}>
+        style={{ padding: '0 18px', borderRadius: 14, background: 'var(--aurora-fill)', color: 'var(--aurora-on-fill)', fontSize: 14, fontWeight: 700, border: 'none', cursor: saving ? 'not-allowed' : 'pointer', fontFamily: "'Outfit', sans-serif", opacity: saving ? 0.7 : 1 }}>
         {saving ? t.common.saving : t.common.save}
       </button>
       <button onClick={() => { setDepositMode(false); setDepositInput('') }}
@@ -244,7 +244,7 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
 
           {!isMember && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 20 }}>
-              <button type="button" onClick={archive} disabled={saving} aria-busy={saving} style={{ ...actionBtn, background: 'var(--aurora-violet)', color: '#fff', opacity: saving ? 0.7 : 1 }}>
+              <button type="button" onClick={archive} disabled={saving} aria-busy={saving} style={{ ...actionBtn, background: 'var(--aurora-fill)', color: 'var(--aurora-on-fill)', opacity: saving ? 0.7 : 1 }}>
                 {goal.archived ? t.savings.unarchiveBtn : t.savings.archiveBtn}
               </button>
               {!goal.archived && onRaiseTarget && (
@@ -303,7 +303,7 @@ export function SavingsDetailModal({ goal, deposits = [], onClose, onEdit, onDel
           {depositMode ? depositInputEl : (
             <>
               <button onClick={() => setDepositMode(true)}
-                style={{ width: '100%', height: 44, borderRadius: 14, background: 'var(--aurora-violet)', color: '#fff', fontSize: 14, fontWeight: 700, border: 'none', cursor: 'pointer', fontFamily: "'Outfit', sans-serif", display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                style={{ width: '100%', height: 44, borderRadius: 14, background: 'var(--aurora-fill)', color: 'var(--aurora-on-fill)', fontSize: 14, fontWeight: 700, border: 'none', cursor: 'pointer', fontFamily: "'Outfit', sans-serif", display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                 <Plus size={15} strokeWidth={2.4} /> {t.savings.depositBtn}
               </button>
               {!isMember && <div style={{ display: 'grid', gridTemplateColumns: onDelete ? 'repeat(3, minmax(0, 1fr))' : 'repeat(2, minmax(0, 1fr))', gap: 6, marginTop: 6 }}>

@@ -20,7 +20,7 @@ import { MemberAvatar } from './MemberAvatar'
 const GOAL_INVITES_KEY = ['goalInvites'] as const
 
 const font = "'Manrope', sans-serif"
-const primaryBtn: React.CSSProperties = { height: 36, padding: '0 16px', borderRadius: 11, border: 'none', background: 'var(--aurora-violet)', color: '#fff', fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, cursor: 'pointer' }
+const primaryBtn: React.CSSProperties = { height: 36, padding: '0 16px', borderRadius: 11, border: 'none', background: 'var(--aurora-fill)', color: 'var(--aurora-on-fill)', fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, cursor: 'pointer' }
 const quietBtn: React.CSSProperties = { height: 36, padding: '0 14px', borderRadius: 11, border: 'none', background: 'var(--aurora-glass)', color: 'var(--aurora-hi)', fontFamily: font, fontSize: 13, fontWeight: 600, cursor: 'pointer' }
 
 /** Invitations waiting for the signed-in user; accepting opens the goal. */

@@ -306,7 +306,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, paddingBottom: 'var(--page-pad-bottom-nofab)' }}>
 
       {/* ── Hero card ── */}
-      <HeroCard variant="neutral">
+      <HeroCard variant="household">
         {/* Avatar stack top-right */}
         <div style={{ position: 'absolute', top: 0, right: 0, display: 'flex' }}>
           {(householdData?.members ?? []).slice(0, 4).map((m, i) => (
@@ -315,7 +315,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
             </div>
           ))}
           {memberCount > 4 && (
-            <div style={{ marginLeft: -10, width: 34, height: 34, borderRadius: '50%', background: 'color-mix(in srgb, var(--aurora-violet) 25%, transparent)', border: '2px solid var(--aurora-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'white', zIndex: 5 }}>
+            <div style={{ marginLeft: -10, width: 34, height: 34, borderRadius: '50%', background: 'color-mix(in srgb, var(--aurora-violet) 25%, transparent)', border: '2px solid var(--aurora-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-hi)', zIndex: 5 }}>
               +{memberCount - 4}
             </div>
           )}
@@ -329,12 +329,12 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
           figure={<HeroFigure main={`${monthResult >= 0 ? '+' : '−'}${formatAmountParts(Math.abs(animatedResult)).main}`} rest={formatAmountParts(Math.abs(animatedResult)).rest} />}
           sub={totalIncome > 0 ? <>{t.dashboard.savingsRate} <b style={{ color: savingsRate >= 0 ? 'var(--aurora-emerald)' : 'var(--aurora-rose)' }}>{formatPercent(savingsRate)}</b></> : undefined}
           segments={[
-            { value: Math.max(totalIncome - totalExpenses, 0), color: 'var(--aurora-emerald)' },
-            { value: totalExpenses, color: 'var(--aurora-rose)' },
+            { value: Math.max(totalIncome - totalExpenses, 0), color: 'var(--aurora-in)' },
+            { value: totalExpenses, color: 'var(--aurora-out)' },
           ]}
           cells={[
-            { key: 'in', label: ht.totalIncomeStat, value: formatAmount(totalIncome), dot: 'var(--aurora-emerald)', color: 'var(--aurora-emerald)' },
-            { key: 'out', label: ht.totalExpensesStat, value: formatAmount(totalExpenses), dot: 'var(--aurora-rose)' },
+            { key: 'in', label: ht.totalIncomeStat, value: formatAmount(totalIncome), dot: 'var(--aurora-in)', color: 'var(--aurora-emerald)' },
+            { key: 'out', label: ht.totalExpensesStat, value: formatAmount(totalExpenses), dot: 'var(--aurora-out)' },
             { key: 'members', label: ht.membersSection, value: memberCount },
           ]}
         />
@@ -362,7 +362,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
               {householdData.invite_code && (
                 <button
                   onClick={() => setInviteOpen(true)}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 14px', borderRadius: 10, border: 'none', background: 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))', color: 'white', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: "'Outfit', sans-serif", whiteSpace: 'nowrap' }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 14px', borderRadius: 10, border: 'none', background: 'var(--aurora-fill)', color: 'var(--aurora-on-fill)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: "'Outfit', sans-serif", whiteSpace: 'nowrap' }}
                 >
                   <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                   {ht.inviteMember}
@@ -650,7 +650,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
           </div>
           <button
             onClick={handleCopy}
-            style={{ display: 'flex', alignItems: 'center', gap: 8, height: 48, padding: '0 32px', borderRadius: 14, background: copied ? 'rgba(52,211,153,0.15)' : 'linear-gradient(135deg,var(--aurora-violet),var(--aurora-fuchsia))', color: copied ? 'var(--aurora-emerald)' : 'white', fontSize: 15, fontWeight: 600, border: copied ? '1px solid rgba(52,211,153,0.3)' : 'none', cursor: 'pointer', fontFamily: "'Outfit', sans-serif", transition: 'all 0.2s', width: '100%', justifyContent: 'center' }}
+            style={{ display: 'flex', alignItems: 'center', gap: 8, height: 48, padding: '0 32px', borderRadius: 14, background: copied ? 'rgba(52,211,153,0.15)' : 'var(--aurora-fill)', color: copied ? 'var(--aurora-emerald)' : 'var(--aurora-on-fill)', fontSize: 15, fontWeight: 600, border: copied ? '1px solid rgba(52,211,153,0.3)' : 'none', cursor: 'pointer', fontFamily: "'Outfit', sans-serif", transition: 'all 0.2s', width: '100%', justifyContent: 'center' }}
           >
             {copied ? <><Check size={16} /> {ht.copied}</> : <><Copy size={16} /> {ht.copyCodeBtn}</>}
           </button>

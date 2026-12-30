@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login, openFromSidebar } from './helpers'
+import { login, openFromMenu } from './helpers'
 
 // Every page opens and renders without an uncaught error
 test('all main pages open without a crash', async ({ page }) => {
@@ -18,7 +18,7 @@ test('all main pages open without a crash', async ({ page }) => {
     [['Prehľad'], /Celkový zostatok/],
   ]
   for (const [path, marker] of pages) {
-    await openFromSidebar(page, ...path)
+    await openFromMenu(page, ...path)
     await expect(page.locator('main').getByText(marker).locator('visible=true').first()).toBeVisible()
   }
 
