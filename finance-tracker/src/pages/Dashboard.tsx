@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react'
 import { CompactModal } from '../components/CompactModal'
 import { DateInput } from '../components/DateInput'
 import { useQuery } from '@tanstack/react-query'
-import { CalendarRange, CheckCircle2, ChevronDown, Tag } from 'lucide-react'
+import { CalendarRange, CheckCircle2, Tag } from 'lucide-react'
 import { ExpenseHeatmap } from '../components/ExpenseHeatmap'
 import { CategoryDonutCard } from '../components/CategoryDonutCard'
 import { MonthCloseStrip } from '../components/MonthCloseStrip'
@@ -29,6 +29,7 @@ import { pluralText } from '../utils/plural'
 import { useAuth } from '../context/AuthContext'
 import { getSummaryCards } from '../api/transactions'
 import { updateUserSettings } from '../api/auth'
+import { FoldHead } from '../components/FoldHead'
 import { BudgetAttentionCard } from '../components/BudgetAttentionCard'
 import { CategorySummaryCard } from '../components/CategorySummaryCard'
 import { useBudgetStatus } from '../hooks/useBudgetStatus'
@@ -299,13 +300,14 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
     )
   )
 
-  const heatmapCard = (
+  const heatmapCardOf = (onFold?: () => void) => (
     <ExpenseHeatmap
       expenses={variableExpenses}
       month={month}
       year={year}
       categories={categories}
       onNavigate={onNavigate}
+      onFold={onFold}
     />
   )
 
@@ -453,19 +455,13 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
   const monthCloseStrip = <MonthCloseStrip onOpen={() => onNavigate('month-close')} />
 
   // Phone: every card is short, the detail opens in place (audit 2026-12-28)
-  const showLessBtn = (onClick: () => void) => (
-    <button type="button" className="card-link hit-44" onClick={onClick} style={{ alignSelf: 'center' }}>{t.dashboard.showLess}</button>
-  )
-  const mobileDonut = donutOpen
-    ? <>{pieChartCard}{showLessBtn(() => setDonutOpen(false))}</>
-    : dashLoading || dashFailed || pieData.length === 0 ? pieChartCard
-    : <CategorySummaryCard data={pieData} title={familyView ? t.dashboard.topSpendingFamily : t.dashboard.topSpending} onShowAll={() => setDonutOpen(true)} />
-  const mobileHeatmap = heatmapOpen ? <>{heatmapCard}{showLessBtn(() => setHeatmapOpen(false))}</> : (
+  const topSpendingTitle = familyView ? t.dashboard.topSpendingFamily : t.dashboard.topSpending
+  const mobileDonut = dashLoading || dashFailed || pieData.length === 0 ? pieChartCard
+    : donutOpen ? <CategoryDonutCard data={pieData} title={topSpendingTitle} total={totalExpenses} onFold={() => setDonutOpen(false)} />
+    : <CategorySummaryCard data={pieData} title={topSpendingTitle} onOpen={() => setDonutOpen(true)} />
+  const mobileHeatmap = heatmapOpen ? heatmapCardOf(() => setHeatmapOpen(false)) : (
     <GlassCard radius={20} style={{ padding: '4px 16px' }}>
-      <button type="button" className="fold-btn" aria-expanded={false} onClick={() => setHeatmapOpen(true)}>
-        <span className="card-title">{t.dashboard.heatmapTitle}</span>
-        <ChevronDown size={16} aria-hidden />
-      </button>
+      <FoldHead title={t.dashboard.heatmapTitle} open={false} onToggle={() => setHeatmapOpen(true)} />
     </GlassCard>
   )
 
@@ -530,7 +526,7 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
           {savingsCard}
           {forecastCard}
           {upcomingCardOf(4)}
-          {heatmapCard}
+          {heatmapCardOf()}
         </div>
       </div>
 
