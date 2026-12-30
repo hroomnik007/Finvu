@@ -742,7 +742,7 @@ input[type=number] { -moz-appearance: textfield; }
 .soft-pill.is-filled { background: var(--aurora-fill); color: var(--aurora-on-fill); }
 .soft-pill:disabled { opacity: .5; cursor: default; }
 /* Six months, income beside expenses; every month is a button */
-.month-bars { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; padding: 8px 0 0 34px; }
+.month-bars { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; padding: 8px 0 0 42px; }
 .month-bars > button { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 0; border: none; background: none; cursor: pointer; position: relative; }
 .month-bars > button:disabled { cursor: default; opacity: .4; }
 .month-bars-pair { display: flex; align-items: flex-end; justify-content: center; gap: 3px; width: 100%; height: var(--bars-h); border-radius: 10px; }
@@ -751,7 +751,7 @@ input[type=number] { -moz-appearance: textfield; }
 .month-bars > button[aria-pressed="true"] .month-bars-label { background: var(--aurora-fill); color: var(--aurora-on-fill); }
 .month-bars-axis { position: absolute; top: 8px; left: 0; right: 0; height: var(--bars-h); pointer-events: none; }
 .month-bars-axis > span { position: absolute; left: 0; right: 0; transform: translateY(-50%); display: flex; align-items: center; gap: 6px; font-family: 'Manrope', sans-serif; font-size: 12px; color: var(--aurora-faint); }
-.month-bars-axis > span::after { content: ''; position: absolute; left: 34px; right: 0; border-top: 1px solid var(--aurora-gline); }
+.month-bars-axis > span::after { content: ''; position: absolute; left: 42px; right: 0; border-top: 1px solid var(--aurora-gline); }
 @media (hover: hover) { .month-bars > button:not(:disabled):hover .month-bars-pair { background: var(--aurora-hover); } .soft-pill:not(.is-filled):not(:disabled):hover { background: color-mix(in srgb, var(--aurora-hi) 10%, var(--aurora-soft)); } }
 .balance-cells { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 14px; padding-top: 14px; border-top: 1px solid var(--aurora-gline); }
 .fold-btn > svg { margin-left: auto; color: var(--aurora-lo); transition: transform 0.2s; }
