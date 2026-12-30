@@ -61,25 +61,19 @@ import { PWAUpdateBanner } from './components/PWAUpdateBanner'
 import { CommandPalette } from './components/CommandPalette'
 import { updateUserSettings, sessionCheck } from './api/auth'
 import { trackingStartOf } from './utils/trackingStart'
-import {
-  resolveTheme, applyAccentColor, applyBackgroundColor, bgColorStorageKey, defaultBgColor,
-  ACCENT_COLOR_KEY, DEFAULT_ACCENT_COLOR, type ThemePreference,
-} from './utils/theme'
+import { forgetPickedColors, resolveTheme, type ThemePreference } from './utils/theme'
 
 // Initialize appearance preferences from localStorage before first render
 ;(() => {
   try {
     const html = document.documentElement
-    const accent = JSON.parse(localStorage.getItem(ACCENT_COLOR_KEY) ?? 'null') as string | null
     const isMobile = window.innerWidth < 768
     const compactKey = isMobile ? 'finvu_compact_mobile' : 'finvu_compact_desktop'
     const compactDefault = isMobile ? 'true' : 'false'
     const compact = JSON.parse(localStorage.getItem(compactKey) ?? compactDefault) as boolean
     const theme = (localStorage.getItem('theme_preference') ?? 'dark') as ThemePreference
     const resolvedTheme = resolveTheme(theme)
-    applyAccentColor(accent ?? DEFAULT_ACCENT_COLOR)
-    const bgColor = JSON.parse(localStorage.getItem(bgColorStorageKey(resolvedTheme)) ?? 'null') as string | null
-    applyBackgroundColor(bgColor ?? defaultBgColor(resolvedTheme), resolvedTheme)
+    forgetPickedColors()
     html.classList.toggle('compact', compact)
     html.setAttribute('data-theme', resolvedTheme)
     html.classList.add(resolvedTheme)
@@ -175,23 +169,6 @@ function App() {
   const [fabLaunch, setFabLaunch] = useState<FabLaunch | null>(null)
   const [sharedFile, setSharedFile] = useState<File | null>(null)
   const [postLoginReady, setPostLoginReady] = useState(0)
-
-  // Re-apply the per-theme background tint whenever `data-theme` changes
-  // (theme toggle can be flipped from Topbar, Login, Settings, ForgotPassword,
-  // AuthContext, ...). `--aurora-bg` is set as an inline style so it survives
-  // the stylesheet's dark/light block switching, which means it also needs to
-  // be swapped by hand when the resolved theme itself switches.
-  useEffect(() => {
-    const html = document.documentElement
-    const reapply = () => {
-      const resolved = (html.getAttribute('data-theme') as 'dark' | 'light' | null) ?? 'dark'
-      const saved = JSON.parse(localStorage.getItem(bgColorStorageKey(resolved)) ?? 'null') as string | null
-      applyBackgroundColor(saved ?? defaultBgColor(resolved), resolved)
-    }
-    const observer = new MutationObserver(reapply)
-    observer.observe(html, { attributes: true, attributeFilter: ['data-theme'] })
-    return () => observer.disconnect()
-  }, [])
 
   useEffect(() => {
     const handler = () => setIsDesktop(window.innerWidth >= 1024)

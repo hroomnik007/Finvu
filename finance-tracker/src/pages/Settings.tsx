@@ -3,14 +3,10 @@ import { useHousehold } from '../hooks/useHousehold'
 import { appBadgeEnabled, appBadgeSupported, setAppBadgeEnabled } from '../utils/appBadge'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import {
-  Palette, Droplet, Image as ImageIcon, Bell, Shield, Database, Wallet, Monitor,
-  CalendarClock, KeyRound, Hash, ChevronRight, Check, Sun, Moon, SunMoon,
-  AlertTriangle, Trash2, RotateCcw, UserX, Ban, ArrowLeft,
-  ShieldCheck, SlidersHorizontal, CalendarRange,
+  Bell, CalendarRange, Check, ChevronLeft, Database, Palette, ShieldCheck, SlidersHorizontal, Wallet,
 } from 'lucide-react'
 import { CsvImportModal } from '../components/CsvImportModal'
 import { BackupModal } from '../components/BackupModal'
-import { GlassCard } from '../components/GlassCard'
 import { getNotificationsEnabled, setNotificationsEnabled } from '../hooks/useFixedExpenseNotifications'
 import { DialogHeader } from '../components/DialogHeader'
 import { CompactModal } from '../components/CompactModal'
@@ -20,12 +16,9 @@ import { updateWeeklyEmail, updateUserSettings } from '../api/auth'
 import { DeleteAccountModal } from '../components/DeleteAccountModal'
 import { deleteAllTransactions } from '../lib/deleteAllTransactions'
 import { createHousehold, joinHousehold, toggleHousehold } from '../api/households'
-import {
-  resolveTheme, applyAccentColor, applyBackgroundColor, bgColorStorageKey, defaultBgColor,
-  DEFAULT_ACCENT_COLOR, ACCENT_COLOR_KEY, INK_ACCENT, type ResolvedTheme,
-} from '../utils/theme'
+import { resolveTheme } from '../utils/theme'
 import { useSettingsContext } from '../context/SettingsContext'
-import { LanguageSwitcher } from '../components/LanguageSwitcher'
+import { LanguageSwitcher, languageName } from '../components/LanguageSwitcher'
 import { SettingsDropdown } from '../components/SettingsDropdown'
 import { useTranslation } from '../i18n'
 import { formatDateLocale } from '../utils/format'
@@ -37,8 +30,8 @@ import { ExportDataModal } from '../components/ExportDataModal'
 import type { ExportFormat, ExportPeriod } from '../components/ExportDataModal'
 import { apiErrorMessage } from '../utils/apiError'
 import { showErrorToast } from '../lib/toastStore'
-import { SectionCard, SectionHeader, SettingRow, ChevronRow, Toggle } from './settings/ui'
-import { currencyOptions, dateFormatOptions, ACCENT_COLORS, BACKGROUND_COLORS_DARK, BACKGROUND_COLORS_LIGHT } from './settings/constants'
+import { SectionCard, SectionRow, SettingRow, SettingSelect, SegControl, ChevronRow, Toggle } from './settings/ui'
+import { currencyOptions, dateFormatOptions } from './settings/constants'
 import { ChangePasswordModal } from './settings/ChangePasswordModal'
 import { DevicesModal } from './settings/DevicesModal'
 import { useDevicesAndSessions } from './settings/useDevicesAndSessions'
@@ -64,20 +57,17 @@ type DangerAction = 'transactions' | 'reset'
 
 type SettingsSection = 'general' | 'appearance' | 'finance' | 'notifications' | 'security' | 'data'
 
-const SECTIONS = [
-  { id: 'general' as SettingsSection, label: 'Všeobecné', icon: SlidersHorizontal },
-  { id: 'appearance' as SettingsSection, label: 'Vzhľad', icon: Palette },
-  { id: 'finance' as SettingsSection, label: 'Financie', icon: Wallet },
-  { id: 'notifications' as SettingsSection, label: 'Notifikácie', icon: Bell },
-  { id: 'security' as SettingsSection, label: 'Bezpečnosť', icon: Shield },
-  { id: 'data' as SettingsSection, label: 'Dáta', icon: Database },
+const SECTION_GROUPS = [
+  { id: 'app', sections: [{ id: 'general', icon: SlidersHorizontal }, { id: 'appearance', icon: Palette }, { id: 'notifications', icon: Bell }] },
+  { id: 'money', sections: [{ id: 'finance', icon: Wallet }, { id: 'data', icon: Database }] },
+  { id: 'account', sections: [{ id: 'security', icon: ShieldCheck }] },
 ] as const
 
 /** "V aplikácii — prídu, keď je Finvu otvorené": how the messages of a card arrive. */
 function NotifHeader({ title, note }: { title: string; note: string }) {
   return (
-    <div style={{ padding: '16px var(--card-padding, 20px) 4px' }}>
-      <h2 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }}>{title}</h2>
+    <div style={{ padding: '16px 20px 4px' }}>
+      <h2 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 16, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }}>{title}</h2>
       <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: '2px 0 0' }}>{note}</p>
     </div>
   )
@@ -103,8 +93,6 @@ export function SettingsPage() {
   const compactStorageKey = window.innerWidth < 768 ? 'finvu_compact_mobile' : 'finvu_compact_desktop'
   const compactDefault = window.innerWidth < 768
 
-  const securityRef = useRef<HTMLDivElement>(null)
-  const dataRef = useRef<HTMLDivElement>(null)
 
   const [activeSection, setActiveSection] = useState<SettingsSection>('general')
   // Mobile-only drill-down level: 'list' shows the category rows, 'detail'
@@ -150,19 +138,15 @@ export function SettingsPage() {
 
   // Apply saved appearance preferences on mount + navigate to section
   useEffect(() => {
-    const savedAccent = loadLocalPref<string>(ACCENT_COLOR_KEY, DEFAULT_ACCENT_COLOR)
     const savedCompact = loadLocalPref<boolean>(compactStorageKey, compactDefault)
     const html = document.documentElement
-    applyAccentColor(savedAccent)
     html.classList.toggle('compact', savedCompact)
 
     const section = localStorage.getItem('settings_open_section')
     if (section) {
       localStorage.removeItem('settings_open_section')
       // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot hand-off read from localStorage
-      if (section === 'security') { openMobileSection('security') }
-      else if (section === 'data') { openMobileSection('data') }
-      else if (section === 'finance') { openMobileSection('finance') }
+      if (section === 'security' || section === 'data' || section === 'finance') openMobileSection(section)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -183,28 +167,9 @@ export function SettingsPage() {
     return () => observer.disconnect()
   }, [])
 
-  const [accentColor, setAccentColorState] = useState<string>(() =>
-    loadLocalPref<string>(ACCENT_COLOR_KEY, DEFAULT_ACCENT_COLOR)
-  )
   const [compactMode, setCompactModeState] = useState<boolean>(() =>
     loadLocalPref<boolean>(compactStorageKey, compactDefault)
   )
-
-  // Resolved (dark/light) appearance the background picker should show —
-  // 'system' has no swatches of its own, it just mirrors whichever the OS
-  // currently resolves to.
-  const resolvedTheme: ResolvedTheme = resolveTheme(theme)
-  const [backgroundColor, setBackgroundColorState] = useState<string>(() =>
-    loadLocalPref<string>(bgColorStorageKey(resolvedTheme), defaultBgColor(resolvedTheme))
-  )
-
-  // Keep the displayed swatch selection in sync when the resolved theme
-  // changes (e.g. user flips Dark/Light, or OS theme changes under 'system').
-  const [bgColorTheme, setBgColorTheme] = useState(resolvedTheme)
-  if (resolvedTheme !== bgColorTheme) {
-    setBgColorTheme(resolvedTheme)
-    setBackgroundColorState(loadLocalPref<string>(bgColorStorageKey(resolvedTheme), defaultBgColor(resolvedTheme)))
-  }
 
   function handleThemeChange(next: 'dark' | 'light' | 'system') {
     setThemeState(next)
@@ -212,18 +177,6 @@ export function SettingsPage() {
     const html = document.documentElement
     html.setAttribute('data-theme', resolveTheme(next))
     updateUserSettings({ theme: next }).catch(() => { /* non-critical */ })
-  }
-
-  function handleAccentChange(color: string) {
-    setAccentColorState(color)
-    saveLocalPref(ACCENT_COLOR_KEY, color)
-    applyAccentColor(color)
-  }
-
-  function handleBackgroundChange(color: string) {
-    setBackgroundColorState(color)
-    saveLocalPref(bgColorStorageKey(resolvedTheme), color)
-    applyBackgroundColor(color, resolvedTheme)
   }
 
   function handleCompactToggle() {
@@ -515,12 +468,21 @@ export function SettingsPage() {
     data: t.settings.sectionData,
   }
 
-  // Secondary text on the mobile level-1 list, so the current state shows without opening a section
-  const sectionStatus: Partial<Record<SettingsSection, string>> = {
+  const groupLabels = { app: t.settings.groupApp, money: t.settings.groupMoney, account: t.settings.groupAccount }
+
+  // Second line of each section row: the current state, readable without opening the section
+  const notifSwitches = [notificationsEnabled, weeklyEmail, monthlyEmail, ...(appBadgeSupported() ? [appBadge] : [])]
+  const notifOn = notifSwitches.filter(Boolean).length
+  const sectionStatus: Record<SettingsSection, string> = {
+    general: [languageName(locale), dateFormatOptions(locale).find(o => o.value === settings.dateFormat)?.label].filter(Boolean).join(' · '),
     appearance: theme === 'light' ? t.settings.themeLight : theme === 'system' ? t.settings.themeSystem : t.settings.themeDark,
-    finance: settings.currency || 'EUR',
-    notifications: notificationsEnabled ? t.settings.statusOn : t.settings.statusOff,
-    security: t.settings.securityStatus.replace('{state}', hasPin ? t.settings.statusOn : t.settings.statusOff),
+    finance: [
+      CURRENCIES.find(c => c.value === settings.currency)?.label ?? 'EUR',
+      ...(savingsEnabled ? [t.settings.savingsTitle] : []),
+    ].join(' · '),
+    notifications: notifOn === 0 ? t.settings.notifNoneOn : (notifSwitches.length === 4 ? t.settings.notifOnOf4 : t.settings.notifOnOf3).replace('{on}', String(notifOn)),
+    security: hasPin ? t.settings.pinOn : t.settings.pinOff,
+    data: t.settings.dataStatus,
   }
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -528,191 +490,69 @@ export function SettingsPage() {
   return (
     <div className="w-full" style={{ paddingBottom: 'var(--page-pad-bottom-nofab)' }}>
 
-      {/* Settings page header — desktop: the title is in the top bar.
-          Mobile: plain title on the level-1 list, back-arrow + category
-          name once drilled into a level-2 sub-page. */}
-
-      <div className="lg:hidden">
-        {mobileLevel === 'list' ? (
-          <h1 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 22, fontWeight: 700, color: 'var(--aurora-hi)', letterSpacing: '-0.3px', margin: '0 0 16px' }}>{t.settings.title}</h1>
-        ) : (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '0 0 16px' }}>
-            <button
-              onClick={backToSectionList}
-              aria-label={t.common.back}
-              style={{ width: 32, height: 32, borderRadius: '50%', background: 'var(--aurora-glass)', border: '1px solid transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--aurora-hi)', cursor: 'pointer', flexShrink: 0 }}
-            >
-              <ArrowLeft size={16} />
-            </button>
-            <h1 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 20, fontWeight: 700, color: 'var(--aurora-hi)', letterSpacing: '-0.3px', margin: 0 }}>{sectionLabels[activeSection]}</h1>
-          </div>
+      {/* Phone: the title, or the section's name with a way back once a section is open.
+          On desktop the title is in the top bar. */}
+      <div className="flex lg:hidden" style={{ alignItems: 'center', minHeight: 44, marginBottom: 10 }}>
+        {mobileLevel === 'detail' && (
+          <button type="button" onClick={backToSectionList} aria-label={t.common.back} className="settings-back">
+            <ChevronLeft size={24} aria-hidden />
+          </button>
         )}
+        <h1 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 22, fontWeight: 700, color: 'var(--aurora-hi)', letterSpacing: '-0.3px', margin: 0 }}>
+          {mobileLevel === 'detail' ? sectionLabels[activeSection] : t.settings.title}
+        </h1>
       </div>
 
       <div className="settings-grid">
 
-        {/* Desktop-only: vertical tab list, left rail */}
-        <div className="hidden lg:block" style={{ position: 'sticky', top: 0 }}>
-          <GlassCard radius={18} style={{ padding: 8, display: 'flex', flexDirection: 'column', gap: 2 }}>
-            {SECTIONS.map(s => {
-              const Icon = s.icon
-              const isActive = activeSection === s.id
-              return (
-                <button
-                  key={s.id}
-                  onClick={() => setActiveSection(s.id)}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: 8, width: '100%',
-                    padding: '10px 14px', borderRadius: 12,
-                    background: isActive ? 'var(--aurora-fill)' : 'transparent',
-                    border: '1px solid transparent',
-                    color: isActive ? 'var(--aurora-on-fill)' : 'var(--aurora-lo)',
-                    fontFamily: "'Manrope', sans-serif",
-                    fontSize: 13, fontWeight: 600, textAlign: 'left',
-                    cursor: 'pointer', transition: 'all 0.15s',
-                  }}
-                >
-                  <Icon size={14} strokeWidth={2} />
-                  {sectionLabels[s.id]}
-                </button>
-              )
-            })}
-          </GlassCard>
-        </div>
-
-        <div style={{ minWidth: 0 }}>
-
-          {/* Mobile-only: level-1 grouped category list — hidden once drilled into a sub-page */}
-          {mobileLevel === 'list' && (
-            <div className="flex lg:hidden" style={{ flexDirection: 'column', gap: 16, marginBottom: 16 }}>
+        {/* Section list. Phone: the first level, hidden while a section is open. Desktop: always on the left. */}
+        <nav aria-label={t.settings.title} className={`settings-list ${mobileLevel === 'detail' ? 'hidden lg:flex' : 'flex'}`}>
+          {SECTION_GROUPS.map(group => (
+            <div key={group.id}>
+              <h2 className="settings-group">{groupLabels[group.id]}</h2>
               <SectionCard>
-                <div className="divide-y divide-white/[0.04]">
-                  {SECTIONS.map(s => (
-                    <ChevronRow
-                      key={s.id}
-                      icon={s.icon}
-                      iconColor="var(--aurora-violet)"
-                      iconBg="color-mix(in srgb, var(--aurora-violet) 12%, transparent)"
-                      label={sectionLabels[s.id]}
-                      sublabel={sectionStatus[s.id]}
-                      onClick={() => openMobileSection(s.id)}
+                <div className="settings-rows">
+                  {group.sections.map(({ id, icon }) => (
+                    <SectionRow
+                      key={id} icon={icon} label={sectionLabels[id]} status={sectionStatus[id]} current={activeSection === id}
+                      onClick={() => { if (window.innerWidth >= 1024) setActiveSection(id); else openMobileSection(id) }}
                     />
                   ))}
                 </div>
               </SectionCard>
             </div>
-          )}
+          ))}
+        </nav>
 
-          {/* Content — desktop: always visible. Mobile: only once drilled into a level-2 sub-page. */}
-          <div className={`settings-content ${mobileLevel === 'list' ? 'hidden lg:flex lg:flex-col' : 'flex flex-col'}`} style={{ gap: 16 }}>
+        <div className={`settings-content ${mobileLevel === 'list' ? 'hidden lg:flex' : 'flex'}`} style={{ minWidth: 0, flexDirection: 'column', gap: 16 }}>
+          <h2 className="settings-title hidden lg:block">{sectionLabels[activeSection]}</h2>
 
           {/* ── APPEARANCE SECTION ── */}
           {activeSection === 'appearance' && (
-            <>
-              {/* Card 1: Téma */}
-              <SectionCard>
-                <div className="divide-y divide-white/[0.04] lg:grid lg:grid-cols-2 lg:gap-x-6 lg:divide-y-0">
-                  <SettingRow label={t.settings.theme} sublabel={t.settings.themeSubtitle}>
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      {([
-                        { id: 'dark', icon: Moon, label: t.settings.themeDark },
-                        { id: 'light', icon: Sun, label: t.settings.themeLight },
-                        { id: 'system', icon: SunMoon, label: t.settings.themeSystem },
-                      ] as const).map(({ id, icon: Icon, label }) => (
-                        <button
-                          key={id}
-                          onClick={() => handleThemeChange(id)}
-                          style={{
-                            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
-                            padding: '8px 12px', borderRadius: 12, cursor: 'pointer',
-                            border: theme === id ? '2px solid var(--aurora-violet)' : '1px solid transparent',
-                            background: theme === id ? 'color-mix(in srgb, var(--aurora-violet) 12%, transparent)' : 'var(--aurora-glass)',
-                            color: theme === id ? 'var(--aurora-violet-text)' : 'var(--aurora-lo)',
-                            minWidth: 56, transition: 'all 0.15s', fontFamily: "'Manrope', sans-serif",
-                          }}
-                        >
-                          <Icon size={16} />
-                          <span style={{ fontSize: 13, fontWeight: theme === id ? 600 : 400 }}>{label}</span>
-                        </button>
-                      ))}
-                    </div>
+            <SectionCard>
+                <div className="settings-rows">
+                  <SettingRow label={t.settings.theme} sublabel={t.settings.themeSubtitle} stack>
+                    <SegControl
+                      value={theme}
+                      options={[
+                        { value: 'light', label: t.settings.themeLight },
+                        { value: 'dark', label: t.settings.themeDark },
+                        { value: 'system', label: t.settings.themeSystem },
+                      ]}
+                      onChange={handleThemeChange}
+                    />
                   </SettingRow>
                   <SettingRow label={t.settings.compactMode} sublabel={t.settings.compactModeSubtitle}>
                     <Toggle checked={compactMode} onChange={handleCompactToggle} />
                   </SettingRow>
                 </div>
               </SectionCard>
-
-              {/* Card 2: Farba tlačidiel */}
-              <SectionCard>
-                <SectionHeader icon={Droplet} label={t.settings.accentColor} />
-                <div style={{ padding: '12px 20px 16px' }}>
-                  <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', marginBottom: 14, marginTop: 0 }}>{t.settings.accentColorDescription}</p>
-                  <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                    {ACCENT_COLORS.map(c => (
-                      <button
-                        key={c.value}
-                        onClick={() => handleAccentChange(c.value)}
-                        title={t.settings[c.name]}
-                        aria-label={t.settings[c.name]}
-                        style={{
-                          width: 32, height: 32, borderRadius: '50%', cursor: 'pointer',
-                          border: 'none', backgroundColor: c.value === INK_ACCENT ? 'var(--aurora-hi)' : c.value, flexShrink: 0,
-                          outline: accentColor === c.value ? `3px solid ${c.value === INK_ACCENT ? 'var(--aurora-hi)' : c.value}` : 'none',
-                          outlineOffset: 3, transition: 'transform 0.15s',
-                          display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        }}
-                        className="hover:scale-110"
-                      >
-                        {accentColor === c.value && (
-                          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                            <path d="M2.5 7L5.5 10L11.5 4" stroke={c.value === INK_ACCENT ? 'var(--aurora-bg)' : '#fff'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                          </svg>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </SectionCard>
-
-              {/* Card 3: Pozadie */}
-              <SectionCard>
-                <SectionHeader icon={ImageIcon} label={t.settings.backgroundColor} />
-                <div style={{ padding: '12px 20px 16px' }}>
-                  <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', marginBottom: 14, marginTop: 0 }}>{t.settings.backgroundColorDescription}</p>
-                  <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                    {(resolvedTheme === 'light' ? BACKGROUND_COLORS_LIGHT : BACKGROUND_COLORS_DARK).map(c => (
-                      <button
-                        key={c.value}
-                        onClick={() => handleBackgroundChange(c.value)}
-                        title={c.name}
-                        style={{
-                          width: 36, height: 36, borderRadius: 9, cursor: 'pointer',
-                          border: '1px solid var(--aurora-gline)', backgroundColor: c.value, flexShrink: 0,
-                          boxShadow: backgroundColor === c.value ? '0 0 0 2px var(--aurora-panel), 0 0 0 4px var(--aurora-violet)' : 'none',
-                          transition: 'transform 0.15s',
-                          display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        }}
-                        className="hover:scale-110"
-                      >
-                        {backgroundColor === c.value && (
-                          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                            <path d="M2.5 7L5.5 10L11.5 4" stroke="var(--aurora-hi)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                          </svg>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </SectionCard>
-            </>
           )}
 
           {/* ── GENERAL SECTION: language, date format, start page ── */}
           {activeSection === 'general' && (
-            <div className="settings-general-compact">
               <SectionCard>
-                <div className="divide-y divide-white/[0.04]">
+                <div className="settings-rows">
                   <SettingRow label={t.settings.language} sublabel={t.settings.languageNote}>
                     <LanguageSwitcher
                       variant="full"
@@ -732,12 +572,10 @@ export function SettingsPage() {
 
                   {/* Saved as soon as it is picked */}
                   <SettingRow label={t.profile.defaultPage} sublabel={t.settings.defaultPageSubtitle}>
-                    <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                      <select
+                    <SettingSelect
                         value={defaultPage}
                         onChange={e => void handleDefaultPageChange(e.target.value)}
-                        style={{ appearance: 'none' as const, background: 'transparent', border: 'none', outline: 'none', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, cursor: 'pointer', paddingRight: 18, colorScheme: 'var(--aurora-color-scheme)', accentColor: 'var(--accent-color)' }}
-                      >
+                    >
                         {([
                           ['dashboard', t.nav.overview],
                           ['income', t.nav.income],
@@ -746,26 +584,18 @@ export function SettingsPage() {
                           ['categories', t.nav.categories],
                           ['savings', t.nav.savings],
                         ] as const).map(([value, label]) => (
-                          <option key={value} value={value} style={{ background: 'var(--aurora-panel)', color: 'var(--aurora-hi)' }}>{label}</option>
+                          <option key={value} value={value}>{label}</option>
                         ))}
-                      </select>
-                      <ChevronRight size={14} style={{ position: 'absolute', right: 0, color: 'var(--aurora-faint)', pointerEvents: 'none' }} />
-                    </div>
+                    </SettingSelect>
                   </SettingRow>
                 </div>
               </SectionCard>
-            </div>
           )}
 
           {/* ── FINANCE SECTION ── */}
           {activeSection === 'finance' && (
-            <>
-              {/* Section 1: Mena a začiatok týždňa */}
-              <div className="settings-general-compact">
               <SectionCard>
-                {/* One layout for all widths: label left, control right (the desktop
-                    2x2 grid put each small control inside a big sunken box) */}
-                <div className="divide-y divide-white/[0.04]">
+                <div className="settings-rows">
                   <SettingRow label={t.settings.currency}>
                     <SettingsDropdown
                       value={settings.currency}
@@ -775,52 +605,23 @@ export function SettingsPage() {
                   </SettingRow>
 
                   <SettingRow label={t.settings.firstDayOfWeek}>
-                    <div style={{ display: 'flex', background: 'var(--aurora-glass)', borderRadius: 10, padding: 3, border: '1px solid transparent' }}>
-                      {(['monday', 'sunday'] as const).map((day, i) => (
-                        <button
-                          key={day}
-                          onClick={() => updateSettings({ firstDayOfWeek: day })}
-                          style={{
-                            padding: '5px 16px', borderRadius: 7, fontSize: 13,
-                            fontWeight: settings.firstDayOfWeek === day ? 600 : 400,
-                            background: settings.firstDayOfWeek === day ? 'var(--aurora-fill)' : 'transparent',
-                            color: settings.firstDayOfWeek === day ? 'var(--aurora-on-fill)' : 'var(--aurora-lo)',
-                            border: 'none', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", transition: 'all 0.15s',
-                          }}
-                        >
-                          {i === 0 ? t.daysShort[0] : t.daysShort[6]}
-                        </button>
-                      ))}
-                    </div>
+                    <SegControl
+                      value={settings.firstDayOfWeek === 'sunday' ? 'sunday' : 'monday'}
+                      options={[{ value: 'monday', label: t.daysShort[0] }, { value: 'sunday', label: t.daysShort[6] }]}
+                      onChange={day => updateSettings({ firstDayOfWeek: day })}
+                    />
                   </SettingRow>
-                </div>
-
-              </SectionCard>
-              </div>
-
-              {/* Section: Sledovanie od dátumu */}
-              <SectionCard>
-                <ChevronRow
-                  icon={CalendarClock}
-                  iconColor="var(--aurora-violet)"
-                  iconBg="color-mix(in srgb, var(--aurora-violet) 12%, transparent)"
-                  label={t.settings.trackingStartLabel}
-                  sublabel={user?.tracking_start_date ? formatDateLocale(user.tracking_start_date, locale, { day: 'numeric', month: 'long', year: 'numeric' }) : t.common.notSet}
-                  onClick={() => setTrackingModalOpen(true)}
-                />
-              </SectionCard>
-
-              {/* Section: Rodinné financie + Sporenie — side by side on desktop */}
-              <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:gap-5 lg:items-start">
-              <SectionCard>
-                <div className="divide-y divide-white/[0.04]">
+                  <ChevronRow
+                    label={t.settings.trackingStartLabel}
+                    sublabel={user?.tracking_start_date ? formatDateLocale(user.tracking_start_date, locale, { day: 'numeric', month: 'long', year: 'numeric' }) : t.common.notSet}
+                    onClick={() => setTrackingModalOpen(true)}
+                  />
                   <SettingRow label={t.settings.householdTitle} sublabel={!householdId ? t.settings.householdSubtitleNew : household ? t.settings.householdSubtitleJoined.replace('{name}', household.name).replace('{members}', pluralText(household.members.length, t.settings.householdMembers, locale)) : undefined}>
                     <Toggle checked={householdEnabled} onChange={householdId ? () => {} : handleHouseholdToggle} disabled={householdToggling || !!householdId} />
                   </SettingRow>
-                </div>
 
                 {householdEnabled && !householdId && (
-                  <div className="p-5 flex flex-col gap-4 border-t border-white/[0.06]">
+                  <div className="p-5 flex flex-col gap-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       {/* Vytvor domácnosť */}
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 12, padding: 16 }}>
@@ -835,7 +636,7 @@ export function SettingsPage() {
                         <button
                           onClick={handleCreateHousehold}
                           disabled={createLoading || !createName.trim()}
-                          style={{ background: 'var(--aurora-fill)', color: 'var(--aurora-on-fill)', border: 'none', borderRadius: 10, padding: 12, fontSize: 14, fontWeight: 600, cursor: 'pointer', width: '100%', fontFamily: "'Outfit', sans-serif", opacity: (createLoading || !createName.trim()) ? 0.4 : 1 }}
+                          style={{ background: 'var(--aurora-fill)', color: 'var(--aurora-on-fill)', border: 'none', borderRadius: 99, padding: 12, fontSize: 14, fontWeight: 700, cursor: 'pointer', width: '100%', fontFamily: "'Manrope', sans-serif", opacity: (createLoading || !createName.trim()) ? 0.4 : 1 }}
                         >
                           {createLoading ? t.settings.householdCreating : t.settings.householdCreateBtn}
                         </button>
@@ -855,7 +656,7 @@ export function SettingsPage() {
                         <button
                           onClick={handleJoinHousehold}
                           disabled={joinLoading || !joinCode.trim()}
-                          style={{ background: 'var(--aurora-fill)', color: 'var(--aurora-on-fill)', border: 'none', borderRadius: 10, padding: 12, fontSize: 14, fontWeight: 600, cursor: 'pointer', width: '100%', fontFamily: "'Outfit', sans-serif", opacity: (joinLoading || !joinCode.trim()) ? 0.4 : 1 }}
+                          style={{ background: 'var(--aurora-fill)', color: 'var(--aurora-on-fill)', border: 'none', borderRadius: 99, padding: 12, fontSize: 14, fontWeight: 700, cursor: 'pointer', width: '100%', fontFamily: "'Manrope', sans-serif", opacity: (joinLoading || !joinCode.trim()) ? 0.4 : 1 }}
                         >
                           {joinLoading ? t.settings.householdJoining : t.settings.householdJoinBtn}
                         </button>
@@ -863,18 +664,11 @@ export function SettingsPage() {
                     </div>
                   </div>
                 )}
-              </SectionCard>
-
-              {/* Section: Sporenie */}
-              <SectionCard>
-                <div className="divide-y divide-white/[0.04]">
                   <SettingRow label={t.settings.savingsTitle} sublabel={t.settings.savingsSubtitle}>
                     <Toggle checked={savingsEnabled} onChange={handleSavingsToggle} disabled={savingsToggling} />
                   </SettingRow>
                 </div>
               </SectionCard>
-              </div>
-            </>
           )}
 
           {/* ── NOTIFICATIONS SECTION ── */}
@@ -882,7 +676,7 @@ export function SettingsPage() {
             <>
               <SectionCard>
                 <NotifHeader title={t.settings.notifInApp} note={t.settings.notifInAppNote} />
-                <div className="divide-y divide-white/[0.04] lg:grid lg:grid-cols-2 lg:gap-x-6 lg:divide-y-0">
+                <div className="settings-rows">
                   <SettingRow label={t.settings.fixedReminders} sublabel={t.settings.fixedRemindersSubtitle}>
                     <Toggle checked={notificationsEnabled} onChange={handleNotificationsToggle} />
                   </SettingRow>
@@ -898,7 +692,7 @@ export function SettingsPage() {
               </SectionCard>
               <SectionCard>
                 <NotifHeader title={t.settings.notifEmail} note={t.settings.notifEmailNote} />
-                <div className="divide-y divide-white/[0.04] lg:grid lg:grid-cols-2 lg:gap-x-6 lg:divide-y-0">
+                <div className="settings-rows">
                   <SettingRow label={t.settings.weeklyEmailLabel} sublabel={t.settings.weeklyEmailSubtitle}>
                     <Toggle checked={weeklyEmail} onChange={handleWeeklyEmailToggle} disabled={weeklyEmailSaving} />
                   </SettingRow>
@@ -909,34 +703,26 @@ export function SettingsPage() {
 
                   {monthlyEmail && user?.household_enabled && (
                     <SettingRow label={t.settings.monthlyEmailScopeLabel}>
-                    <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                      <select
+                    <SettingSelect
                         value={monthlyScope}
                         onChange={e => void saveMonthlyPref({ monthlyEmailScope: e.target.value as 'personal' | 'family' })}
-                        style={{ appearance: 'none' as const, background: 'transparent', border: 'none', outline: 'none', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, cursor: 'pointer', paddingRight: 18, colorScheme: 'var(--aurora-color-scheme)', accentColor: 'var(--accent-color)' }}
-                      >
-                        <option value="personal" style={{ background: 'var(--aurora-panel)', color: 'var(--aurora-hi)' }}>{t.settings.monthlyEmailScopePersonal}</option>
-                        <option value="family" style={{ background: 'var(--aurora-panel)', color: 'var(--aurora-hi)' }}>{t.settings.monthlyEmailScopeFamily}</option>
-                      </select>
-                      <ChevronRight size={14} style={{ position: 'absolute', right: 0, color: 'var(--aurora-faint)', pointerEvents: 'none' }} />
-                    </div>
+                    >
+                        <option value="personal">{t.settings.monthlyEmailScopePersonal}</option>
+                        <option value="family">{t.settings.monthlyEmailScopeFamily}</option>
+                    </SettingSelect>
                     </SettingRow>
                   )}
 
                   {monthlyEmail && (
                     <SettingRow label={t.settings.monthlyEmailTimeLabel}>
-                    <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                      <select
+                    <SettingSelect
                         value={monthlyHour}
                         onChange={e => void saveMonthlyPref({ monthlyEmailHour: Number(e.target.value) })}
-                        style={{ appearance: 'none' as const, background: 'transparent', border: 'none', outline: 'none', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, cursor: 'pointer', paddingRight: 18, colorScheme: 'var(--aurora-color-scheme)', accentColor: 'var(--accent-color)' }}
-                      >
+                    >
                         {Array.from({ length: 24 }, (_, h) => (
-                          <option key={h} value={h} style={{ background: 'var(--aurora-panel)', color: 'var(--aurora-hi)' }}>{String(h).padStart(2, '0')}:00</option>
+                          <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>
                         ))}
-                      </select>
-                      <ChevronRight size={14} style={{ position: 'absolute', right: 0, color: 'var(--aurora-faint)', pointerEvents: 'none' }} />
-                    </div>
+                    </SettingSelect>
                     </SettingRow>
                   )}
                 </div>
@@ -946,63 +732,32 @@ export function SettingsPage() {
 
           {/* ── SECURITY SECTION ── */}
           {activeSection === 'security' && (
-            <>
-              <div ref={securityRef} id="bezpecnost-section">
-              <SectionCard>
-                <div className="divide-y divide-white/[0.04]">
-
-                  {/* Zmeniť heslo */}
+            <SectionCard>
+              <div className="settings-rows">
                   <ChevronRow
-                    icon={KeyRound}
-                    iconColor="var(--aurora-violet)"
-                    iconBg="color-mix(in srgb, var(--aurora-violet) 12%, transparent)"
-                    label={t.settings.changePasswordAction}
-                    onClick={() => setChangePwOpen(true)}
+                    label={t.settings.pinCodeLabel}
+                    sublabel={hasPin ? t.settings.pinIsActive : t.settings.pinAppLock}
+                    onClick={() => setPinSetupOpen(true)}
                   />
-
-                  {/* PIN */}
-                  <div style={{ display: 'flex', alignItems: 'center' }}>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <ChevronRow
-                        icon={Hash}
-                        iconColor={hasPin ? 'var(--aurora-emerald)' : 'var(--aurora-faint)'}
-                        iconBg={hasPin ? 'rgba(52,211,153,0.12)' : 'var(--aurora-glass)'}
-                        label={t.settings.pinCodeLabel}
-                        sublabel={hasPin ? <span style={{ color: 'var(--aurora-emerald)', fontWeight: 600 }}>{t.settings.pinIsActive}</span> : t.settings.pinAppLock}
-                        onClick={() => setPinSetupOpen(true)}
-                      />
-                    </div>
-                  </div>
 
                   {/* Automatické uzamknutie */}
                   <SettingRow label={t.settings.autoLock} sublabel={t.settings.autoLockSubtitle}>
-                    <div style={{ position: 'relative', display: 'flex', alignItems: 'center', opacity: !hasPin ? 0.4 : 1 }}>
-                      <select
+                    <SettingSelect
                         value={autoLockMinutes ?? 'never'}
                         onChange={e => handleAutoLockChange(e.target.value === 'never' ? null : Number(e.target.value))}
                         disabled={autoLockSaving || !hasPin}
-                        style={{ appearance: 'none' as const, background: 'transparent', border: 'none', outline: 'none', color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, cursor: 'pointer', paddingRight: 18, colorScheme: 'var(--aurora-color-scheme)', accentColor: 'var(--accent-color)' }}
-                      >
-                        <option value="never" style={{ background: 'var(--aurora-panel)', color: 'var(--aurora-hi)' }}>{t.settings.autoLockNever}</option>
-                        <option value="0" style={{ background: 'var(--aurora-panel)', color: 'var(--aurora-hi)' }}>{t.settings.autoLockImmediately}</option>
-                        <option value="1" style={{ background: 'var(--aurora-panel)', color: 'var(--aurora-hi)' }}>{t.settings.autoLock1min}</option>
-                        <option value="5" style={{ background: 'var(--aurora-panel)', color: 'var(--aurora-hi)' }}>{t.settings.autoLock5min}</option>
-                        <option value="15" style={{ background: 'var(--aurora-panel)', color: 'var(--aurora-hi)' }}>{t.settings.autoLock15min}</option>
-                      </select>
-                      <ChevronRight size={14} style={{ position: 'absolute', right: 0, color: 'var(--aurora-faint)', pointerEvents: 'none' }} />
-                    </div>
+                    >
+                        <option value="never">{t.settings.autoLockNever}</option>
+                        <option value="0">{t.settings.autoLockImmediately}</option>
+                        <option value="1">{t.settings.autoLock1min}</option>
+                        <option value="5">{t.settings.autoLock5min}</option>
+                        <option value="15">{t.settings.autoLock15min}</option>
+                    </SettingSelect>
                   </SettingRow>
 
-                </div>
-              </SectionCard>
-              </div>
+                  <ChevronRow label={t.settings.changePasswordAction} onClick={() => setChangePwOpen(true)} />
 
-              {/* Zariadenia a relácie — merges Aktívne relácie + PIN rýchly prístup into one modal */}
-              <SectionCard>
                 <ChevronRow
-                  icon={Monitor}
-                  iconColor="var(--aurora-lo)"
-                  iconBg="var(--aurora-glass)"
                   label={t.settings.devicesAndSessionsTitle}
                   sublabel={
                     devices.sessionsLoading || (hasPin && devices.pinDevicesLoading)
@@ -1013,76 +768,25 @@ export function SettingsPage() {
                   }
                   onClick={() => setDevicesModalOpen(true)}
                 />
-              </SectionCard>
 
-              {/* DEAKTIVÁCIA — collapsed summary row */}
-              <SectionCard>
-                <ChevronRow
-                  icon={AlertTriangle}
-                  iconColor="var(--aurora-rose)"
-                  iconBg="rgba(251,113,133,0.12)"
-                  label={t.settings.deactivationSection}
-                  onClick={() => setDeactivationModalOpen(true)}
-                />
-              </SectionCard>
-            </>
+                <ChevronRow danger label={t.settings.deactivationSection} onClick={() => setDeactivationModalOpen(true)} />
+              </div>
+            </SectionCard>
           )}
 
           {/* ── DATA SECTION ── */}
           {activeSection === 'data' && (
-            <>
-              <div ref={dataRef} id="data-section" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <SectionCard>
-                <SectionHeader icon={Database} label={t.settings.exportImportTitle} />
-                <div className="divide-y divide-white/[0.04] lg:grid lg:grid-cols-2 lg:gap-x-6 lg:divide-y-0">
-                  <SettingRow label={t.settings.exportWhat} sublabel={t.settings.exportDataSub}>
-                    <button
-                      onClick={() => setExportModalOpen(true)}
-                      style={{ padding: '7px 14px', borderRadius: 10, fontSize: 13, fontWeight: 700, background: 'var(--aurora-fill)', border: 'none', color: 'var(--aurora-on-fill)', cursor: 'pointer', fontFamily: "'Outfit', sans-serif" }}
-                    >
-                      {t.settings.exportShort}
-                    </button>
-                  </SettingRow>
-                  <SettingRow label={t.settings.importStatement} sublabel={t.settings.importStatementSub}>
-                    <button
-                      onClick={() => setCsvImportOpen(true)}
-                      style={{ padding: '7px 14px', borderRadius: 10, fontSize: 13, fontWeight: 700, background: 'var(--aurora-fill)', border: 'none', color: 'var(--aurora-on-fill)', cursor: 'pointer', fontFamily: "'Outfit', sans-serif" }}
-                    >
-                      {t.settings.importShort}
-                    </button>
-                  </SettingRow>
-                </div>
-                <div style={{ borderTop: '1px solid var(--aurora-gline)', padding: '10px 20px' }}>
-                  <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0 }}>{t.settings.dataNote}</p>
-                </div>
-                {exportError && <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-rose)', padding: '0 20px 12px', margin: 0 }}>{exportError}</p>}
-              </SectionCard>
-              <SectionCard>
-                <SectionHeader icon={ShieldCheck} label={t.backup.sectionTitle} />
-                <div className="divide-y divide-white/[0.04] lg:grid lg:grid-cols-2 lg:gap-x-6 lg:divide-y-0">
-                  <SettingRow label={t.settings.backupWhat} sublabel={t.backup.downloadSub}>
-                    <button
-                      onClick={() => setBackupModal('download')}
-                      style={{ padding: '7px 14px', borderRadius: 10, fontSize: 13, fontWeight: 700, background: 'var(--aurora-fill)', border: 'none', color: 'var(--aurora-on-fill)', cursor: 'pointer', fontFamily: "'Outfit', sans-serif" }}
-                    >
-                      {t.settings.downloadShort}
-                    </button>
-                  </SettingRow>
-                  <SettingRow label={t.backup.restoreTitle} sublabel={t.backup.restoreSub}>
-                    <button
-                      onClick={() => setBackupModal('restore')}
-                      style={{ padding: '7px 14px', borderRadius: 10, fontSize: 13, fontWeight: 700, background: 'var(--aurora-glass)', border: '1px solid transparent', color: 'var(--aurora-hi)', cursor: 'pointer', fontFamily: "'Outfit', sans-serif" }}
-                    >
-                      {t.backup.restore}
-                    </button>
-                  </SettingRow>
-                </div>
-              </SectionCard>
+            <SectionCard>
+              <div className="settings-rows">
+                <ChevronRow label={t.settings.exportWhat} sublabel={t.settings.exportDataSub} onClick={() => setExportModalOpen(true)} />
+                <ChevronRow label={t.settings.importStatement} sublabel={t.settings.importStatementSub} onClick={() => setCsvImportOpen(true)} />
+                <ChevronRow label={t.backup.download} sublabel={t.backup.downloadSub} onClick={() => setBackupModal('download')} />
+                <ChevronRow label={t.backup.restoreTitle} sublabel={t.backup.restoreSub} onClick={() => setBackupModal('restore')} />
+                <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0, padding: '12px 20px' }}>{t.settings.dataNote}</p>
               </div>
-            </>
+              {exportError && <p role="alert" style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-rose)', padding: '0 20px 12px', margin: 0 }}>{exportError}</p>}
+            </SectionCard>
           )}
-
-        </div>
 
         </div>
 
@@ -1176,22 +880,22 @@ export function SettingsPage() {
                 tree with the same z-index, so it would otherwise open hidden behind it. */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <ChevronRow
-                icon={Trash2} iconColor="var(--aurora-rose)" iconBg="rgba(251,113,133,0.12)"
+                danger
                 label={t.settings.deleteAllTransactions} sublabel={t.settings.deleteAllTransactionsSub}
                 onClick={() => { setDeactivationModalOpen(false); setDangerAction('transactions'); setDangerConfirmText('') }}
               />
               <ChevronRow
-                icon={RotateCcw} iconColor="var(--aurora-rose)" iconBg="rgba(251,113,133,0.12)"
+                danger
                 label={t.settings.resetAppLabel} sublabel={t.settings.resetAppSub}
                 onClick={() => { setDeactivationModalOpen(false); setDangerAction('reset'); setDangerConfirmText('') }}
               />
               <ChevronRow
-                icon={Ban} iconColor="var(--aurora-rose)" iconBg="rgba(251,113,133,0.12)"
+                danger
                 label={t.settings.deactivateAccount} sublabel={t.settings.deactivateSub}
                 onClick={() => { setDeactivationModalOpen(false); setDeactivateOpen(true) }}
               />
               <ChevronRow
-                icon={UserX} iconColor="var(--aurora-rose)" iconBg="rgba(251,113,133,0.12)"
+                danger
                 label={t.settings.deleteAccount} sublabel={t.settings.deleteAccountSub}
                 onClick={() => { setDeactivationModalOpen(false); setDeleteOpen(true) }}
               />
