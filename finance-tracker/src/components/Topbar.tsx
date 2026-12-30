@@ -146,7 +146,7 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
       {stepBtn(1)}
       {pickerOpen && (
         <div role="dialog" className="on-panel" aria-label={t.common.chooseMonth} style={{
-          position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 60, width: 264, padding: 12,
+          position: 'absolute', top: 'calc(100% + 6px)', ...(showToggle ? { left: 0 } : { right: 0 }), zIndex: 60, width: 264, padding: 12,
           borderRadius: 16, background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', boxShadow: 'var(--aurora-card-shadow)',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
@@ -331,7 +331,9 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
         </div>
       </div>
 
-      {/* Page title left; whose figures, the month and Pridať right. The month
+      {/* Page title left; the month and Pridať right. With the Moje/Rodinné
+          switch the month moves to the left, the switch to the right edge
+          (owner, 2026-12-30). The month
           close has its own heading, Settings on the phone too (list → section) */}
       {page !== 'month-close' && (
         <div className={page === 'settings' ? 'topbar-title hidden lg:flex' : 'topbar-title'}>
@@ -344,9 +346,9 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
           ) : (
             <h1 className="topbar-h1">{title[page]}</h1>
           )}
-          <div className="topbar-tools">
-            {showToggle && familyToggle}
+          <div className={showToggle && showMonth ? 'topbar-tools is-split' : 'topbar-tools'}>
             {showMonth && monthNav}
+            {showToggle && familyToggle}
             {showAdd && (
               <button type="button" className="btn-primary topbar-add" onClick={onOpenAdd}>
                 <Plus size={18} strokeWidth={2.2} aria-hidden /> {t.common.add}

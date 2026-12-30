@@ -48,7 +48,7 @@ Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj prav
 
 ### Topbar
 - Riadok 1: logo, menu (lg+), vpravo Nastavenia (lg+), Hľadať, téma, notifikácie, avatar
-- Riadok 2: jediný `h1` stránky (Prehľad: pozdrav a dátum), Moje / Rodinné (Prehľad, Ročný), mesiac (ťuknutie otvorí mriežku) a Pridať (lg+, na stránke s vlastným formulárom pridáva len jej typ). Stránky vlastný `h1` nemajú; výnimka sú podstránky Nastavení na mobile a Uzávierka
+- Riadok 2: jediný `h1` stránky (Prehľad: pozdrav a dátum), mesiac (ťuknutie otvorí mriežku), Moje / Rodinné (Prehľad, Ročný; na Prehľade je mesiac vľavo a prepínač na pravom okraji, nikdy nie tesne vedľa seba, majiteľ 2026-12-30) a Pridať (lg+, na stránke s vlastným formulárom pridáva len jej typ). Stránky vlastný `h1` nemajú; výnimka sú podstránky Nastavení na mobile a Uzávierka
 - Theme toggle: ☀️/🌙 button v Topbar (desktop aj mobile) — mení `data-theme` na `<html>` + localStorage
 
 ### Login/Register stránky
