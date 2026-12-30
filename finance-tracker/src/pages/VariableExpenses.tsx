@@ -1,10 +1,9 @@
 import React, { useState, useMemo, useCallback, useDeferredValue, useEffect, useRef } from 'react'
-import { NameField } from '../components/NameField'
 import { usePageAdd } from '../hooks/usePageAdd'
+import { AddedSoFar, ExpenseFields, type AddedExpense } from '../components/ExpenseFields'
+import { emptyExpense, missingHint, missingIn, nextExpense, toExpense, type ExpenseForm } from '../utils/expenseForm'
 import { EmptyStateAction } from '../components/EmptyStateAction'
-import { Edit2, Trash2, Plus, Receipt, X, ArrowDown, Tag } from 'lucide-react'
-import { TagPicker } from '../components/TagPicker'
-import { useTags } from '../hooks/useTags'
+import { Edit2, Trash2, Receipt, ArrowDown, Tag } from 'lucide-react'
 
 import { useInstantSave } from '../hooks/useInstantSave'
 import { useSaveFeedback } from '../hooks/useSaveFeedback'
@@ -13,7 +12,6 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { BulkBar } from '../components/BulkBar'
 import { bulkSetTransactionCategory, bulkDeleteTransactions } from '../api/transactions'
 import { useQueryClient } from '@tanstack/react-query'
-import { DateInput } from '../components/DateInput'
 import { CsvImportModal } from '../components/CsvImportModal'
 import { GlassCard } from '../components/GlassCard'
 import { HeroAmountPlaceholder, ListSkeleton, QueryError } from '../components/QueryState'
@@ -25,7 +23,6 @@ import { BudgetOverviewCard } from '../components/BudgetOverviewCard'
 import type { BudgetOverviewItem } from '../components/BudgetOverviewCard'
 import { budgetLevel, compareBudget, limitIsFixedOnly } from '../utils/budgetLevel'
 import { MonthPaceCard } from '../components/MonthPaceCard'
-import { BudgetPreview } from '../components/BudgetPreview'
 import { useBudgetStatus } from '../hooks/useBudgetStatus'
 import { useFormatters } from '../hooks/useFormatters'
 import { CountUp } from '../components/CountUp'
@@ -36,10 +33,6 @@ import { useTranslation, getLocalizedMonthNames } from '../i18n'
 import { dayHeaderParts } from '../utils/format'
 import { pluralCount, pluralText } from '../utils/plural'
 import { DayCard, DenseRow } from '../components/DenseList'
-import { defaultEntryDate } from '../utils/entryDefaults'
-import { useCategoriesByUsage } from '../hooks/useCategoryUsage'
-import { useCategorySuggestion } from '../hooks/useCategorySuggestion'
-import { SuggestedCategoryHint } from '../components/SuggestedCategoryHint'
 import { useUndoableDelete } from '../hooks/useUndoableDelete'
 import type { VariableExpense } from '../types'
 import { useOffline } from '../hooks/useOfflineQueue'
@@ -48,12 +41,10 @@ import { rowActions } from '../utils/queuedRows'
 import { showToast as notify } from '../lib/toastStore'
 import { SwipeableRow } from '../components/SwipeableRow'
 import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
-import { CategoryCircle, CategoryPicker } from '../components/CategoryPicker'
-import { AmountEntry } from '../components/AmountEntry'
-import { decimalSeparator, formatAmountInput, parseAmountInput } from '../utils/amountInput'
-import { useSharedBudgets, withTyped } from '../hooks/useSharedBudgets'
+import { decimalSeparator, formatAmountInput } from '../utils/amountInput'
+import { useSharedBudgets } from '../hooks/useSharedBudgets'
 import { useTransfers } from '../hooks/useTransfers'
-import { TransferIcon, TransferToggle } from '../components/Transfer'
+import { TransferIcon } from '../components/Transfer'
 import { ownCategory } from '../utils/ownCategory'
 import { useRowOwner } from '../hooks/useRowOwner'
 import { MemberAvatar } from '../components/MemberAvatar'
@@ -66,21 +57,6 @@ interface VariableExpensesPageProps {
   /** Moje / Rodinné from the top bar: the family view lists every member's rows (others read-only). */
   scope?: 'personal' | 'family'
 }
-
-interface VarForm {
-  amount: string
-  categoryId: string
-  note: string
-  date: string
-  /** Trip / project tag ('' = none) */
-  tagId: string
-  /** Transfer to another household member: no category, counts in no total */
-  transfer: boolean
-}
-
-const emptyForm = (month: number, year: number): VarForm => ({ amount: '', categoryId: '', note: '', date: defaultEntryDate(month, year), tagId: '', transfer: false })
-
-
 
 const pillStyle = (active: boolean): React.CSSProperties => ({
   display: 'inline-flex', alignItems: 'center', gap: 6,
@@ -107,7 +83,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
   // A shared category's limit is common: its state comes from the whole family's
   // spend also in the personal view (the user's own number stays the main one)
   const { sharedBudgetOf } = useSharedBudgets(categories, month, year)
-  const { canTransfer, transferNote } = useTransfers()
+  const { transferNote } = useTransfers()
   const { isMine, ownerOf } = useRowOwner(scope)
   const { formatAmount, formatAmountParts, formatPercent } = useFormatters()
   const { t, locale } = useTranslation()
@@ -120,22 +96,13 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
   const sheetOpenRef = useRef(sheetOpen)
   useEffect(() => { sheetOpenRef.current = sheetOpen }, [sheetOpen])
   const [editing, setEditing] = useState<VariableExpense | null>(null)
-  const quickCategories = useCategoriesByUsage(categories, editing?.categoryId)
-  const [form, setForm] = useState<VarForm>(() => emptyForm(month, year))
-  const [newCatMode, setNewCatMode] = useState(false)
-  const [newCatName, setNewCatName] = useState('')
+  const [form, setForm] = useState<ExpenseForm>(() => emptyExpense(month, year))
+  // "Uložiť a pokračovať": what this open form has saved so far
+  const [added, setAdded] = useState<AddedExpense[]>([])
+  const [round, setRound] = useState(0)
   const [csvOpen, setCsvOpen] = useState(false)
-  const { tags } = useTags()
   const [activeCategory, setActiveCategory] = useState<string | null>(null)
   const [openSwipeId, setOpenSwipeId] = useState<string | null>(null)
-  const suggestion = useCategorySuggestion({
-    text: form.note,
-    active: sheetOpen && !editing && !newCatMode,
-    currentId: form.categoryId,
-    validIds: quickCategories.map(c => c.id ?? ''),
-    select: id => setForm(f => ({ ...f, categoryId: id })),
-  })
-
   // Bulk edit: in selection mode a tap on a row toggles it instead of opening the editor
   const qc = useQueryClient()
   const [selectMode, setSelectMode] = useState(false)
@@ -211,19 +178,13 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
   })
   const getBudgetForCat = (catId: string) => budgetStatuses.find(b => b.categoryId === catId)
 
-  const selectedCatId = form.categoryId || null
-  const liveBudget = selectedCatId && !form.transfer ? getBudgetForCat(selectedCatId) : null
-  const liveAmount = parseAmountInput(form.amount) ?? 0
-  const liveSpent = (liveBudget?.spent ?? 0) + (editing ? 0 : liveAmount)
-  const liveLimit = liveBudget?.limit
-  const sharedNow = liveBudget ? sharedBudgetOf(selectedCatId) : undefined
-  const liveShared = sharedNow && withTyped(sharedNow, editing ? 0 : liveAmount)
+  const formBudget = form.categoryId ? getBudgetForCat(form.categoryId) : undefined
 
   const openAdd = () => {
     setEditing(null)
-    setForm(emptyForm(month, year))
-    setNewCatMode(false)
-    setNewCatName('')
+    setForm(emptyExpense(month, year))
+    setAdded([])
+    setRound(0)
     setSheetOpen(true)
   }
   // The bottom nav's "+" opens this page's own form (it replaced the floating button)
@@ -232,8 +193,9 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
   const openEdit = (e: VariableExpense) => {
     if (!rowActions(e, offline, isMine(e.created_by)).canEdit) { if (offline) notify(t.offline.editOffline); return }
     setEditing(e)
-    setForm({ amount: formatAmountInput(e.amount, decimalSeparator(locale)), categoryId: String(e.categoryId), note: e.note, date: e.date, tagId: e.tagId ?? '', transfer: !!e.transfer })
-    setNewCatMode(false)
+    setForm({ amount: formatAmountInput(e.amount, decimalSeparator(locale)), categoryId: String(e.categoryId), note: e.note, date: e.date, tagId: e.tagId ?? '', transfer: !!e.transfer, newCategory: null })
+    setAdded([])
+    setRound(0)
     setSheetOpen(true)
   }
 
@@ -251,57 +213,55 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
     </div>
   ) : null
 
-  const handleSave = async () => {
-    const amount = (parseAmountInput(form.amount) ?? NaN)
-    if (isNaN(amount) || amount <= 0) return
-    if (!form.transfer && (newCatMode ? !newCatName.trim() : !form.categoryId)) return
-
+  const handleSave = async (more = false) => {
+    if (missingIn(form)) return
     try {
-      let catId: string
-      if (form.transfer) {
-        catId = ''
-      } else if (newCatMode) {
-        catId = await addCategory({ name: newCatName, color: '#9D84D4', icon: '📦', type: 'expense' })
+      let catId = form.transfer ? '' : form.categoryId
+      if (!form.transfer && form.newCategory !== null) {
+        catId = await addCategory({ name: form.newCategory.trim(), color: '#9D84D4', icon: '📦', type: 'expense' })
         // If the expense itself fails, a retry must not create the category again.
-        setForm(f => ({ ...f, categoryId: catId })); setNewCatMode(false); setNewCatName('')
-      } else {
-        catId = form.categoryId
-        const own = getBudgetForCat(catId)
-        const bs = own && { ...own, ...sharedBudgetOf(catId) }
-        if (bs) {
-          // Editing: the row's old amount is already in `spent` when it stays in this category
-          const already = editing && String(editing.categoryId) === String(catId) ? editing.amount : 0
-          const newSpent = bs.spent - already + amount
-          const newPct = (newSpent / bs.limit) * 100
-          if (newPct > 100 && bs.percentage <= 100) showToast(t.expenses.variable.toastLimitExceeded.replace('{name}', bs.categoryName).replace('{amount}', formatAmount(newSpent - bs.limit)))
-          else if (newPct >= 90 && bs.percentage < 90) showToast(t.expenses.variable.toastLimitWarning.replace('{name}', bs.categoryName))
-        }
+        setForm(f => ({ ...f, categoryId: catId, newCategory: null }))
+      }
+      const expense = toExpense(form, catId)
+      const own = catId ? getBudgetForCat(catId) : undefined
+      const bs = own && { ...own, ...sharedBudgetOf(catId) }
+      if (bs) {
+        // Editing: the row's old amount is already in `spent` when it stays in this category
+        const already = editing && String(editing.categoryId) === String(catId) ? editing.amount : 0
+        const newSpent = bs.spent - already + expense.amount
+        const newPct = (newSpent / bs.limit) * 100
+        if (newPct > 100 && bs.percentage <= 100) showToast(t.expenses.variable.toastLimitExceeded.replace('{name}', bs.categoryName).replace('{amount}', formatAmount(newSpent - bs.limit)))
+        else if (newPct >= 90 && bs.percentage < 90) showToast(t.expenses.variable.toastLimitWarning.replace('{name}', bs.categoryName))
       }
 
       if (editing?.id) {
-        await updateVariableExpense(editing.id, { amount, categoryId: catId, note: form.note, date: form.date, tagId: form.transfer ? null : form.tagId || null, transfer: form.transfer })
+        await updateVariableExpense(editing.id, expense)
         setSheetOpen(false)
         feedback.saved()
-      } else {
-        const expense = { amount, categoryId: catId, note: form.note, date: form.date, tagId: form.transfer ? null : form.tagId || null, transfer: form.transfer }
-        const added = addVariableExpenseNow(expense)
-        if (added) {
-          setSheetOpen(false)
-          const typed = { ...form, categoryId: catId }
-          saveInstantly(added, {
-            remove: deleteVariableExpense,
-            reopen: () => {
-              if (sheetOpenRef.current) return false
-              setEditing(null); setNewCatMode(false); setForm(typed); setSheetOpen(true)
-              return true
-            },
-          })
-          return
-        }
-        const id = await addVariableExpense(expense)
-        setSheetOpen(false)
-        feedback.saved(() => deleteVariableExpense(id))
+        return
       }
+      const created = addVariableExpenseNow(expense)
+      const id = created ? created.id : await addVariableExpense(expense)
+      if (more) {
+        setAdded(list => [...list, { key: id, label: expense.note.trim() || categoriesMap.get(catId)?.name || form.newCategory?.trim() || '', amount: expense.amount }])
+        setForm(nextExpense(form)); setRound(n => n + 1)
+      } else {
+        setSheetOpen(false)
+      }
+      const remove = async (savedId: string) => {
+        setAdded(list => list.filter(a => a.key !== id))
+        await deleteVariableExpense(savedId)
+      }
+      if (!created) { if (!more) feedback.saved(() => remove(id)); return }
+      created.done.catch(() => setAdded(list => list.filter(a => a.key !== id)))
+      saveInstantly(created, {
+        remove, quiet: more,
+        reopen: () => {
+          if (sheetOpenRef.current) return false
+          setEditing(null); setAdded([]); setForm({ ...form, categoryId: catId, newCategory: null }); setSheetOpen(true)
+          return true
+        },
+      })
     } catch (err) {
       feedback.failed(err)
     }
@@ -601,52 +561,24 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
         onClose={() => setSheetOpen(false)}
         icon={ArrowDown} iconColor="#FB7185" iconBg="rgba(251,113,133,.16)"
         title={editing ? t.expenses.variable.editTitle : t.expenses.variable.addTitle}
-        submitLabel={editing ? t.common.saveChanges : t.fab.saveExpense}
-        onSubmit={handleSave}
+        submitLabel={editing ? t.common.saveChanges : t.common.save}
+        onSubmit={() => handleSave()}
+        onSubmitMore={editing ? undefined : () => handleSave(true)}
+        submitMoreLabel={t.fab.saveAndContinue}
         autoFocusAmount={!editing}
         onDelete={editing?.id ? () => { const id = editing.id!; setSheetOpen(false); removeWithUndo(id) } : undefined}
-        submitDisabled={form.transfer ? !form.amount : newCatMode ? !newCatName.trim() || !form.amount : !form.categoryId || !form.amount}
-        submitHint={!form.amount ? t.common.needAmount : newCatMode ? t.common.needName : t.common.needCategory}
+        submitDisabled={missingIn(form) !== null}
+        submitHint={missingHint(missingIn(form), t)}
         onImportCsv={editing ? undefined : () => { setSheetOpen(false); setTimeout(() => setCsvOpen(true), 150) }}
       >
-        <AmountEntry value={form.amount} onValueChange={v => setForm(f => ({ ...f, amount: v }))} />
-        <NameField label={t.expenses.variable.nameLabel} placeholder={t.expenses.variable.namePlaceholderShort} value={form.note} onChange={note => setForm(f => ({ ...f, note }))} />
-        <SuggestedCategoryHint name={quickCategories.find(c => c.id === suggestion.suggestedId)?.name} />
-
-        {form.transfer ? null : !newCatMode ? (
-          <CategoryPicker
-            categories={quickCategories} selectedId={form.categoryId}
-            onPick={id => { suggestion.pickedManually(); setForm(f => ({ ...f, categoryId: id })) }}
-            extra={<CategoryCircle icon={Plus} label={t.expenses.variable.newCategory} selected={false} onClick={() => setNewCatMode(true)} />}
-          />
-        ) : (
-          <div style={{ display: 'flex', gap: 8 }}>
-            <input
-              type="text"
-              placeholder={t.expenses.variable.newCategoryName}
-              value={newCatName}
-              onChange={e => setNewCatName(e.target.value)}
-              style={{ flex: 1, background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 14, padding: '11px 14px', color: 'var(--aurora-hi)', fontSize: 13, fontFamily: "'Manrope', sans-serif", outline: 'none' }}
-            />
-            <button className="hit-44" aria-label={t.common.cancel} title={t.common.cancel}
-              type="button"
-              onClick={() => { setNewCatMode(false); setNewCatName('') }}
-              style={{ width: 38, borderRadius: 12, border: '1px solid transparent', background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', cursor: 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-            >
-              <X size={14} />
-            </button>
-          </div>
-        )}
-
-        {liveLimit != null && liveLimit > 0 && (
-          <BudgetPreview name={liveBudget?.categoryName ?? ''} spent={liveSpent} limit={liveLimit} showAfter={!editing && liveAmount > 0} shared={liveShared} />
-        )}
-
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <DateInput compact quick value={form.date} onChange={date => setForm(f => ({ ...f, date }))} />
-          {canTransfer || form.transfer ? <TransferToggle value={form.transfer} onChange={transfer => setForm(f => ({ ...f, transfer }))} /> : null}
-        </div>
-        {!form.transfer && <TagPicker tags={tags} value={form.tagId} onChange={tagId => setForm(f => ({ ...f, tagId }))} />}
+        <AddedSoFar items={added} />
+        <ExpenseFields
+          key={round}
+          form={form} setForm={setForm}
+          editing={!!editing} originalCategoryId={editing?.categoryId}
+          budget={formBudget && { ...formBudget, shared: sharedBudgetOf(form.categoryId) }}
+          focusAmount={round > 0}
+        />
       </CompactModal>
 
       {selectMode && (

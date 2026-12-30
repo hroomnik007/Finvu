@@ -1,10 +1,7 @@
-import { useState } from 'react'
 import { Target } from 'lucide-react'
 import { GlassCard } from './GlassCard'
-import { addDeposit, deleteDeposit } from '../api/savings'
-import { showErrorToast, showToast } from '../lib/toastStore'
 import { SAVINGS_ICON_MAP } from '../utils/savingsIcons'
-import { apiErrorMessage } from '../utils/apiError'
+import { useQuickDeposit } from '../hooks/useQuickDeposit'
 import { useFormatters } from '../hooks/useFormatters'
 import { useTranslation } from '../i18n'
 import type { SavingsGoal } from '../types'
@@ -16,35 +13,11 @@ const QUICK = [50, 250]
 export function SavingsCard({ goals, onShowAll, onChanged }: { goals: SavingsGoal[]; onShowAll: () => void; onChanged: () => Promise<unknown> }) {
   const { t } = useTranslation()
   const { formatAmount, formatAmountWhole, formatPercent } = useFormatters()
-  const [busy, setBusy] = useState(false)
+  const { deposit, busy } = useQuickDeposit(onChanged)
   const pct = (g: SavingsGoal) => (g.targetAmount > 0 ? Math.min((g.savedAmount / g.targetAmount) * 100, 100) : 0)
   const pctText = (g: SavingsGoal) => (pct(g) >= 100 ? t.savings.doneChip : formatPercent(Math.floor(pct(g))))
   const main = goals.find(g => !g.paused && pct(g) < 100)
   const others = goals.filter(g => g !== main).slice(0, main ? 2 : 3)
-
-  async function deposit(goal: SavingsGoal, wanted: number) {
-    if (busy || !goal.id) return
-    const goalId = goal.id
-    const amount = Math.min(wanted, Math.round((goal.targetAmount - goal.savedAmount) * 100) / 100)
-    setBusy(true)
-    try {
-      const { deposit: saved } = await addDeposit(goalId, amount)
-      await onChanged()
-      showToast(t.savings.quickDone.replace('{amount}', formatAmount(amount)).replace('{name}', goal.name), {
-        variant: 'success',
-        action: {
-          label: t.common.undo,
-          onAction: async () => {
-            try { await deleteDeposit(goalId, saved.id); await onChanged() } catch (err) { showErrorToast(apiErrorMessage(err, t.common.saveFailed, t)) }
-          },
-        },
-      })
-    } catch (err) {
-      showErrorToast(apiErrorMessage(err, t.common.saveFailed, t))
-    } finally {
-      setBusy(false)
-    }
-  }
 
   const tile = (g: SavingsGoal) => {
     const Icon = SAVINGS_ICON_MAP[g.icon ?? ''] ?? Target

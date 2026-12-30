@@ -36,9 +36,17 @@ export interface TransactionPayload {
   isTransfer?: boolean
 }
 
+/** Everything the filter matches, not only the loaded page. One-off rows; transfers count nowhere. */
+export interface TransactionSums {
+  expense: { count: number; total: number }
+  income: { count: number; total: number }
+  /** Matched recurring series: one row stands for many months, so they are in no sum */
+  recurring: number
+}
+
 export async function getTransactions(
   params: TransactionParams = {}
-): Promise<{ data: ApiTransaction[]; total: number }> {
+): Promise<{ data: ApiTransaction[]; total: number; sums?: TransactionSums }> {
   const query: Record<string, string> = {}
   if (params.month) query.month = params.month
   if (params.type) query.type = params.type

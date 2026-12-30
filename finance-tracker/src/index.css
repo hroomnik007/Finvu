@@ -799,6 +799,20 @@ input[type=number] { -moz-appearance: textfield; }
 .soft-pill { height: 44px; border: none; border-radius: 99px; background: var(--aurora-soft); color: var(--aurora-hi); font-family: 'Manrope', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; }
 .soft-pill.is-filled { background: var(--aurora-fill); color: var(--aurora-on-fill); }
 .soft-pill:disabled { opacity: .5; cursor: default; }
+.dlg-more { padding: 0 14px; border-radius: 14px; }
+.goal-plus { width: 44px; height: 44px; flex-shrink: 0; display: grid; place-items: center; border: none; border-radius: 50%; background: var(--aurora-fill); color: var(--aurora-on-fill); cursor: pointer; }
+.goal-sums { display: flex; gap: 8px; padding-bottom: 14px; }
+.goal-sums > .soft-pill { flex: 1; min-width: 0; padding: 0 6px; white-space: nowrap; }
+.goal-sums > .goal-own { flex: 2; min-width: 0; height: 44px; padding: 0 16px; border: none; border-radius: 99px; background: var(--aurora-soft); color: var(--aurora-hi); font-family: 'Outfit', sans-serif; font-size: 16px; font-weight: 600; outline-color: var(--aurora-hi); }
+.added-so-far { display: flex; align-items: flex-start; gap: 8px; font-family: 'Manrope', sans-serif; font-size: 13px; line-height: 18px; color: var(--aurora-lo); }
+.added-so-far > span { flex: 1; min-width: 0; }
+.added-so-far > b { color: var(--aurora-hi); white-space: nowrap; }
+.name-options { margin-top: 6px; padding: 0 14px; border-radius: 14px; background: var(--aurora-glass); }
+.name-options > button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0; border: none; background: none; text-align: left; font-family: 'Manrope', sans-serif; font-size: 14px; color: var(--aurora-hi); cursor: pointer; }
+.name-options > button + button { border-top: 1px solid var(--aurora-gline); }
+.name-options > button > svg { flex-shrink: 0; }
+.name-options > button > b { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.name-options > button > span { font-size: 13px; color: var(--aurora-lo); white-space: nowrap; }
 /* Tempo mesiaca (Variabilné) */
 .pace-diff { font-family: 'Outfit', sans-serif; font-size: 28px; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
 .pace-lines { position: absolute; inset: 0; overflow: visible; }
@@ -1442,15 +1456,18 @@ html.has-session .boot-user { display: flex; }
 /* Hľadať: filters and results stacked on phones; side by side from lg on */
 .search-layout { display: flex; flex-direction: column; gap: 14px; }
 .search-filters, .search-results { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-/* Phone: amount and date filters fold behind one row; desktop always shows them */
-.search-more { display: none; flex-direction: column; gap: 12px; }
-.search-more.open { display: flex; }
+.search-field { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 18px; border-radius: 99px; background: var(--aurora-card); box-shadow: var(--aurora-card-shadow); color: var(--aurora-lo); cursor: text; }
+.search-field > input { flex: 1; min-width: 0; border: none; outline: none; background: none; color: var(--aurora-hi); font-family: 'Manrope', sans-serif; font-size: 16px; font-weight: 600; color-scheme: var(--aurora-color-scheme); }
+.search-field > input::-webkit-search-cancel-button { filter: grayscale(1); }
+.search-field:focus-within { outline: 2px solid var(--aurora-hi); outline-offset: -2px; }
+.search-pill { display: inline-flex; align-items: center; gap: 7px; height: 44px; padding: 0 15px; border: none; border-radius: 99px; background: var(--aurora-card); box-shadow: var(--aurora-card-shadow); color: var(--aurora-hi); font-family: 'Manrope', sans-serif; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.search-pill[aria-pressed='true'] { background: var(--aurora-fill); color: var(--aurora-on-fill); }
+.search-count { min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: var(--aurora-fill); color: var(--aurora-on-fill); font-size: 13px; line-height: 20px; text-align: center; }
+.search-sums { display: flex; flex-wrap: wrap; gap: 10px 28px; }
 @media (min-width: 1024px) {
   .search-layout { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 24px; align-items: start; }
   .search-filters { position: sticky; top: 0; }
   .search-results { padding-top: 0; }
-  .search-more-toggle { display: none !important; }
-  .search-more { display: flex; }
 }
 
 /* HM (2026-12-09): phone hero cards. One tint of the module's colour instead of

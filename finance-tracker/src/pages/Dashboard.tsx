@@ -43,6 +43,7 @@ import { todayISO, toLocalISO } from '../utils/format'
 import { FirstRunChecklist } from '../components/FirstRunChecklist'
 import { OverviewArranger } from '../components/OverviewArranger'
 import { useMediaQuery } from '../hooks/useMediaQuery'
+import { useIsDesktop } from '../hooks/useIsDesktop'
 import { subscribeArrange } from '../utils/addFormEvents'
 import { desktopColumns, loadLayout, OVERVIEW_CARDS, saveLayout, type OverviewCard, type OverviewLayout } from '../utils/overviewLayout'
 
@@ -72,7 +73,7 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
   const [donutOpen, setDonutOpen] = useState(false)
   const [heatmapOpen, setHeatmapOpen] = useState(false)
   // Which cards show and in what order: the phone and the computer keep their own
-  const isWide = useMediaQuery('(min-width: 1024px)')
+  const isWide = useIsDesktop()
   const hasPanelRoom = useMediaQuery('(min-width: 1280px)')
   const [layouts, setLayouts] = useState(() => ({ phone: loadLayout(false), desktop: loadLayout(true) }))
   const layout = isWide ? layouts.desktop : layouts.phone

@@ -107,6 +107,24 @@ describe("family search member filter", () => {
   });
 });
 
+describe("search sums", () => {
+  it("add up every matched one-off row, not only the page, without transfers and series", async () => {
+    const row = { userId: me.id, createdBy: me.id, date: "2026-04-02", type: "expense" as const };
+    await db.insert(transactions).values([
+      { ...row, amount: "10.10", description: "sums a" },
+      { ...row, amount: "20.20", description: "sums b" },
+      { ...row, amount: "5.00", description: "sums transfer", isTransfer: true },
+      { ...row, amount: "7.00", description: '{"l":"sums rent","d":2}', isFixed: true },
+      { ...row, amount: "99.00", description: "sums back", type: "income" },
+    ]);
+    const { json } = await get(me, "/api/transactions?q=sums&limit=1");
+    expect(json.data).toHaveLength(1);
+    expect(json.total).toBe(5);
+    expect(json.sums).toEqual({ expense: { count: 2, total: 30.3 }, income: { count: 1, total: 99 }, recurring: 1 });
+    expect((await get(outsider, "/api/transactions?q=sums")).json.sums.expense).toEqual({ count: 0, total: 0 });
+  });
+});
+
 describe("household activity", () => {
   it("includes the category name (null when uncategorized)", async () => {
     const res = await get(me, `/api/households/${householdId}/activity?year=2026&month=3&limit=50`);

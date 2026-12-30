@@ -13,7 +13,7 @@ test('add a variable expense, see it in the list and the total, then delete it',
   await form.getByPlaceholder('0', { exact: true }).fill('12,34')
   await form.getByPlaceholder(/napr\. Lidl/).fill(name)
   await form.getByRole('button', { name: 'Potraviny', exact: true }).click()
-  await form.getByRole('button', { name: /Uložiť výdavok/ }).click()
+  await form.getByRole('button', { name: 'Uložiť', exact: true }).click()
   await expect(form).toBeHidden()
 
   // The same text can also sit in a hidden part of the page
@@ -44,4 +44,41 @@ test('add a variable expense, see it in the list and the total, then delete it',
   await openFromMenu(page, 'Variabilné')
   await expect(page.getByText('Kaufland', { exact: true }).locator('visible=true').first()).toBeVisible()
   await expect(shown(name)).toHaveCount(0)
+})
+
+test('several expenses in a row, a known name fills the category, search adds them up', async ({ page }) => {
+  const name = unique('E2E Rad')
+  await login(page)
+  await openFromMenu(page, 'Výdavky', 'Variabilné')
+  await page.getByRole('button', { name: 'Pridať', exact: true }).click()
+  const form = page.getByRole('dialog')
+  const amount = form.getByPlaceholder('0', { exact: true })
+  const label = form.getByPlaceholder(/napr\. Lidl/)
+  await amount.fill('10,10')
+  await label.fill(name)
+  await form.getByRole('button', { name: 'Potraviny', exact: true }).click()
+  await form.getByRole('button', { name: 'Uložiť a pokračovať' }).click()
+
+  // The form stays, empty, with what was saved; the name typed again brings its category
+  await expect(form.getByRole('status').filter({ hasText: '10,10' })).toBeVisible()
+  await expect(amount).toHaveValue('')
+  await expect(amount).toBeFocused()
+  await amount.fill('20,20')
+  await label.pressSequentially(name.slice(0, -1))
+  await form.getByRole('button', { name: `${name} Potraviny` }).click()
+  await expect(label).toHaveValue(name)
+  await form.getByRole('button', { name: 'Uložiť', exact: true }).click()
+  await expect(form).toBeHidden()
+
+  await openFromMenu(page, 'Hľadať')
+  await page.getByRole('searchbox').fill(name)
+  const main = page.locator('main')
+  await expect(main.getByText('30,30 €', { exact: true })).toBeVisible()
+  await expect(main.getByText(/2 transakcie.*priemer 15,15/)).toBeVisible()
+
+  // A result opens for editing right there
+  await main.getByRole('listitem').filter({ hasText: '20,20' }).click()
+  await form.getByPlaceholder('0', { exact: true }).fill('1,20')
+  await form.getByRole('button', { name: 'Uložiť zmeny' }).click()
+  await expect(main.getByText('11,30 €', { exact: true })).toBeVisible()
 })

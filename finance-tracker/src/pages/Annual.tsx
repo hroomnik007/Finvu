@@ -59,8 +59,8 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
   const maxCat = Math.max(1, ...categories.map(c => c.total))
   const balance = totals.income - totals.expense
   const rate = savingsRatePct(totals.income, totals.expense)
-  // The chart always spans January–December so it reads as a year: months
-  // before tracking began are a dashed line, months still to come are empty.
+  // The chart starts at the first tracked month and always runs to December:
+  // months still to come are empty.
   // The table starts at the first month with data (empty rows were noise).
   const allRows = annualRows(year, months)
   const firstWithData = allRows.findIndex(r => !r.empty)
@@ -70,6 +70,8 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
   const beforeTracking = (index: number) => trackingMonth
     ? `${year}-${String(index + 1).padStart(2, '0')}` < trackingMonth
     : firstWithData === -1 || index < firstWithData
+  const firstTracked = allRows.findIndex(r => !beforeTracking(r.index))
+  const chartRows = firstTracked > 0 ? allRows.slice(firstTracked) : allRows
   const compactSigned = (v: number) => `${v >= 0 ? '+' : '\u2212'}${new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 0 }).format(Math.abs(v))}`
   const shortMonth = (i: number) => {
     const m = new Intl.DateTimeFormat(locale, { month: 'short' }).format(new Date(year, i, 15)).replace(/\.$/, '')
@@ -129,7 +131,7 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
         generated: `Finvu · ${new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'numeric', year: 'numeric' }).format(new Date())}`,
         fileName: `finvu-rocny-prehlad-${year}.pdf`,
         locale, currency,
-        chart: allRows.map(r => ({ label: label(r.index), income: r.income, expense: r.expense, empty: r.empty || beforeTracking(r.index) || isFutureMonth(r.month) })),
+        chart: chartRows.map(r => ({ label: label(r.index), income: r.income, expense: r.expense, empty: r.empty || isFutureMonth(r.month) })),
         table: rows.map(r => ({ label: label(r.index), income: r.income, expense: r.expense, empty: r.empty })),
         categories: categories.map(c => ({ name: c.name || t.annual.noCategory, total: c.total })),
         totals: { income: totals.income, expense: totals.expense, rate },
@@ -247,10 +249,9 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
                 </p>
               </div>
               <div role="group" aria-labelledby="annual-chart-title" aria-description={t.annual.chartAria.replace('{year}', String(year))} onPointerLeave={() => setHovered(null)} style={{ display: 'flex', alignItems: 'stretch', gap: 2, flex: 1, minHeight: 190 }}>
-                {allRows.map(r => {
+                {chartRows.map(r => {
                   const name = t.months[r.index]
                   const future = isFutureMonth(r.month)
-                  const untracked = r.empty && !future && beforeTracking(r.index)
                   const label = r.empty
                     ? t.annual.barAriaEmpty.replace('{month}', name)
                     : t.annual.barAria.replace('{month}', name).replace('{income}', formatAmount(r.income)).replace('{expense}', formatAmount(r.expense))
@@ -265,12 +266,10 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
                       style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: 0, background: 'transparent', border: 'none', cursor: r.empty ? 'default' : 'pointer', font: 'inherit', color: 'inherit' }}
                     >
                       <div aria-hidden="true" style={{ flex: 1, width: '100%', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 2, borderBottom: '1px solid var(--aurora-gline)', opacity: dim ? 0.32 : 1, transition: 'opacity .15s ease' }}>
-                        {untracked ? (
-                          <div style={{ width: '70%', maxWidth: 28, borderBottom: '2px dashed var(--aurora-gline)', marginBottom: 3 }} />
-                        ) : !future && (
+                        {!future && (
                           <>
-                            <div style={{ width: '38%', maxWidth: 14, height: `max(2px, ${r.incomePct}%)`, borderRadius: '3px 3px 0 0', background: 'var(--aurora-in)', opacity: r.income > 0 ? 1 : 0.35 }} />
-                            <div style={{ width: '38%', maxWidth: 14, height: `max(2px, ${r.expensePct}%)`, borderRadius: '3px 3px 0 0', background: 'var(--aurora-expense-bar)', opacity: r.expense > 0 ? 1 : 0.35 }} />
+                            <div style={{ width: '38%', maxWidth: 22, height: `max(2px, ${r.incomePct}%)`, borderRadius: '3px 3px 0 0', background: 'var(--aurora-in)', opacity: r.income > 0 ? 1 : 0.35 }} />
+                            <div style={{ width: '38%', maxWidth: 22, height: `max(2px, ${r.expensePct}%)`, borderRadius: '3px 3px 0 0', background: 'var(--aurora-expense-bar)', opacity: r.expense > 0 ? 1 : 0.35 }} />
                           </>
                         )}
                       </div>

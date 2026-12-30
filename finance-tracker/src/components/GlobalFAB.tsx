@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { NameField } from './NameField'
-import { TagPicker } from './TagPicker'
-import { useTags } from '../hooks/useTags'
+import { AddedSoFar, ExpenseFields, type AddedExpense } from './ExpenseFields'
+import { emptyExpense, missingHint, missingIn, nextExpense, toExpense, type ExpenseForm } from '../utils/expenseForm'
 import { subscribeAddForm } from '../utils/addFormEvents'
-import { Plus, X, ArrowUp, ArrowDown, Tag, Repeat, PiggyBank } from 'lucide-react'
+import { ArrowUp, ArrowDown, Tag, Repeat, PiggyBank } from 'lucide-react'
 import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
 import { SAVINGS_ICON_MAP } from '../utils/savingsIcons'
 import { CompactModal } from './CompactModal'
@@ -12,7 +12,7 @@ import { useIncomes } from '../hooks/useIncomes'
 import { useVariableExpenses } from '../hooks/useVariableExpenses'
 import { useFixedExpenses } from '../hooks/useFixedExpenses'
 import { useCategories } from '../hooks/useCategories'
-import { useSharedBudgets, withTyped } from '../hooks/useSharedBudgets'
+import { useSharedBudgets } from '../hooks/useSharedBudgets'
 import { useTransfers } from '../hooks/useTransfers'
 import { TransferToggle } from './Transfer'
 import { useFormatters } from '../hooks/useFormatters'
@@ -31,9 +31,8 @@ import { useCategorySuggestion } from '../hooks/useCategorySuggestion'
 import { SuggestedCategoryHint } from './SuggestedCategoryHint'
 import AmountInput from './AmountInput'
 import { AmountEntry } from './AmountEntry'
-import { CategoryCircle, CategoryPicker } from './CategoryPicker'
+import { CategoryPicker } from './CategoryPicker'
 import { parseAmountInput } from '../utils/amountInput'
-import { BudgetPreview } from './BudgetPreview'
 
 type ModalType = 'income' | 'variable' | 'fixed' | 'category' | 'savings' | null
 
@@ -146,15 +145,10 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
   const [incTransfer, setIncTransfer] = useState(false)
 
   // ── Variable expense form state ───────────────────────────────────────────
-  const [varAmt, setVarAmt] = useState('')
-  const [varCatId, setVarCatId] = useState('')
-  const [varNote, setVarNote] = useState('')
-  const [varDate, setVarDate] = useState(() => defaultEntryDate(month, year))
-  const [varTagId, setVarTagId] = useState('')
-  const [varTransfer, setVarTransfer] = useState(false)
-  const { tags } = useTags()
-  const [varNewCatMode, setVarNewCatMode] = useState(false)
-  const [varNewCatName, setVarNewCatName] = useState('')
+  const [varForm, setVarForm] = useState<ExpenseForm>(() => emptyExpense(month, year))
+  // "Uložiť a pokračovať": what this open form has saved so far
+  const [varAdded, setVarAdded] = useState<AddedExpense[]>([])
+  const [varRound, setVarRound] = useState(0)
 
   // ── Fixed expense form state ──────────────────────────────────────────────
   const [fixLabel, setFixLabel] = useState('')
@@ -167,10 +161,6 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
 
   // ── Category suggestions from the typed note / label ──────────────────────
   const quickIds = quickCategories.map(c => c.id ?? '')
-  const varSuggestion = useCategorySuggestion({
-    text: varNote, active: activeModal === 'variable' && !varNewCatMode,
-    currentId: varCatId, validIds: quickIds, select: setVarCatId,
-  })
   const fixSuggestion = useCategorySuggestion({
     text: fixLabel, active: activeModal === 'fixed',
     currentId: fixCatId, validIds: quickIds, select: setFixCatId,
@@ -194,8 +184,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
       if (type === 'income') {
         setIncAmt(prefill?.amount ?? ''); setIncLabel(prefill?.note ?? ''); setIncDate(defaultEntryDate(month, year)); setIncRecurring(false); setIncTransfer(false)
       } else if (type === 'variable') {
-        setVarAmt(prefill?.amount ?? ''); setVarCatId(''); setVarNote(prefill?.note ?? ''); setVarDate(defaultEntryDate(month, year))
-        setVarNewCatMode(false); setVarNewCatName(''); setVarTagId(''); setVarTransfer(false)
+        setVarForm({ ...emptyExpense(month, year), amount: prefill?.amount ?? '', note: prefill?.note ?? '' }); setVarAdded([]); setVarRound(0)
       } else if (type === 'fixed') {
         setFixLabel(''); setFixAmt(prefill?.amount ?? ''); setFixDay('1'); setFixCatId(''); setFixPeriod(1); setFixAnchor(new Date().getMonth() + 1)
       } else if (type === 'category') {
@@ -222,7 +211,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
   // Switching the type keeps the amount already typed
   function switchType(to: ModalType) {
     if (to === activeModal) return
-    const amount = activeModal === 'income' ? incAmt : activeModal === 'variable' ? varAmt : activeModal === 'fixed' ? fixAmt : activeModal === 'savings' ? savTarget : ''
+    const amount = activeModal === 'income' ? incAmt : activeModal === 'variable' ? varForm.amount : activeModal === 'fixed' ? fixAmt : activeModal === 'savings' ? savTarget : ''
     resetForm(to, { amount })
     setActiveModal(to)
   }
@@ -265,46 +254,43 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
     }
   }
 
-  async function saveVariable() {
-    const amt = (parseAmountInput(varAmt) ?? NaN)
-    if (isNaN(amt) || amt <= 0) return
-    if (!varTransfer && (varNewCatMode ? !varNewCatName.trim() : !varCatId)) return
+  async function saveVariable(more = false) {
+    if (missingIn(varForm)) return
     try {
-      let catId: string
-      if (varTransfer) {
-        catId = ''
-      } else if (varNewCatMode) {
-        catId = await addCategory({ name: varNewCatName.trim(), color: '#64748b', icon: '📦', type: 'expense' })
+      let catId = varForm.transfer ? '' : varForm.categoryId
+      if (!varForm.transfer && varForm.newCategory !== null) {
+        catId = await addCategory({ name: varForm.newCategory.trim(), color: '#64748b', icon: '📦', type: 'expense' })
         // If the expense itself fails, a retry must not create the category again.
-        setVarCatId(catId); setVarNewCatMode(false); setVarNewCatName('')
+        setVarForm(f => ({ ...f, categoryId: catId, newCategory: null }))
+      }
+      const expense = toExpense(varForm, catId)
+      const own = budgetStatuses.find(b => b.categoryId === catId)
+      // A shared limit counts everyone's spending
+      const bs = own && { ...own, ...sharedBudgetOf(catId) }
+      if (bs) {
+        const newSpent = bs.spent + expense.amount
+        const newPct = (newSpent / bs.limit) * 100
+        if (newPct > 100 && bs.percentage <= 100) showToast(t.expenses.categories.limitExceededToast.replace('{name}', bs.categoryName).replace('{amount}', formatAmount(newSpent - bs.limit)))
+        else if (newPct >= 90 && bs.percentage < 90) showToast(t.expenses.categories.nearLimitToast.replace('{name}', bs.categoryName))
+      }
+      const created = addVariableExpenseNow(expense)
+      const id = created ? created.id : await addVariableExpense(expense)
+      if (more) {
+        setVarAdded(list => [...list, { key: id, label: expense.note.trim() || categories.find(c => c.id === catId)?.name || varForm.newCategory?.trim() || '', amount: expense.amount }])
+        setVarForm(nextExpense(varForm)); setVarRound(n => n + 1)
       } else {
-        catId = varCatId
-        const own = budgetStatuses.find(b => b.categoryId === catId)
-        // A shared limit counts everyone's spending
-        const bs = own && { ...own, ...sharedBudgetOf(catId) }
-        if (bs) {
-          const newSpent = bs.spent + amt
-          const newPct = (newSpent / bs.limit) * 100
-          if (newPct > 100 && bs.percentage <= 100) showToast(t.expenses.categories.limitExceededToast.replace('{name}', bs.categoryName).replace('{amount}', formatAmount(newSpent - bs.limit)))
-          else if (newPct >= 90 && bs.percentage < 90) showToast(t.expenses.categories.nearLimitToast.replace('{name}', bs.categoryName))
-        }
-      }
-      const expense = { amount: amt, categoryId: catId, note: varNote, date: varDate, tagId: varTransfer ? null : varTagId || null, transfer: varTransfer }
-      const added = addVariableExpenseNow(expense)
-      if (added) {
         closeModal()
-        saveInstantly(added, {
-          remove: deleteVariableExpense,
-          reopen: reopenForm('variable', () => {
-            setVarAmt(varAmt); setVarCatId(catId); setVarNote(varNote); setVarDate(varDate); setVarTagId(varTagId); setVarTransfer(varTransfer)
-            setVarNewCatMode(false); setVarNewCatName('')
-          }),
-        })
-        return
       }
-      const id = await addVariableExpense(expense)
-      closeModal()
-      feedback.saved(() => deleteVariableExpense(id))
+      const remove = async (savedId: string) => {
+        setVarAdded(list => list.filter(a => a.key !== id))
+        await deleteVariableExpense(savedId)
+      }
+      if (!created) { if (!more) feedback.saved(() => remove(id)); return }
+      created.done.catch(() => setVarAdded(list => list.filter(a => a.key !== id)))
+      saveInstantly(created, {
+        remove, quiet: more,
+        reopen: reopenForm('variable', () => { setVarAdded([]); setVarForm({ ...varForm, categoryId: catId, newCategory: null }) }),
+      })
     } catch (err) {
       feedback.failed(err)
     }
@@ -360,12 +346,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
     }
   }
 
-  // ── Live budget preview (variable expense) ────────────────────────────────
-  const liveBudget = varCatId && !varTransfer ? budgetStatuses.find(b => b.categoryId === varCatId) : null
-  const liveVarAmt = parseAmountInput(varAmt) ?? 0
-  const liveSpent = liveBudget ? liveBudget.spent + liveVarAmt : 0
-  const liveLimit = liveBudget?.limit
-  const sharedNow = liveBudget ? sharedBudgetOf(varCatId) : undefined
+  const varBudget = varForm.categoryId ? budgetStatuses.find(b => b.categoryId === varForm.categoryId) : undefined
 
   const typeOptions: { type: ModalType; label: string }[] = [
     { type: 'variable', label: t.fab.expenseLabel },
@@ -439,50 +420,22 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
         open={activeModal === 'variable'} onClose={closeModal}
         icon={ArrowDown} iconColor="#FB7185" iconBg="rgba(251,113,133,.16)"
         title={t.expenses.variable.addTitle}
-        submitLabel={t.fab.saveExpense}
-        onSubmit={saveVariable}
-        submitDisabled={varTransfer ? !varAmt : varNewCatMode ? !varNewCatName.trim() || !varAmt : !varCatId || !varAmt}
-        submitHint={!varAmt ? t.common.needAmount : varNewCatMode ? t.common.needName : t.common.needCategory}
+        submitLabel={t.common.save}
+        onSubmit={() => saveVariable()}
+        onSubmitMore={() => saveVariable(true)}
+        submitMoreLabel={t.fab.saveAndContinue}
+        submitDisabled={missingIn(varForm) !== null}
+        submitHint={missingHint(missingIn(varForm), t)}
         autoFocusAmount
       >
         {typeSwitch}
-        <AmountField value={varAmt} onChange={setVarAmt} accent="#FB7185" />
-        <NameField label={t.expenses.variable.nameLabel} placeholder={t.expenses.variable.namePlaceholderShort} value={varNote} onChange={setVarNote} />
-        <SuggestedCategoryHint name={categoryName(varSuggestion.suggestedId)} />
-
-        {varTransfer ? null : !varNewCatMode ? (
-          <CategoryPicker
-            categories={quickCategories} selectedId={varCatId}
-            onPick={id => { varSuggestion.pickedManually(); setVarCatId(id) }}
-            extra={<CategoryCircle icon={Plus} label={t.expenses.variable.newCategory} selected={false} onClick={() => setVarNewCatMode(true)} />}
-          />
-        ) : (
-          <div style={{ display: 'flex', gap: 8 }}>
-            <input
-              type="text" placeholder={t.expenses.variable.newCategoryName}
-              value={varNewCatName}
-              onChange={e => setVarNewCatName(e.target.value)}
-              style={{ ...finputStyle, flex: 1 }}
-            />
-            <button className="hit-44" aria-label={t.common.cancel} title={t.common.cancel}
-              type="button"
-              onClick={() => { setVarNewCatMode(false); setVarNewCatName('') }}
-              style={{ width: 38, borderRadius: 12, border: '1px solid transparent', background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', cursor: 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-            >
-              <X size={14} />
-            </button>
-          </div>
-        )}
-
-        {liveLimit != null && liveLimit > 0 && (
-          <BudgetPreview name={liveBudget?.categoryName ?? ''} spent={liveSpent} limit={liveLimit} showAfter={liveVarAmt > 0} shared={sharedNow && withTyped(sharedNow, liveVarAmt)} />
-        )}
-
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <DateInput compact quick value={varDate} onChange={setVarDate} />
-          {canTransfer && <TransferToggle value={varTransfer} onChange={setVarTransfer} />}
-        </div>
-        {!varTransfer && <TagPicker tags={tags} value={varTagId} onChange={setVarTagId} />}
+        <AddedSoFar items={varAdded} />
+        <ExpenseFields
+          key={varRound}
+          form={varForm} setForm={setVarForm}
+          budget={varBudget && { ...varBudget, shared: sharedBudgetOf(varForm.categoryId) }}
+          focusAmount={varRound > 0}
+        />
       </CompactModal>
 
       {/* ── ADD FIXED EXPENSE modal ───────────────────────────────────────── */}
