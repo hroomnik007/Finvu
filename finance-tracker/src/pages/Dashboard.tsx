@@ -10,7 +10,7 @@ import { ForecastCard, type ForecastRow } from '../components/ForecastCard'
 import { GlassCard } from '../components/GlassCard'
 import { BalanceCard } from '../components/BalanceCard'
 import { SavingsCard } from '../components/SavingsCard'
-import { budgetPace } from '../utils/budgetPace'
+import { budgetPace, fixedToCome } from '../utils/budgetPace'
 import { Skeleton } from '../components/QueryState'
 import { SubscriptionSuggestions } from '../components/SubscriptionSuggestions'
 import { setFixedPrefill } from '../utils/fixedPrefill'
@@ -382,13 +382,19 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
   )
 
   // Pace only for the running month: a closed one is simply spent, a future one empty
-  const budgetExpected = isCurrentMonth && !dashLoading
-    ? budgetPace({ statuses: limitedBudgetStatuses, categories, monthFixed: allMonthFixedExpenses, dueFixed: fixedExpenses, day: dayOfMonth, daysInMonth, family: familyView })
-    : undefined
+  const budgetRunning = isCurrentMonth && !dashLoading
+  const budgetFixed = { statuses: limitedBudgetStatuses, categories, monthFixed: allMonthFixedExpenses, dueFixed: fixedExpenses, family: familyView }
+  const openCategory = (id: string) => {
+    try { sessionStorage.setItem('finvu_focus_category', id) } catch { /* private mode */ }
+    onNavigate('categories')
+  }
   const budgetCardOf = (wide: boolean) => (
       <BudgetAttentionCard
         wide={wide}
-        expected={budgetExpected}
+        expected={budgetRunning ? budgetPace({ ...budgetFixed, day: dayOfMonth, daysInMonth }) : undefined}
+        daysLeft={budgetRunning ? daysInMonth - dayOfMonth : undefined}
+        fixedToCome={budgetRunning ? fixedToCome(budgetFixed) : 0}
+        onOpenCategory={openCategory}
         showScope={familyView}
         title={t.dashboard.budget}
         items={limitedBudgetStatuses}

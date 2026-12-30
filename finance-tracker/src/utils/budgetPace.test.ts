@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { budgetPace } from './budgetPace'
+import { budgetPace, fixedToCome } from './budgetPace'
 import type { Category } from '../types'
 
 const cat = (id: string, name: string, shared = false) => ({ id, name, shared }) as Category
@@ -20,5 +20,16 @@ describe('budgetPace', () => {
     const args = { ...base, statuses: [{ categoryId: 'a', limit: 100 }], categories: [cat('a', 'Bývanie', true)], monthFixed: [theirs], dueFixed: [theirs] }
     expect(budgetPace({ ...args, family: true })).toBe(100)
     expect(budgetPace(args)).toBe(50)
+  })
+})
+
+describe('fixedToCome', () => {
+  it('counts only the budget categories and only what is not due yet', () => {
+    const rent = { categoryId: 'a', amount: 200 }
+    const phone = { categoryId: 'a', amount: 30 }
+    const other = { categoryId: 'x', amount: 99 }
+    const args = { statuses: [{ categoryId: 'a', limit: 300 }], categories: [cat('a', 'Bývanie')], monthFixed: [rent, phone, other] }
+    expect(fixedToCome({ ...args, dueFixed: [rent] })).toBe(30)
+    expect(fixedToCome({ ...args, dueFixed: [rent, phone, other] })).toBe(0)
   })
 })
