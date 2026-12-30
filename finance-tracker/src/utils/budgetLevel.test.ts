@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { budgetLevel, limitIsFixedOnly, budgetSeverity, compareBudget } from './budgetLevel'
+import { budgetLevel, limitIsFixedOnly, compareBudget } from './budgetLevel'
 
 describe('budgetLevel', () => {
   it('is over at and past the limit', () => {
@@ -42,13 +42,7 @@ describe('limitIsFixedOnly', () => {
   })
 })
 
-describe('budgetSeverity and compareBudget', () => {
-  it('only over and near tint a card', () => {
-    expect(budgetSeverity(['planned', 'ok'])).toBe(null)
-    expect(budgetSeverity(['planned', 'near'])).toBe('warning')
-    expect(budgetSeverity(['near', 'over'])).toBe('red')
-  })
-
+describe('compareBudget', () => {
   it('puts overruns first and planned last', () => {
     const rows = [
       { name: 'Poistenie', spent: 113.2, limit: 113.2, percentage: 100, fixed: true },

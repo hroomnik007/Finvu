@@ -759,11 +759,31 @@ input[type=number] { -moz-appearance: textfield; }
 .budget-ring-dial { position: relative; width: 56px; height: 56px; display: grid; place-items: center; }
 .budget-ring-dial > svg:first-child { position: absolute; inset: 0; }
 .budget-ring-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-row-note { font-size: 13px; color: var(--aurora-lo); font-variant-numeric: tabular-nums; }
+.soft-pill.cat-action { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 14px; background: var(--aurora-card); }
+.cat-board { display: flex; flex-direction: column; gap: 14px; margin-top: 6px; padding: 14px 16px; border-radius: 22px; background: var(--aurora-card); box-shadow: var(--aurora-card-shadow); }
+.cat-board.is-arranging { gap: 0; padding: 6px 16px; }
+.cat-group { display: flex; align-items: center; gap: 8px; margin: 0 0 2px; font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 700; color: var(--aurora-lo); }
+.cat-group > i { width: 9px; height: 9px; border-radius: 99px; flex: none; }
+.cat-group > span { margin-left: auto; }
+.pick-dot { width: 24px; height: 24px; border-radius: 99px; flex: none; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px var(--aurora-faint); }
+.pick-dot.is-on { background: var(--aurora-fill); color: var(--aurora-on-fill); box-shadow: none; }
+.round-btn { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: none; border-radius: 99px; background: var(--aurora-card); color: var(--aurora-hi); box-shadow: var(--aurora-card-shadow); cursor: pointer; }
+.round-btn.is-on { background: var(--aurora-fill); color: var(--aurora-on-fill); }
 .split-card { display: flex; flex-direction: column; gap: 14px; }
 @media (min-width: 1024px) {
   .split-card { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); gap: 36px; align-items: start; }
   .split-card .cat-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 34px; align-items: start; }
   .big-sum { font-size: 42px; }
+  /* Desktop: no card around the rows, each category is a tile; over / near the limit tinted */
+  .cat-board:not(.is-arranging) { gap: 18px; padding: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  .cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; align-items: start; }
+  .cat-group { margin-bottom: 8px; }
+  .cat-cell { padding: 4px 16px; border-radius: 20px; background: var(--aurora-card); box-shadow: var(--aurora-card-shadow); }
+  .cat-cell.is-loud { background: color-mix(in srgb, var(--cell-tint) 10%, var(--aurora-card)); }
+  .cat-cell > .cat-row:hover { background: transparent; }
+  .cat-cell > .cat-detail { margin-left: 0; margin-bottom: 12px; }
+  .cat-cell.is-loud > .cat-detail { background: color-mix(in srgb, var(--aurora-card) 60%, transparent); }
 }
 .card-title { margin: 0; font-family: 'Outfit', sans-serif; font-size: 16px; font-weight: 600; color: var(--aurora-hi); }
 /* Segmented switch (Prehľad's balance card): the thumb slides under the labels */
@@ -771,6 +791,7 @@ input[type=number] { -moz-appearance: textfield; }
 .seg-thumb { position: absolute; top: 4px; bottom: 4px; left: 4px; border-radius: 99px; background: var(--aurora-fill); transition: transform .25s cubic-bezier(.3,.7,.3,1); }
 .seg > button { position: relative; min-width: 0; height: 40px; padding: 0 6px; border: none; border-radius: 99px; background: none; color: var(--aurora-lo); font-family: 'Manrope', sans-serif; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; transition: color .2s; }
 .seg > button[aria-pressed="true"] { color: var(--aurora-on-fill); }
+.seg.on-page { background: var(--aurora-card); box-shadow: var(--aurora-card-shadow); }
 .soft-pill { height: 44px; border: none; border-radius: 99px; background: var(--aurora-soft); color: var(--aurora-hi); font-family: 'Manrope', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; }
 .soft-pill.is-filled { background: var(--aurora-fill); color: var(--aurora-on-fill); }
 .soft-pill:disabled { opacity: .5; cursor: default; }

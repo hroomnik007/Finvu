@@ -17,10 +17,10 @@ Detail k `finance-tracker/CLAUDE.md`. Čítaj pri zmene UI alebo vzhľadu.
 ### Grid a šírky
 - Kostra aplikácie (navigácia, `Topbar`, obsah stránky v `PullToRefresh`) je v `src/App.tsx`; presné štýly wrapperov pozri tam
 - Šírku a centrovanie obsahu riadi `PullToRefresh` (`PAGE_MAX_WIDTH` = 1332, rovnaké ako `--page-max` hornej lišty): nastaví CSS premennú `--page-inset` na scroll kontajneri a stránky ju pridávajú do horizontálneho paddingu (`padding: 20px calc(20px + var(--page-inset, 0px))`), takže scrollbar ostáva na okraji obrazovky. Na page-level komponentoch (Dashboard, Income, …) sa nepoužíva `max-w-*`; k 2026-11-13 sa `max-w-*` v `src/` vyskytuje len v `ConfirmDialog` (dialóg, nie stránka). Topbar má rovnaké okraje ako stránka
-- **Hero karty (H1 A, 2026-12-09)**: na desktope sú čísla v jednom riadku vpravo od veľkej sumy, lišta pod celým riadkom. Kategórie a Sporenie cez `.hero-split` > suma + `.hero-stats`; ostatné cez `HeroLedger` (nižšie)
+- **Hero karty (H1 A, 2026-12-09)**: na desktope sú čísla v jednom riadku vpravo od veľkej sumy, lišta pod celým riadkom. Sporenie cez `.hero-split` > suma + `.hero-stats`; ostatné cez `HeroLedger` (nižšie)
 - **Hero má plný odtieň farby stránky (NV, 2026-12-30, majiteľ)**: `HeroCard variant="income|expense|savings|household"` → `.hero-card.is-tinted`, aby sa nikdy neplietol s bielou kartou transakcie. Prehľad má `neutral`
 - **Hero ako na mobile aj na desktope (2026-12-10, majiteľ)**: Príjmy / Variabilné / Fixné / Domácnosť majú jediný `HeroLedger` pre všetky šírky (staré desktopové bloky odstránené), všetky hero karty majú vzhľad z mobilu (suma jednou farbou, čísla s deliacimi čiarami). Rozloženie podľa šírky karty (`@container` na `.hero-ledger-box`, od 680 px): široká karta = čísla vpravo od sumy a vety, pás pod celým riadkom; úzka (mobil, úzky desktop) = pás a čísla pod sumou
-- **Hero karty na mobile (HM, 2026-12-09)**: suma jednou farbou (centy menšie), Príjmy / Fixné / Domácnosť majú `HeroLedger`: veta pod sumou, pás o mesiaci a riadok čísel ako na výpise (bodky = časti pásu). Kategórie a Sporenie majú len vzhľad riadku čísel cez CSS. **Variabilné (VH V1, 2026-12-10)**: do troch kategórií má každá svoje číslo; od štyroch dve najväčšie a tretie „Ďalších N“ so súčtom, ostatné sú v páse šedé dieliky (ľubovoľný počet sa zmestí). Ťuknutie na kategóriu ju vyberie; s vybraným čipom hero ukáže „X % z variabilných výdavkov“ a Transakcie / Denne / Najväčšia
+- **Hero karty na mobile (HM, 2026-12-09)**: suma jednou farbou (centy menšie), Príjmy / Fixné / Domácnosť majú `HeroLedger`: veta pod sumou, pás o mesiaci a riadok čísel ako na výpise (bodky = časti pásu). Sporenie má len vzhľad riadku čísel cez CSS. **Variabilné (VH V1, 2026-12-10)**: do troch kategórií má každá svoje číslo; od štyroch dve najväčšie a tretie „Ďalších N“ so súčtom, ostatné sú v páse šedé dieliky (ľubovoľný počet sa zmestí). Ťuknutie na kategóriu ju vyberie; s vybraným čipom hero ukáže „X % z variabilných výdavkov“ a Transakcie / Denne / Najväčšia
 - Prehľad má na desktope (lg+) tri stĺpce kariet (každý je vlastný stĺpec, bez dier; Rozpočet je cez prvé dva), na mobile jeden
 
 ### Hlavné menu
@@ -81,7 +81,8 @@ Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj prav
 
 ### Kategórie
 - Desktop header button: `Pridať kategóriu` (BEZ leading `+` — `Plus` ikona ho už zobrazuje)
-- Celkové využitie rozpočtu: summary bar nad gridom — `totalSpent`/`totalLimit` zo všetkých kategórií s limitom
+- Vzhľad z mockupu „Vylepšenia“ (2026-12-30): hero má sumu, „z limitu · ostáva“ a pás delený farbami kategórií. Prepínač Výdavky / Príjmy / Štítky, výdavky v dvoch skupinách (nad limitom alebo tesne pod ním, v limite), riadok `CategoryRow` so stavom v eurách. Ťuknutie rozbalí detail (členovia, podiel, suma na deň) s „Transakcie“ (Hľadať podľa názvu kategórie, `SEARCH_TEXT_KEY`) a „Upraviť“. Desktop: dlaždice v mriežke, nad limitom / tesne pod ním zafarbené
+- Ceruzka vedľa prepínača = usporiadanie: označenie viacerých (`BulkBar`) a presúvanie za úchytku (`ArrangeCategoryRow`). Prepínač Mriežka / Zoznam a mazanie potiahnutím zanikli, maže sa vo formulári alebo hromadne
 - `auto_limit` kategórie: budget limit sa auto-prepočíta keď sa zmení fixný výdavok s touto kategóriou
 
 ### Domácnosť
