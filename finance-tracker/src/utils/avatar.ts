@@ -21,12 +21,13 @@ export function avatarSrc(url: string): string {
  */
 export const MONOGRAM_PREFIX = 'monogram:'
 
+// Fixed colours: a person's avatar looks the same in both themes, white initial readable
 export const MONOGRAM_GRADIENTS: [string, [string, string]][] = [
-  ['violet-fuchsia', ['var(--aurora-violet)', 'var(--aurora-fuchsia)']],
-  ['emerald-cyan', ['var(--aurora-emerald)', 'var(--aurora-cyan)']],
-  ['rose-amber', ['var(--aurora-rose)', 'var(--aurora-amber)']],
-  ['cyan-violet', ['var(--aurora-cyan)', 'var(--aurora-violet)']],
-  ['amber-fuchsia', ['var(--aurora-amber)', 'var(--aurora-fuchsia)']],
+  ['violet-fuchsia', ['#7C3AED', '#C026D3']],
+  ['emerald-cyan', ['#047857', '#0E7490']],
+  ['rose-amber', ['#E11D48', '#C2570C']],
+  ['cyan-violet', ['#0E7490', '#7C3AED']],
+  ['amber-fuchsia', ['#C2570C', '#C026D3']],
 ]
 
 export function monogramGradientFor(value: string | null | undefined): [string, string] | null {
