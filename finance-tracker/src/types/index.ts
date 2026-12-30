@@ -30,7 +30,7 @@ export interface Income {
   endedOn?: string | null
   created_by?: string | null
   /** Set while the row is only in the offline queue (not yet on the server). */
-  pending?: 'pending' | 'failed'
+  pending?: 'sending' | 'pending' | 'failed'
 }
 
 export interface FixedExpense {
@@ -56,7 +56,7 @@ export interface FixedExpense {
   /** Price history of the item, oldest first (`from` = YYYY-MM). */
   history?: { from: string; amount: number }[]
   /** Set while the row is only in the offline queue (not yet on the server). */
-  pending?: 'pending' | 'failed'
+  pending?: 'sending' | 'pending' | 'failed'
 }
 
 /** A label across categories for a trip or a project, optionally with a budget (N7). */
@@ -88,7 +88,7 @@ export interface VariableExpense {
   /** Transfer between household members: moves the balance, counts in no total (A5). */
   transfer?: boolean
   /** Set while the row is only in the offline queue (not yet on the server). */
-  pending?: 'pending' | 'failed'
+  pending?: 'sending' | 'pending' | 'failed'
 }
 
 export interface AppSetting {

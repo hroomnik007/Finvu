@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { usePageAdd } from '../hooks/usePageAdd'
 import { NameField } from '../components/NameField'
 import { Repeat, Edit2, Trash2, Calendar, PiggyBank, ArrowUp } from 'lucide-react'
 import { EmptyStateAction } from '../components/EmptyStateAction'
 
+import { useInstantSave } from '../hooks/useInstantSave'
 import { useSaveFeedback } from '../hooks/useSaveFeedback'
 import { CompactModal } from '../components/CompactModal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
@@ -14,7 +15,10 @@ import { HeroAmountPlaceholder, ListSkeleton, QueryError } from '../components/Q
 import { HeroCard, HeroFigure, HeroLedger } from '../components/HeroCard'
 import { useIncomes } from '../hooks/useIncomes'
 import { useFormatters } from '../hooks/useFormatters'
-import { useCountUp } from '../hooks/useCountUp'
+import { CountUp } from '../components/CountUp'
+import { PageHead } from '../components/PageHead'
+import { MonthSwipe } from '../components/MonthSwipe'
+import { useIsDesktop } from '../hooks/useIsDesktop'
 import { useTranslation, getLocalizedMonthNames } from '../i18n'
 import { dayHeaderParts, signFor } from '../utils/format'
 import { pluralCount } from '../utils/plural'
@@ -109,15 +113,19 @@ function FormBody({ form, setForm, t, adding, canTransfer }: FormBodyProps) {
 
 
 export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps) {
-  const { incomes, transfers, isLoading: listLoading, isError: listError, refetch: listRetry, addIncome, updateIncome, deleteIncome, changeIncomePrice, endIncome } = useIncomes(month, year, scope)
+  const { incomes, transfers, isLoading: listLoading, isError: listError, refetch: listRetry, addIncome, addIncomeNow, updateIncome, deleteIncome, changeIncomePrice, endIncome } = useIncomes(month, year, scope)
   const { isMine, ownerOf } = useRowOwner(scope)
   const { canTransfer, transferNote } = useTransfers()
   const listFailed = listError && incomes.length === 0
   const { formatAmount, formatAmountParts, formatLongDate } = useFormatters()
   const { t, locale } = useTranslation()
   const offline = useOffline()
+  const isDesktop = useIsDesktop()
   const feedback = useSaveFeedback()
+  const saveInstantly = useInstantSave()
   const [sheetOpen, setSheetOpen] = useState(false)
+  const sheetOpenRef = useRef(sheetOpen)
+  useEffect(() => { sheetOpenRef.current = sheetOpen }, [sheetOpen])
   const [editing, setEditing] = useState<Income | null>(null)
   const [form, setForm] = useState<FormState>(() => makeEmpty(month, year))
   const [confirmId, setConfirmId] = useState<string | null>(null)
@@ -162,7 +170,22 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
         setSheetOpen(false)
         feedback.saved()
       } else {
-        const id = await addIncome({ amount, label: form.label, date: form.date, recurring: form.recurring, transfer: form.transfer })
+        const income = { amount, label: form.label, date: form.date, recurring: form.recurring, transfer: form.transfer }
+        // A recurring one can be refused (the same name twice), so its form waits for the answer
+        const added = form.recurring ? null : addIncomeNow(income)
+        if (added) {
+          setSheetOpen(false)
+          saveInstantly(added, {
+            remove: deleteIncome,
+            reopen: () => {
+              if (sheetOpenRef.current) return false
+              setEditing(null); setForm(form); setSheetOpen(true)
+              return true
+            },
+          })
+          return
+        }
+        const id = await addIncome(income)
         setSheetOpen(false)
         // Deleting a recurring income removes its whole series (matched by
         // name), so undo is offered only for one-off incomes.
@@ -202,8 +225,6 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
   const monthNames = getLocalizedMonthNames(locale)
   const rawMonthName = monthNames[month - 1] ?? ''
   const MONTH_NAME = rawMonthName.charAt(0).toLocaleUpperCase(locale) + rawMonthName.slice(1)
-
-  const animatedTotal = useCountUp(totalAmount, 800)
 
   // Transfers between members are listed too, but in no total
   const listed = [...sorted, ...transfers].sort((a, b) => b.date.localeCompare(a.date))
@@ -258,7 +279,10 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
         {/* Main content */}
         <div style={{ flex: 1, minWidth: 0, overflowY: 'auto', padding: `20px calc(20px + var(--page-inset, 0px))`, display: 'flex', flexDirection: 'column', gap: 16 }}>
 
+          <PageHead gap={16} summary={listLoading || listFailed ? undefined : `${signFor(totalAmount, '+')}${formatAmount(totalAmount)}`} />
+
           {/* Hero wallet card */}
+          <MonthSwipe>
           <HeroCard variant="income" compact>
             <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 6 }}>
               {t.income.title} · {MONTH_NAME} {year}
@@ -266,7 +290,7 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
             {/* No bar here (NV mockup): the two parts of the month are the first two figures */}
             {listLoading || listFailed ? <div><HeroAmountPlaceholder error={listFailed} /></div> : (
               <HeroLedger
-                figure={<HeroFigure main={`${signFor(animatedTotal, '+')}${formatAmountParts(animatedTotal).main}`} rest={formatAmountParts(animatedTotal).rest} />}
+                figure={<CountUp value={totalAmount}>{v => <HeroFigure main={`${signFor(v, '+')}${formatAmountParts(v).main}`} rest={formatAmountParts(v).rest} />}</CountUp>}
                 sub={sorted.length > 0 ? <>
                   {pluralCount(sorted.length, t.common.txCount, locale)}
                   {lastReceived ? ` · ${t.income.heroLast.replace('{date}', formatLongDate(lastReceived, { day: 'numeric', month: 'long' }))}` : ''}
@@ -279,6 +303,7 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
               />
             )}
           </HeroCard>
+          </MonthSwipe>
 
           {/* List / empty state */}
           {listLoading ? <ListSkeleton /> : listFailed ? <QueryError onRetry={listRetry} /> : listed.length === 0 ? (
@@ -292,13 +317,13 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
           ) : (
             <>
               <h2 className="card-title" style={{ padding: '0 4px' }}>{t.income.records}</h2>
-              {/* Mobile: swipe to delete; desktop: actions on hover */}
-              <div className="lg:hidden" onClick={() => setOpenSwipeId(null)}>
+              {/* Mobile: swipe to delete; desktop: actions on hover. Only one of them is rendered */}
+              {!isDesktop && <div onClick={() => setOpenSwipeId(null)}>
                 {dayGroups.map(({ date, dayNum, weekday, full, items, dayTotal, dayCount }) => (
                   <DayCard key={date} dayNum={dayNum} weekday={weekday} full={full} summary={daySummary(dayCount, dayTotal)}>
                     {items.map(income => (
                       <SwipeableRow key={income.id} radius={0} disabled={!rowActions(income, offline, isMine(income.created_by)).canDelete} onDelete={() => requestDelete(income)} isOpen={openSwipeId === income.id} onOpen={() => setOpenSwipeId(income.id!)}>
-                        <DenseRow onClick={() => openEdit(income)}>
+                        <DenseRow rowId={income.id} onClick={() => openEdit(income)}>
                           {rowMain(income)}
                           {rowAmount(income)}
                           {rowOwner(income)}
@@ -307,15 +332,15 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
                     ))}
                   </DayCard>
                 ))}
-              </div>
+              </div>}
 
-              <div className="hidden lg:block">
+              {isDesktop && <div>
                 {dayGroups.map(({ date, dayNum, weekday, full, items, dayTotal, dayCount }) => (
                   <DayCard key={date} dayNum={dayNum} weekday={weekday} full={full} summary={daySummary(dayCount, dayTotal)}>
                     {items.map(income => {
                       const actions = rowActions(income, offline, isMine(income.created_by))
                       return (
-                        <DenseRow className="expense-row" key={income.id} onClick={() => openEdit(income)}>
+                        <DenseRow className="expense-row" key={income.id} rowId={income.id} onClick={() => openEdit(income)}>
                           {rowMain(income)}
                           <div className="row-end" style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }} onClick={e => e.stopPropagation()}>
                             {rowOwner(income)}
@@ -330,7 +355,7 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
                     })}
                   </DayCard>
                 ))}
-              </div>
+              </div>}
             </>
           )}
 

@@ -1,4 +1,6 @@
 import { useState, useMemo } from 'react'
+import { PageHead } from '../components/PageHead'
+import { MonthSwipe } from '../components/MonthSwipe'
 import { CompactModal } from '../components/CompactModal'
 import { DateInput } from '../components/DateInput'
 import { useQuery } from '@tanstack/react-query'
@@ -472,6 +474,7 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
 
   return (
     <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
+    <PageHead top={0} side={0} summary={dashLoading || dashFailed ? undefined : formatAmount(heroBalance)} />
     <div style={{ padding: `20px calc(20px + var(--page-inset, 0px))` }} className="flex flex-col gap-4 lg:gap-0 pb-4 w-full">
 
       <FirstRunChecklist
@@ -499,7 +502,7 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
           MOBILE LAYOUT
       ════════════════════════════════════════ */}
       <div className="flex flex-col gap-4 lg:hidden" style={{ paddingBottom: 'var(--page-pad-bottom)' }}>
-        {heroSection}
+        <MonthSwipe>{heroSection}</MonthSwipe>
         {monthCloseStrip}
         {budgetCardOf(false)}
         {savingsCard}

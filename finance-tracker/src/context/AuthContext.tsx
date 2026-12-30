@@ -9,7 +9,9 @@ import {
   useRef,
   type ReactNode,
 } from 'react'
-import { finishPendingLogout, setAccessToken, setInitializingAuth } from '../api/client'
+import { finishPendingLogout, setAccessToken, setInitializingAuth, tokenUserId } from '../api/client'
+import { cancelHeldRequests, releaseRequests } from '../api/bootGate'
+import { fastStartUser } from '../lib/fastStart'
 import { isLogoutPending, setLogoutPending, useLogoutPending } from '../lib/pendingLogout'
 import { resolveTheme, storedThemePreference, type ThemePreference } from '../utils/theme'
 import {
@@ -28,7 +30,7 @@ import type { AuthUser } from '../types'
 import type { DeleteAccountProof } from '../api/auth'
 import { clearUserData, noteSignedInUser, OFFLINE_USER_KEY } from '../lib/userDataReset'
 import { resolveStartupFailure } from '../lib/authStartup'
-import { kvGet, kvSet } from '../lib/kvStore'
+import { kvDel, kvGet, kvSet } from '../lib/kvStore'
 import { setServerReachable } from '../lib/connectivity'
 import { announceSignIn, announceSignOut, listenForOtherTabs } from '../lib/sessionSync'
 
@@ -70,9 +72,22 @@ const AuthContext = createContext<AuthContextValue>({
   updateMonthlyEmail: async () => {},
 })
 
+/**
+ * The stored data belongs to one account and the session to another (signed in
+ * from elsewhere): start again without it. Never returns, so nothing of the
+ * first account can go out in the second one's name.
+ */
+async function startOver(): Promise<never> {
+  try { sessionStorage.removeItem('pin_verified_session') } catch { /* ignore */ }
+  await kvDel(OFFLINE_USER_KEY)
+  window.location.reload()
+  return new Promise<never>(() => {})
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+  // A start with stored data is signed in from the first frame; initAuth below checks it
+  const [user, setUser] = useState<AuthUser | null>(fastStartUser)
+  const [isLoading, setIsLoading] = useState(() => !fastStartUser())
   const [isGuest, setIsGuest] = useState(false)
 
   // Raised by every sign-out: a start-up check still running then must not
@@ -137,9 +152,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           ;({ accessToken } = await refreshToken())
         }
         if (signedOut()) { setAccessToken(null); offlineStart = false; return }
+        const cached = fastStartUser()
+        const owner = tokenUserId(accessToken)
+        if (cached && owner && owner !== cached.id) return await startOver()
         setAccessToken(accessToken)
+        if (cached && owner) { noteSignedInUser(owner); releaseRequests() }
         const { user: me } = await getMe()
         if (signedOut()) { offlineStart = false; return }
+        if (cached && me.id !== cached.id) return await startOver()
+        releaseRequests()
         noteSignedInUser(me.id)
         setUser(me)
         if (me.theme) {
@@ -164,12 +185,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           offlineStart = true
           setServerReachable(false)
           noteSignedInUser(cached.id)
+          releaseRequests()
           setUser(cached)
         } else {
           offlineStart = false
           setUser(null)
         }
       } finally {
+        cancelHeldRequests()
         setInitializingAuth(false)
         setIsLoading(false)
       }

@@ -20,7 +20,9 @@ import { monthlyReserve, upcomingIrregular } from '../utils/fixedReserve'
 import { useVariableExpenses } from '../hooks/useVariableExpenses'
 import { useCategories } from '../hooks/useCategories'
 import { useFormatters } from '../hooks/useFormatters'
-import { useCountUp } from '../hooks/useCountUp'
+import { PageHead } from '../components/PageHead'
+import { MonthSwipe } from '../components/MonthSwipe'
+import { CountUp } from '../components/CountUp'
 import { useTranslation } from '../i18n'
 import { countdownBadge as countdownBadgeOf } from '../utils/countdown'
 import type { FixedExpense, Category } from '../types'
@@ -151,7 +153,6 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
     activeCat === null ? total : fixedExpenses.filter(e => catKey(e) === activeCat).reduce((s, e) => s + monthlyEquivalent(e), 0)
   , [fixedExpenses, activeCat, total, catKey])
   const variableTotal = useMemo(() => variableExpenses.reduce((s, e) => s + e.amount, 0), [variableExpenses])
-  const animatedFilteredTotal = useCountUp(filteredTotal, 800)
 
   const filtered = useMemo(
     () => activeCat === null
@@ -421,14 +422,17 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
             there it left an empty gap above "Fixné vs Variabilné" on phones */}
         <div style={{ flex: 1, minWidth: 0, paddingTop: 20, paddingLeft: 20, paddingRight: 20, paddingBottom: 'var(--page-pad-bottom)', display: 'flex', flexDirection: 'column', gap: 16 }}>
 
+          <PageHead gap={16} summary={listLoading || listFailed ? undefined : `${formatAmount(filteredTotal)}${t.expenses.perMonthSuffix}`} />
+
           {/* Hero wallet card */}
+          <MonthSwipe>
           <HeroCard variant="expense" compact>
             <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 6 }}>
               {t.expenses.fixed.title} · {t.expenses.fixed.recurringMonthly}
             </div>
             {/* Hero (HM, phone and desktop): the bar is the viewed month, paid against still to come */}
             <HeroLedger
-              figure={<HeroFigure main={formatAmountParts(animatedFilteredTotal).main} rest={`${formatAmountParts(animatedFilteredTotal).rest}${t.expenses.perMonthSuffix}`} />}
+              figure={<CountUp value={filteredTotal}>{v => <HeroFigure main={formatAmountParts(v).main} rest={`${formatAmountParts(v).rest}${t.expenses.perMonthSuffix}`} />}</CountUp>}
               sub={<>{t.expenses.fixed.yearlyLabel} <b>{formatAmount(filteredTotal * 12)}</b>{monthItems.length > 0 ? ` · ${t.expenses.fixed.statusCount.replace('{paid}', String(paidItems.length)).replace('{total}', String(monthItems.length))}` : ''}</>}
               segments={[
                 { value: paidSum, color: 'var(--aurora-out)' },
@@ -441,6 +445,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
               ]}
             />
           </HeroCard>
+          </MonthSwipe>
 
           <SubscriptionSuggestions onAdd={openFromSuggestion} onEditPrice={openPriceChange} />
 

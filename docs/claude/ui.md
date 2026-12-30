@@ -52,6 +52,16 @@ Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj prav
 - Riadok 2: jediný `h1` stránky (Prehľad: pozdrav a dátum), mesiac (ťuknutie otvorí mriežku), Moje / Rodinné (Prehľad, Ročný; na Prehľade je mesiac vľavo a prepínač na pravom okraji, nikdy nie tesne vedľa seba, majiteľ 2026-12-30) a Pridať (lg+, na stránke s vlastným formulárom pridáva len jej typ). Stránky vlastný `h1` nemajú; výnimka sú podstránky Nastavení na mobile a Uzávierka
 - Theme toggle: ☀️/🌙 button v Topbar (desktop aj mobile) — mení `data-theme` na `<html>` + localStorage
 
+### Plynulosť (2026-12-30, schválil Peťo podľa mockupov)
+- **Otvorenie**: `lib/fastStart.ts` pred prvým renderom vloží uloženú kópiu dát posledného účtu; `api/bootGate.ts` drží všetky requesty, kým server nepotvrdí reláciu (iný účet = kópia sa zahodí a appka sa načíta znova, 401 = login). Vložené dáta sú vždy označené ako neplatné, takže sa hneď obnovia; dovtedy je pri logu „Aktualizujem…“ (`UpdatingNote`)
+- **Hlavička na mobile**: každá stránka má ako PRVÉ dieťa svojho scrollera `<PageHead summary={suma} />` (props `top` / `side` / `gap` = padding a medzera scrollera). Drží Topbar + ExpenseTabs, roluje sa s obsahom a nahradí ju jednoriadková lišta. Na desktope je Topbar v `App.tsx`. PageHead rieši aj vysunutie stránky a návrat na to isté miesto po Späť (`utils/scrollMemory.ts`). Nová stránka ho musí mať tiež
+- **Stránky vopred**: nová stránka sa pridáva do `pages/lazyPages.ts` (`preloadable`), nie cez `lazy()` v App; poradie pre smer vysunutia je v `utils/pageOrder.ts`
+- **Mesiace prstom**: farebná karta je v `<MonthSwipe>` (mobil, od okraja displeja 24 px sa neťahá); susedný mesiac načíta `useMonthPrefetch`
+- **Uloženie hneď**: jednorazový výdavok / príjem ide cez `createNow` (stav `sending` v offline fronte) + `useInstantSave`: formulár sa zavrie, riadok sa rozsvieti, pri chybe sa formulár vráti vyplnený. Opakované a fixné položky čakajú na odpoveď
+- **Oznámenia**: jedna karta dole (`lib/toastGroups.ts`): správy bez tlačidla a úspechy sú ďalšie riadky; chyba a každé „Späť“ majú vlastnú kartu
+- **Dopočítavanie sumy** vždy cez `<CountUp>`, nikdy `useCountUp` priamo v stránke (prekresľoval by sa celý zoznam). Veľký zoznam sa renderuje len pre jeden layout (`useIsDesktop`)
+- Animácie obsahu cez Web Animations (`utils/slideIn.ts`): žiadny trvalý `transform` na predkoch dialógov s `position: fixed`
+
 ### Login/Register stránky
 - Background: `var(--bg)` — NIE hardcoded `#0a0814` (kvôli light mode kompatibilite)
 - Input polia: theme-aware — svetlé pozadie v light mode cez `inputStyle(focused, theme)` funkciu

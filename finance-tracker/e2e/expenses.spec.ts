@@ -16,7 +16,7 @@ test('add a variable expense, see it in the list and the total, then delete it',
   await form.getByRole('button', { name: /Uložiť výdavok/ }).click()
   await expect(form).toBeHidden()
 
-  // Phone and desktop lists are both in the DOM; only one is shown
+  // The same text can also sit in a hidden part of the page
   const shown = (text: string) => page.getByText(text, { exact: true }).locator('visible=true')
   await expect(shown(name).first()).toBeVisible()
   await expect(shown('−12,34 €').first()).toBeVisible()
