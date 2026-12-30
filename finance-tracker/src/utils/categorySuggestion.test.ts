@@ -87,13 +87,14 @@ describe('createSuggestionScheduler', () => {
 describe('wiring', () => {
   const src = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8')
   it('add forms suggest, category taps count as manual picks, editing never suggests', () => {
-    const page = src('pages/VariableExpenses.tsx')
-    expect(page).toMatch(/useCategorySuggestion\(\{\s*text: form\.note,\s*active: sheetOpen && !editing/)
-    expect(page).toContain('suggestion.pickedManually(); setForm')
+    // One set of fields for the expense form on every page
+    const fields = src('components/ExpenseFields.tsx')
+    expect(fields).toMatch(/useCategorySuggestion\(\{\s*text: form\.note,\s*active: !editing/)
+    expect(fields).toContain('suggestion.pickedManually(); patch({ categoryId })')
+    expect(src('pages/VariableExpenses.tsx')).toMatch(/<ExpenseFields[^>]*editing=\{!!editing\}/s)
     const fab = src('components/GlobalFAB.tsx')
-    expect(fab).toContain("text: varNote, active: activeModal === 'variable'")
+    expect(fab).toContain('<ExpenseFields')
     expect(fab).toContain("text: fixLabel, active: activeModal === 'fixed'")
-    expect(fab).toContain('varSuggestion.pickedManually(); setVarCatId')
     expect(fab).toContain('fixSuggestion.pickedManually(); setFixCatId')
     const fixed = src('pages/FixedExpenses.tsx')
     expect(fixed).toMatch(/useCategorySuggestion\(\{\s*text: label,\s*active: sheetOpen && !editing/)

@@ -20,6 +20,14 @@ test('turn on savings, create a goal and put money into it', async ({ page }) =>
   await form.getByRole('button', { name: 'Vytvoriť cieľ' }).click()
   await expect(form).toBeHidden()
 
+  // A deposit right in the list, taken back from the toast
+  await page.getByRole('button', { name: `Vložiť do cieľa ${goal}` }).click()
+  await page.getByRole('button', { name: `Vložiť 50 € do cieľa ${goal}` }).click()
+  const row = page.getByRole('button', { name: new RegExp(goal) }).filter({ hasText: 'chýba' })
+  await expect(row).toContainText('950,00 €')
+  await page.getByRole('status').getByRole('button', { name: 'Späť' }).first().click()
+  await expect(row).toContainText('chýba 1 000,00 €')
+
   await page.getByText(goal, { exact: true }).locator('visible=true').first().click()
   const detail = page.getByRole('dialog')
   await expect(detail.getByText(goal)).toBeVisible()

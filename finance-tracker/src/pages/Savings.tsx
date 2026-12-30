@@ -11,6 +11,8 @@ import { SwipeableRow } from '../components/SwipeableRow'
 import { GlassCard } from '../components/GlassCard'
 import { ListSkeleton, QueryError } from '../components/QueryState'
 import { HeroCard, HeroFigure, HeroLedger } from '../components/HeroCard'
+import { useQuickDeposit } from '../hooks/useQuickDeposit'
+import { quickAmounts } from '../utils/quickAmounts'
 import { useSavings } from '../hooks/useSavings'
 import { useFormatters } from '../hooks/useFormatters'
 import { PageHead } from '../components/PageHead'
@@ -84,6 +86,8 @@ function needsDeposit(goal: SavingsGoal): boolean {
   return !goal.paused && goal.savedAmount < goal.targetAmount && !!goal.deadline && daysUntil(goal.deadline) >= 0
 }
 
+const canDeposit = (goal: SavingsGoal) => !goal.paused && goal.savedAmount < goal.targetAmount
+
 export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
   const { goals, archivedGoals, isLoading: listLoading, isError: listError, refetch: listRetry, addGoal, updateGoal, deleteGoal, pauseGoal, resumeGoal, archiveGoal, reload: reloadGoals } = useSavings()
   const listFailed = listError && goals.length + archivedGoals.length === 0
@@ -139,8 +143,7 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
   const overallPct = totalTarget > 0 ? Math.round(totalSaved / totalTarget * 100) : 0
   // S1: the month's suggested deposit (goals with a future deadline) and the
   // latest deposits across all goals
-  const recommended = goals.filter(needsDeposit).map(g => ({ goal: g, amount: goalMonthly(g) }))
-  const recommendedTotal = recommended.reduce((sum, r) => sum + r.amount, 0)
+  const recommendedTotal = goals.filter(needsDeposit).reduce((sum, g) => sum + goalMonthly(g), 0)
   const thisMonth = t.dashboard.monthsIn[new Date().getMonth()]
   const recommendedTitle = t.savings.recommendedIn.replace('{month}', thisMonth)
   const depositsKey = goals.map(g => `${g.id}:${g.savedAmount}`).join(',')
@@ -152,6 +155,8 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
       return lists.flat().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5)
     },
   })
+
+  const { deposit, busy } = useQuickDeposit(reloadGoals)
 
   function openAdd() {
     setFocusTarget(false)
@@ -449,7 +454,7 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
             {goals.map((goal, i) => (
               <div key={goal.id} style={{ borderTop: i > 0 ? '1px solid var(--aurora-gline)' : 'none' }}>
                 <SwipeableRow onDelete={() => setGoalToDelete(goal)} radius={12}>
-                  <GoalRow goal={goal} onClick={() => openDetail(goal)} />
+                  <GoalRow goal={goal} onClick={() => openDetail(goal)} onDeposit={canDeposit(goal) ? amount => deposit(goal, amount) : undefined} busy={busy} />
                 </SwipeableRow>
               </div>
             ))}
@@ -473,20 +478,6 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
 
         {/* Right on desktop, under the goals on the phone */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
-          <GlassCard radius={22} style={{ padding: '14px 16px' }}>
-            <h2 style={cardTitle}>{recommendedTitle}</h2>
-            {recommended.length === 0 ? (
-              <p style={mutedText}>{t.savings.recommendedEmpty}</p>
-            ) : recommended.map((r, i) => (
-              <div key={r.goal.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 0', borderTop: i > 0 ? '1px solid var(--aurora-gline)' : 'none' }}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={rowName}>{r.goal.name}</div>
-                  <div style={rowSub}>{t.savings.dueOn.replace('{date}', formatDateLocale(r.goal.deadline!, locale, { day: 'numeric', month: 'numeric', year: 'numeric' }))}</div>
-                </div>
-                <span style={rowAmount}>{formatAmount(r.amount)}</span>
-              </div>
-            ))}
-          </GlassCard>
           <GlassCard radius={22} style={{ padding: '14px 16px' }}>
             <h2 style={cardTitle}>{t.savings.latestDeposits}</h2>
             {recentDeposits.length === 0 ? (
@@ -553,9 +544,18 @@ export function SavingsPage({ openAddTrigger }: { openAddTrigger?: number }) {
 
 /** One goal in the "Ciele" list: icon, name with its state, bar, amounts and,
  *  while the deadline is ahead, what is needed each month. */
-function GoalRow({ goal, onClick }: { goal: SavingsGoal; onClick: () => void }) {
+function GoalRow({ goal, onClick, onDeposit, busy }: {
+  goal: SavingsGoal
+  onClick: () => void
+  /** Shows "+": a deposit right here, without opening the goal */
+  onDeposit?: (amount: number) => Promise<boolean>
+  busy?: boolean
+}) {
+  const [depositing, setDepositing] = useState(false)
+  // null = the ready sums, text = an own one being typed
+  const [own, setOwn] = useState<string | null>(null)
   const { t, locale } = useTranslation()
-  const { formatAmount, formatPercent } = useFormatters()
+  const { formatAmount, formatAmountWhole, formatPercent } = useFormatters()
   const pct = goal.targetAmount > 0 ? Math.min(100, (goal.savedAmount / goal.targetAmount) * 100) : 0
   const done = goal.savedAmount >= goal.targetAmount && goal.targetAmount > 0
   const passed = !done && !!goal.deadline && daysUntil(goal.deadline) < 0
@@ -572,28 +572,54 @@ function GoalRow({ goal, onClick }: { goal: SavingsGoal; onClick: () => void }) 
     : goal.deadline ? <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', whiteSpace: 'nowrap' }}>{t.savings.dueOn.replace('{date}', short(goal.deadline))}</span>
     : null
   const sub = [`${formatAmount(goal.savedAmount)} ${t.savings.ofAmount.replace('{amount}', formatAmount(goal.targetAmount))}`, !done ? t.savings.missing.replace('{amount}', formatAmount(missing)) : ''].filter(Boolean).join(' · ')
+  const ownAmount = parseAmountInput(own ?? '') ?? 0
+  const put = async (amount: number) => { if (onDeposit && await onDeposit(amount)) { setOwn(null); setDepositing(false) } }
+  const aria = (amount: string) => t.savings.quickAria.replace('{amount}', amount).replace('{name}', goal.name)
   return (
-    <button type="button" onClick={onClick} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left', font: 'inherit', color: 'inherit' }}>
-      <span style={{ width: 40, height: 40, borderRadius: 13, background: `color-mix(in srgb, ${accent} 16%, transparent)`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-        <Icon size={18} color={accent} strokeWidth={1.8} aria-hidden />
-      </span>
-      <span style={{ flex: 1, minWidth: 0, display: 'block' }}>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ display: 'flex', alignItems: 'center', gap: '2px 8px', flexWrap: 'wrap', flex: 1, minWidth: 0 }}>
-            <span style={{ ...rowName, fontSize: 14, minWidth: 0 }}>{goal.name}</span>
-            {goal.sharing?.members?.some(m => m.status === 'accepted') && chip(t.savings.sharedChip, 'var(--aurora-cyan)')}
-            {state}
+    <div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <button type="button" onClick={onClick} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left', font: 'inherit', color: 'inherit' }}>
+          <span style={{ width: 40, height: 40, borderRadius: 13, background: `color-mix(in srgb, ${accent} 16%, transparent)`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <Icon size={18} color={accent} strokeWidth={1.8} aria-hidden />
           </span>
-          <span style={{ ...rowAmount, fontSize: 16, fontWeight: 600 }}>{formatPercent(done ? 100 : Math.floor(pct))}</span>
-        </span>
-        <span style={{ display: 'block', height: 10, borderRadius: 99, background: 'var(--aurora-track)', overflow: 'hidden', margin: '7px 0 6px' }}>
-          <span style={{ display: 'block', height: '100%', width: `${pct}%`, background: done ? 'var(--aurora-emerald)' : accent, borderRadius: 99 }} />
-        </span>
-        <span style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '0 12px' }}>
-          <span style={{ ...rowSub, marginTop: 0 }}>{sub}</span>
-          {needsDeposit(goal) && <span style={{ ...rowSub, marginTop: 0 }}>{t.savings.neededMonthly} <b style={{ color: 'var(--aurora-hi)' }}>{formatAmount(goalMonthly(goal))}</b></span>}
-        </span>
-      </span>
-    </button>
+          <span style={{ flex: 1, minWidth: 0, display: 'block' }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '2px 8px', flexWrap: 'wrap', flex: 1, minWidth: 0 }}>
+                <span style={{ ...rowName, fontSize: 14, minWidth: 0 }}>{goal.name}</span>
+                {goal.sharing?.members?.some(m => m.status === 'accepted') && chip(t.savings.sharedChip, 'var(--aurora-cyan)')}
+                {state}
+              </span>
+              <span style={{ ...rowAmount, fontSize: 16, fontWeight: 600 }}>{formatPercent(done ? 100 : Math.floor(pct))}</span>
+            </span>
+            <span style={{ display: 'block', height: 10, borderRadius: 99, background: 'var(--aurora-track)', overflow: 'hidden', margin: '7px 0 6px' }}>
+              <span style={{ display: 'block', height: '100%', width: `${pct}%`, background: done ? 'var(--aurora-emerald)' : accent, borderRadius: 99 }} />
+            </span>
+            <span style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '0 12px' }}>
+              <span style={{ ...rowSub, marginTop: 0 }}>{sub}</span>
+              {needsDeposit(goal) && <span style={{ ...rowSub, marginTop: 0 }}>{t.savings.neededMonthly} <b style={{ color: 'var(--aurora-hi)' }}>{formatAmount(goalMonthly(goal))}</b></span>}
+            </span>
+          </span>
+        </button>
+        {onDeposit && (
+          <button type="button" className="goal-plus" aria-expanded={depositing} aria-label={t.savings.depositTo.replace('{name}', goal.name)} onClick={() => { setDepositing(d => !d); setOwn(null) }}>
+            <Plus size={20} aria-hidden style={{ transform: depositing ? 'rotate(45deg)' : 'none', transition: 'transform .2s' }} />
+          </button>
+        )}
+      </div>
+      {onDeposit && depositing && (own === null ? (
+        <div className="goal-sums">
+          {quickAmounts(missing, needsDeposit(goal) ? goalMonthly(goal) : 0).map(a => {
+            const text = Number.isInteger(a) ? formatAmountWhole(a) : formatAmount(a)
+            return <button key={a} type="button" className="soft-pill" disabled={busy} aria-label={aria(text)} onClick={() => void put(a)}>+{text}</button>
+          })}
+          <button type="button" className="soft-pill" disabled={busy} onClick={() => setOwn('')}>{t.savings.otherAmount}</button>
+        </div>
+      ) : (
+        <form className="goal-sums" onSubmit={e => { e.preventDefault(); if (ownAmount > 0) void put(ownAmount) }}>
+          <AmountInput autoFocus aria-label={t.savings.depositPlaceholder} placeholder="0" value={own} onValueChange={setOwn} className="goal-own" />
+          <button type="submit" className="soft-pill is-filled" disabled={busy || ownAmount <= 0}>{t.savings.depositBtn}</button>
+        </form>
+      ))}
+    </div>
   )
 }

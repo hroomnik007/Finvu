@@ -33,21 +33,22 @@ interface CompactModalProps {
   deleteLabel?: string
   /** Text of the save button, e.g. "Uložiť výdavok" (default: "Uložiť"). */
   submitLabel?: string
+  /** A second, quieter save on the left that keeps the form open for another item. */
+  onSubmitMore?: () => void | Promise<unknown>
+  submitMoreLabel?: string
 }
 
 export function CompactModal({
   open, onClose, icon: Icon, iconColor, iconBg, title,
-  onSubmit, submitDisabled, submitHint, submitting, onImportCsv, children, maxWidth = 420, autoFocusAmount, onDelete, deleteLabel, submitLabel,
+  onSubmit, submitDisabled, submitHint, submitting, onImportCsv, children, maxWidth = 420, autoFocusAmount, onDelete, deleteLabel, submitLabel, onSubmitMore, submitMoreLabel,
 }: CompactModalProps) {
   const { t } = useTranslation()
   const [padSlot, setPadSlot] = useState<HTMLDivElement | null>(null)
   const guard = useSubmitGuard()
   const busy = guard.pending || !!submitting
   const disabled = !!submitDisabled || busy
-  const handleSubmit = () => {
-    if (disabled) return
-    void guard.run(onSubmit)
-  }
+  const submitWith = (run: () => void | Promise<unknown>) => { if (!disabled) void guard.run(run) }
+  const handleSubmit = () => submitWith(onSubmit)
   // Closing mid-save would hide an error toast's form; wait for the result.
   const requestClose = useCallback(() => { if (!busy) onClose() }, [busy, onClose])
   // Focus trap, Esc, focus return, inert page and scroll lock. Add forms
@@ -103,7 +104,7 @@ export function CompactModal({
             and save stay in place, only the fields above them scroll. */}
         <div ref={setPadSlot} style={{ flexShrink: 0 }} />
 
-        <div className="dlg-foot" style={{ justifyContent: onDelete ? 'space-between' : 'flex-end' }}>
+        <div className="dlg-foot" style={{ justifyContent: onDelete || onSubmitMore ? 'space-between' : 'flex-end', flexWrap: onSubmitMore ? 'wrap' : undefined }}>
           {onDelete && (
             <button
               type="button"
@@ -122,6 +123,10 @@ export function CompactModal({
           )}
           {submitDisabled && !busy && submitHint && (
             <span style={{ marginLeft: 'auto', fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', textAlign: 'right' }}>{submitHint}</span>
+          )}
+          {/* Until the form is complete the hint has this place: no extra row above the buttons */}
+          {onSubmitMore && !(submitDisabled && !busy && submitHint) && (
+            <button type="button" className="soft-pill dlg-more" onClick={() => submitWith(onSubmitMore)} disabled={disabled}>{submitMoreLabel}</button>
           )}
           <button
             type="button"

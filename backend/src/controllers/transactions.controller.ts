@@ -98,6 +98,9 @@ function buildFilters(
   return filters;
 }
 
+const oneOff = (type: "income" | "expense"): SQL =>
+  sql`${transactions.type} = ${type} and not ${transactions.isFixed} and not ${transactions.isTransfer}`;
+
 export async function listTransactions(req: AuthRequest, res: Response): Promise<void> {
   const query = listQuerySchema.safeParse(req.query);
   if (!query.success) {
@@ -123,7 +126,7 @@ export async function listTransactions(req: AuthRequest, res: Response): Promise
   if (member) filters.push(eq(transactions.userId, member));
   if (tag) filters.push(eq(transactions.tagId, tag));
 
-  const [rows, [{ total }]] = await Promise.all([
+  const [rows, [{ total, ...sums }]] = await Promise.all([
     db
       .select({
         id: transactions.id,
@@ -155,13 +158,30 @@ export async function listTransactions(req: AuthRequest, res: Response): Promise
       .offset(offset),
 
     db
-      .select({ total: count() })
+      .select({
+        total: count(),
+        // Sums of everything the filter matches. A recurring row stands for a
+        // whole series, so it is only counted; a transfer is no spending.
+        expenseCount: sql<string>`count(*) filter (where ${oneOff("expense")})`,
+        expenseTotal: sql<string>`coalesce(sum(${transactions.amount}) filter (where ${oneOff("expense")}), 0)`,
+        incomeCount: sql<string>`count(*) filter (where ${oneOff("income")})`,
+        incomeTotal: sql<string>`coalesce(sum(${transactions.amount}) filter (where ${oneOff("income")}), 0)`,
+        recurring: sql<string>`count(*) filter (where ${transactions.isFixed})`,
+      })
       .from(transactions)
       .leftJoin(categories, eq(transactions.categoryId, categories.id))
       .where(and(...filters)),
   ]);
 
-  res.json({ data: rows.map(normalizeAmount), total: Number(total) });
+  res.json({
+    data: rows.map(normalizeAmount),
+    total: Number(total),
+    sums: {
+      expense: { count: Number(sums.expenseCount), total: Number(sums.expenseTotal) },
+      income: { count: Number(sums.incomeCount), total: Number(sums.incomeTotal) },
+      recurring: Number(sums.recurring),
+    },
+  });
 }
 
 // A category id from the request must belong to the caller — otherwise another

@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import type { ReactNode } from 'react'
 import type { Page } from '../App'
-import { ChevronLeft, ChevronRight, ChevronDown, Plus, Settings, Sun, Moon, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ChevronDown, Plus, Settings, Sun, Moon, Search, SlidersHorizontal } from 'lucide-react'
 import { useTranslation } from '../i18n'
 import { useAuth } from '../context/AuthContext'
 import { usePersonColors } from '../hooks/usePersonColors'
@@ -13,6 +13,7 @@ import { clickable } from '../a11y/clickable'
 import { useFormatters } from '../hooks/useFormatters'
 import { useSettingsContext } from '../context/SettingsContext'
 import { EXPENSE_MENU_PAGES } from '../utils/bottomNav'
+import { requestArrange } from '../utils/addFormEvents'
 import { firstMonthOf, monthIndex, stepMonth } from '../utils/monthRange'
 import type { Translations } from '../i18n/sk'
 
@@ -338,6 +339,11 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
           <div className={showToggle && showMonth ? 'topbar-tools is-split' : 'topbar-tools'}>
             {showMonth && monthNav}
             {showToggle && familyToggle}
+            {page === 'dashboard' && (
+              <button type="button" className="top-pill topbar-arrange" onClick={requestArrange} aria-label={t.dashboard.arrange.title} title={t.dashboard.arrange.title}>
+                <SlidersHorizontal size={18} strokeWidth={1.8} aria-hidden /> <span>{t.dashboard.arrange.title}</span>
+              </button>
+            )}
             {showAdd && (
               <button type="button" className="btn-primary topbar-add" onClick={onOpenAdd}>
                 <Plus size={18} strokeWidth={2.2} aria-hidden /> {t.common.add}

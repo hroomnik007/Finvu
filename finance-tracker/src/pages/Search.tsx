@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { Repeat, Tag, ArrowUp, ChevronDown } from 'lucide-react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Repeat, Search, SlidersHorizontal, Tag, ArrowUp } from 'lucide-react'
 import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
 import { PageHead } from '../components/PageHead'
 import { GlassCard } from '../components/GlassCard'
 import { getTransactions } from '../api/transactions'
+import { EditTransactionDialog } from '../components/EditTransactionDialog'
+import { usePendingDeleteIds } from '../hooks/useUndoableDelete'
+import { useOffline } from '../hooks/useOfflineQueue'
+import { showToast as notify } from '../lib/toastStore'
+import type { Page } from '../App'
+import type { ApiTransaction } from '../types'
 import { useTags } from '../hooks/useTags'
 import { SEARCH_TAG_KEY, SEARCH_TEXT_KEY } from '../utils/searchTag'
 import { parseDescription } from '../hooks/useFixedExpenses'
@@ -13,7 +19,7 @@ import { useTranslation } from '../i18n'
 import { useAuth } from '../context/AuthContext'
 import AmountInput from '../components/AmountInput'
 import { parseAmountInput } from '../utils/amountInput'
-import { DayHeader, DenseCard, DenseRow } from '../components/DenseList'
+import { DayCard, DenseRow } from '../components/DenseList'
 import { DateInput } from '../components/DateInput'
 import { groupByDay, signedAmount } from '../utils/groupByDay'
 import { dayHeaderParts, toLocalISO } from '../utils/format'
@@ -64,10 +70,13 @@ function parseAmount(raw: string): number | undefined {
   return n != null && n >= 0 ? n : undefined
 }
 
+function openPage(page: Page) { window.location.hash = page }
+
 export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
   const { t, locale } = useTranslation()
   const { user } = useAuth()
-  const { formatAmount, formatAmountWhole, formatDate } = useFormatters()
+  const offline = useOffline()
+  const { formatAmount, formatAmountWhole } = useFormatters()
   const [text, setText] = useState(() => {
     try { return sessionStorage.getItem(SEARCH_TEXT_KEY) ?? '' } catch { return '' }
   })
@@ -125,13 +134,8 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
   const overOn = min === QUICK_MIN && max === undefined
   quick.push({ key: 'over', label: t.search.over.replace('{amount}', formatAmountWhole(QUICK_MIN)), on: overOn, toggle: () => { setMinAmount(overOn ? '' : String(QUICK_MIN)); setMaxAmount('') } })
 
-  // What the folded row says while amount / date filters are set: "od 20 €, 01.11.2026–30.11.2026"
-  const range = (a: string | undefined, b: string | undefined) =>
-    a && b ? `${a}–${b}` : a ? t.search.rangeFrom.replace('{x}', a) : b ? t.search.rangeTo.replace('{x}', b) : ''
-  const moreSummary = [
-    range(min !== undefined ? formatAmount(min) : undefined, max !== undefined ? formatAmount(max) : undefined),
-    range(from ? formatDate(from) : undefined, to ? formatDate(to) : undefined),
-  ].filter(Boolean).join(', ')
+  const [thisMonth, ...moreQuick] = quick
+  const activeFilters = [type !== 'all', min !== undefined || max !== undefined, !!(from || to) && !thisMonth.on, member !== 'all', !!tag].filter(Boolean).length
 
   // A changed search starts again from the first page
   const filterKey = JSON.stringify([debounced, type, min, max, from, to, scope, member, tag])
@@ -153,8 +157,34 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
     placeholderData: prev => prev,
   })
 
-  const results = data?.data ?? []
+  // Rows waiting in the delete-undo window are hidden, as in the lists
+  const pendingDelete = usePendingDeleteIds()
+  const results = (data?.data ?? []).filter(r => !pendingDelete.has(r.id))
   const total = data?.total ?? 0
+
+  const qc = useQueryClient()
+  const [editing, setEditing] = useState<ApiTransaction | null>(null)
+  // One-off rows open right here; a recurring one has its own page with its price history
+  const openRow = (r: ApiTransaction) => {
+    if (r.isFixed) openPage(r.type === 'income' ? 'income' : 'fixed-expenses')
+    else if (offline) notify(t.offline.editOffline)
+    else setEditing(r)
+  }
+
+  const sums = hasFilter ? data?.sums : undefined
+  const parts = sums ? ([['expense', t.search.exp], ['income', t.search.inc]] as const).map(([kind, label]) => ({ kind, label, ...sums[kind] })).filter(p => p.count > 0) : []
+  const sumCard = sums && parts.length > 0 && (
+    <GlassCard radius={18} className="search-sums">
+      {parts.map(p => (
+        <div key={p.kind}>
+          <div className="quiet-line">{parts.length > 1 || p.kind === 'income' ? p.label : t.common.total}</div>
+          <div className="big-sum" style={{ fontSize: parts.length > 1 ? 26 : 34, color: p.kind === 'income' ? 'var(--aurora-emerald)' : undefined }}>{formatAmount(p.total)}</div>
+          <div className="quiet-line">{pluralCount(p.count, t.common.txCount, locale)}{p.count > 1 && <> · {t.search.average.replace('{amount}', formatAmount(p.total / p.count))}</>}</div>
+        </div>
+      ))}
+      {sums.recurring > 0 && <p className="quiet-line" style={{ margin: 0, fontSize: 13, flexBasis: '100%' }}>{t.search.noRecurring}</p>}
+    </GlassCard>
+  )
 
   function reset() {
     setText(''); setDebounced(''); setType('all'); setMinAmount(''); setMaxAmount(''); setFrom(''); setTo(''); setMemberSel('all'); setTag('')
@@ -167,7 +197,8 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
           rest of the width (a 760 px column left most of a wide screen empty) */}
       <div className="search-layout">
         <div className="search-filters">
-        <GlassCard radius={18} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <label className="search-field">
+          <Search size={18} strokeWidth={1.8} aria-hidden />
           <input
             type="search"
             // Focus straight away only with a mouse: on a phone it would pop up
@@ -176,16 +207,28 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
             value={text}
             onChange={e => setText(e.target.value)}
             placeholder={t.search.text}
+            aria-label={t.search.text}
             maxLength={100}
-            style={fieldStyle}
           />
+        </label>
+        {/* One row; everything else is behind Filtre, which says how many are on */}
+        <div role="group" aria-label={t.search.quick} style={{ display: 'flex', gap: 8 }}>
+          <button type="button" className="search-pill" aria-pressed={!from && !to} onClick={() => { setFrom(''); setTo('') }}>{t.search.all}</button>
+          <button type="button" className="search-pill" aria-pressed={thisMonth.on} onClick={thisMonth.toggle}>{thisMonth.label}</button>
+          <button type="button" className="search-pill" aria-expanded={moreOpen} aria-controls="search-more" onClick={() => setMoreOpen(o => !o)} style={{ marginLeft: 'auto' }}>
+            <SlidersHorizontal size={16} aria-hidden /> {t.search.filters}{activeFilters > 0 && <b className="search-count">{activeFilters}</b>}
+          </button>
+        </div>
+        {moreOpen && (
+        <GlassCard radius={18} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div id="search-more" style={{ display: 'contents' }}>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {([['all', t.search.all], ['income', t.search.inc], ['expense', t.search.exp]] as const).map(([v, label]) => (
               <button key={v} type="button" onClick={() => setType(v)} style={chipStyle(type === v)}>{label}</button>
             ))}
           </div>
-          <div role="group" aria-label={t.search.quick} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {quick.map(q => (
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {moreQuick.map(q => (
               <button key={q.key} type="button" aria-pressed={q.on} onClick={q.toggle} style={chipStyle(q.on)}>{q.label}</button>
             ))}
           </div>
@@ -196,19 +239,6 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
               ))}
             </div>
           )}
-          <button
-            type="button"
-            className="search-more-toggle"
-            aria-expanded={moreOpen}
-            aria-controls="search-more"
-            onClick={() => setMoreOpen(o => !o)}
-            style={{ ...fieldStyle, display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', textAlign: 'left' }}
-          >
-            <span style={{ fontWeight: 600, color: 'var(--aurora-hi)', flexShrink: 0 }}>{t.search.moreFilters}</span>
-            <span style={{ flex: 1, minWidth: 0, color: 'var(--aurora-lo)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'right' }}>{moreSummary}</span>
-            <ChevronDown size={16} color="var(--aurora-faint)" style={{ flexShrink: 0, transform: moreOpen ? 'rotate(180deg)' : undefined, transition: 'transform 0.15s' }} aria-hidden />
-          </button>
-          <div id="search-more" className={`search-more${moreOpen ? ' open' : ''}`}>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <label style={labelStyle}>{t.search.min}
               <AmountInput value={minAmount} onValueChange={setMinAmount} style={fieldStyle} />
@@ -224,7 +254,6 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
             <label style={labelStyle}>{t.search.to}
               <DateField value={to} onChange={setTo} />
             </label>
-          </div>
           </div>
           {memberOptions.length > 0 && (
             <div role="group" aria-label={t.search.member} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -249,30 +278,32 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
           {hasFilter && (
             <button type="button" onClick={reset} style={{ ...chipStyle(false), alignSelf: 'flex-start' }}>{t.search.reset}</button>
           )}
+          </div>
         </GlassCard>
+        )}
+        {sumCard}
         </div>
 
         <div className="search-results">
         {(
           <>
-            <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0 }}>
+            {/* The sum card already says how many; with recurring rows its count differs */}
+            {(parts.length === 0 || (sums && sums.recurring > 0)) && <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0 }}>
               {isFetching && !data ? '…' : !hasFilter ? t.dashboard.recentTransactions : results.length === 0 ? t.search.none : t.search.count.replace('{n}', String(total))}
-            </p>
+            </p>}
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               {groupByDay(results, r => r.date, r => (r.isTransfer ? 0 : r.type === 'income' ? r.amount : -r.amount)).map(group => {
                 const { dayNum, weekday, full } = dayHeaderParts(group.date, locale)
                 // Search spans months/years, so the header also names the month.
                 const monthYear = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(new Date(group.date + 'T12:00:00'))
                 return (
-                  <div key={group.date} style={{ marginBottom: 12 }}>
-                    <DayHeader dayNum={dayNum} weekday={`${weekday} · ${monthYear}`} full={full} summary={daySummary(group.items.filter(r => !r.isTransfer).length, signedAmount(group.total, formatAmount))} />
-                    <DenseCard>
+                    <DayCard key={group.date} dayNum={dayNum} weekday={`${weekday} · ${monthYear}`} full={full} summary={daySummary(group.items.filter(r => !r.isTransfer).length, signedAmount(group.total, formatAmount))}>
                       {group.items.map(r => {
                         const label = r.isFixed ? parseDescription(r.description, 1).label : r.description ?? ''
                         const income = r.type === 'income'
                         const owner = memberOptions.length > 0 ? membersById.get(r.userId) : undefined
                         return (
-                          <DenseRow key={r.id}>
+                          <DenseRow key={r.id} onClick={r.userId === user?.id ? () => openRow(r) : undefined}>
                             {owner && (
                               <span role="img" aria-label={owner.name} title={owner.name} style={{ display: 'inline-flex', flexShrink: 0 }}>
                                 <MemberAvatar userId={owner.id} userName={owner.name} size={24} avatarUrl={owner.avatar_url} />
@@ -305,8 +336,7 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
                           </DenseRow>
                         )
                       })}
-                    </DenseCard>
-                  </div>
+                    </DayCard>
                 )
               })}
             </div>
@@ -317,6 +347,7 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
         )}
         </div>
       </div>
+      {editing && <EditTransactionDialog key={editing.id} tx={editing} onClose={() => setEditing(null)} onChanged={() => qc.invalidateQueries({ queryKey: ['search'] })} />}
     </div>
   )
 }

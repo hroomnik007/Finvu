@@ -17,14 +17,16 @@ export function useInstantSave() {
     return () => { mounted.current = false }
   }, [])
 
-  return useCallback((added: InstantCreate, { remove, reopen }: {
+  return useCallback((added: InstantCreate, { remove, reopen, quiet }: {
     /** For "Späť"; left out for recurring items, where a delete takes the whole series. */
     remove?: (id: string) => Promise<void>
     /** Opens the form with the same values; false when another one is open. */
     reopen: () => boolean
+    /** The form stays open and lists the item itself: a toast would only cover its keypad */
+    quiet?: boolean
   }) => {
     let undone = false
-    const toast = feedback.saved(remove && (async () => {
+    const toast = quiet ? null : feedback.saved(remove && (async () => {
       undone = true
       // Undo of something the server refused: nothing to delete there
       const id = await added.done.catch(() => null)
@@ -33,7 +35,7 @@ export function useInstantSave() {
     }))
     added.done.catch(err => {
       if (undone) return
-      dismissToast(toast)
+      if (toast !== null) dismissToast(toast)
       if (mounted.current && reopen()) removeQueued(added.id)
       feedback.failed(err)
     })
