@@ -20,7 +20,7 @@ const td: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize:
 // The card is translucent glass like the other cards, so the first column can't be sticky (it would show the scrolled cells through it).
 const stickyCol: React.CSSProperties = { textAlign: 'left' }
 const statLabel: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-faint)', marginBottom: 4 }
-const sectionTitle: React.CSSProperties = { fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }
+const sectionTitle: React.CSSProperties = { fontFamily: "'Outfit', sans-serif", fontSize: 16, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }
 
 function downloadCsv(content: string, filename: string) {
   const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8;' }))
@@ -144,14 +144,22 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
     }
   }
 
-  const yearBtn = (color: string, enabled: boolean): React.CSSProperties => ({ width: 26, height: 26, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', cursor: enabled ? 'pointer' : 'default', color, borderRadius: 7 })
+  const yearBtn = (color: string, enabled: boolean): React.CSSProperties => ({ width: 38, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', cursor: enabled ? 'pointer' : 'default', color, borderRadius: 99 })
 
   return (
-    <div style={{ flex: 1, overflowY: 'auto', padding: '4px 20px var(--page-pad-bottom-nofab)' }}>
+    <div style={{ flex: 1, overflowY: 'auto', padding: '14px 20px var(--page-pad-bottom-nofab)' }}>
       <div style={{ maxWidth: 1292, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          {/* Export sits next to the year it exports; V1: PDF report or CSV table */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <div className="top-pill">
+            <button type="button" className="hit-44" aria-label={t.common.prevYear} title={t.common.prevYear} onClick={() => setYear(y => y - 1)}
+              style={yearBtn('var(--aurora-lo)', true)}
+            ><ChevronLeft size={18} /></button>
+            <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", whiteSpace: 'nowrap', padding: '0 4px', minWidth: 52, textAlign: 'center' }}>{year}</span>
+            <button type="button" className="hit-44" aria-label={t.common.nextYear} title={t.common.nextYear} onClick={() => setYear(y => y + 1)} disabled={year >= currentYear}
+              style={yearBtn(year >= currentYear ? 'var(--aurora-faint)' : 'var(--aurora-lo)', year < currentYear)}
+            ><ChevronRight size={18} /></button>
+          </div>
+          {/* The year on the left, its export on the right edge (like the month on Prehľad); V1: PDF report or CSV table */}
           <div ref={exportRef} style={{ position: 'relative' }}>
             <button
               type="button"
@@ -159,12 +167,12 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
               disabled={months.length === 0 || pdfBusy}
               aria-haspopup="menu"
               aria-expanded={exportOpen}
-              style={{ opacity: months.length === 0 ? 0.45 : 1, display: 'inline-flex', alignItems: 'center', gap: 6, height: 34, padding: '0 12px', borderRadius: 20, border: '1px solid transparent', background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', fontWeight: 600, fontSize: 13, cursor: months.length === 0 ? 'default' : 'pointer', fontFamily: "'Manrope', sans-serif", whiteSpace: 'nowrap' }}
+              style={{ opacity: months.length === 0 ? 0.45 : 1, display: 'inline-flex', alignItems: 'center', gap: 6, height: 44, padding: '0 16px', borderRadius: 99, border: 'none', background: 'var(--aurora-card)', boxShadow: 'var(--aurora-card-shadow)', color: 'var(--aurora-hi)', fontWeight: 700, fontSize: 14, cursor: months.length === 0 ? 'default' : 'pointer', fontFamily: "'Manrope', sans-serif", whiteSpace: 'nowrap' }}
             >
               <Download size={14} /> {t.annual.export} <ChevronDown size={13} />
             </button>
             {exportOpen && (
-              <div role="menu" style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 30, minWidth: 200, padding: 6, borderRadius: 14, background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', boxShadow: 'var(--aurora-card-shadow)' }}>
+              <div role="menu" style={{ position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 30, minWidth: 200, padding: 6, borderRadius: 14, background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', boxShadow: 'var(--aurora-card-shadow)' }}>
                 {([
                   [t.annual.exportPdf, t.annual.exportPdfSub, () => void exportPdf()],
                   [t.annual.exportCsv, t.annual.exportCsvSub, exportCsv],
@@ -179,25 +187,11 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
               </div>
             )}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 2, background: 'var(--aurora-glass)', border: '1px solid transparent', borderRadius: 20, padding: 3, flexShrink: 0 }}>
-            <button type="button" className="hit-44" aria-label={t.common.prevYear} title={t.common.prevYear} onClick={() => setYear(y => y - 1)}
-              style={yearBtn('var(--aurora-lo)', true)}
-              onMouseEnter={e => { e.currentTarget.style.background = 'var(--aurora-hover)' }}
-              onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}
-            ><ChevronLeft size={14} /></button>
-            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", whiteSpace: 'nowrap', padding: '0 8px', minWidth: 96, textAlign: 'center' }}>{year}</span>
-            <button type="button" className="hit-44" aria-label={t.common.nextYear} title={t.common.nextYear} onClick={() => setYear(y => y + 1)} disabled={year >= currentYear}
-              style={yearBtn(year >= currentYear ? 'var(--aurora-faint)' : 'var(--aurora-lo)', year < currentYear)}
-              onMouseEnter={e => { if (year < currentYear) e.currentTarget.style.background = 'var(--aurora-hover)' }}
-              onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}
-            ><ChevronRight size={14} /></button>
-          </div>
-          </div>
         </div>
 
         {isLoading ? (
           <div role="status" aria-busy="true" aria-label={t.common.loading} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <GlassCard radius={18} style={{ padding: '14px 16px', display: 'flex', gap: 16 }}>
+            <GlassCard radius={22} style={{ padding: '14px 16px', display: 'flex', gap: 16 }}>
               {[0, 1, 2].map(i => (
                 <div key={i} style={{ flex: '1 1 120px', display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <Skeleton width="50%" height={10} />
@@ -205,7 +199,7 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
                 </div>
               ))}
             </GlassCard>
-            <GlassCard radius={18} style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <GlassCard radius={22} style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
               {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} height={14} />)}
             </GlassCard>
           </div>
@@ -214,9 +208,9 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
         ) : (
           <>
           {/* R1: one year card, the totals on top and (December, January) the year's facts under a rule */}
-          <GlassCard radius={18} style={{ padding: '14px 16px' }}>
+          <GlassCard radius={22} style={{ padding: '14px 16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, marginBottom: 12 }}>
-            <h2 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 15, fontWeight: 700, color: 'var(--aurora-hi)', margin: 0 }}>{t.annual.yearTitle.replace('{year}', String(year))}</h2>
+            <h2 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 16, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }}>{t.annual.yearTitle.replace('{year}', String(year))}</h2>
             {yearRange && <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', whiteSpace: 'nowrap' }}>{yearRange}</span>}
           </div>
           <div className="annual-stats">
@@ -235,8 +229,9 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
           {showRecap && months.length > 0 && <YearRecapTiles year={year} months={months} scope={scope} trackingStart={trackingStartOf(user)} />}
           </GlassCard>
 
-          <div className="annual-grid">
-            <GlassCard radius={18} style={{ padding: '14px 14px 12px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div className={categories.length > 0 ? 'annual-grid has-categories' : 'annual-grid'}>
+          <div className="annual-main">
+            <GlassCard radius={22} style={{ padding: '14px 14px 12px', display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div>
                 <p id="annual-chart-title" style={sectionTitle}>{t.annual.chartTitle}</p>
                 {/* The picked month in words; the bars alone did not show what was chosen */}
@@ -272,7 +267,7 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
                           <div style={{ width: '70%', maxWidth: 28, borderBottom: '2px dashed var(--aurora-gline)', marginBottom: 3 }} />
                         ) : !future && (
                           <>
-                            <div style={{ width: '38%', maxWidth: 14, height: `max(2px, ${r.incomePct}%)`, borderRadius: '3px 3px 0 0', background: 'var(--aurora-emerald)', opacity: r.income > 0 ? 1 : 0.35 }} />
+                            <div style={{ width: '38%', maxWidth: 14, height: `max(2px, ${r.incomePct}%)`, borderRadius: '3px 3px 0 0', background: 'var(--aurora-in)', opacity: r.income > 0 ? 1 : 0.35 }} />
                             <div style={{ width: '38%', maxWidth: 14, height: `max(2px, ${r.expensePct}%)`, borderRadius: '3px 3px 0 0', background: 'var(--aurora-expense-bar)', opacity: r.expense > 0 ? 1 : 0.35 }} />
                           </>
                         )}
@@ -285,12 +280,12 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
                 })}
               </div>
               <div aria-hidden="true" style={{ display: 'flex', gap: 16, fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)' }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={{ width: 10, height: 10, borderRadius: 3, background: 'var(--aurora-emerald)' }} />{t.dashboard.income}</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={{ width: 10, height: 10, borderRadius: 3, background: 'var(--aurora-in)' }} />{t.dashboard.income}</span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><span style={{ width: 10, height: 10, borderRadius: 3, background: 'var(--aurora-expense-bar)' }} />{t.dashboard.expenses}</span>
               </div>
             </GlassCard>
 
-            <GlassCard className="annual-table-card" radius={18} style={{ padding: '8px 16px', overflowX: 'auto' }}>
+            <GlassCard className="annual-table-card" radius={22} style={{ padding: '8px 16px', overflowX: 'auto' }}>
               <table className="annual-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <caption className="sr-only">{t.annual.title} {year}</caption>
                 <thead>
@@ -325,8 +320,8 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
           </div>
 
           {categories.length > 0 && (
-            <GlassCard radius={18} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }}>{t.annual.categories}</p>
+            <GlassCard radius={22} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <h2 style={sectionTitle}>{t.annual.categories}</h2>
               {categories.map(c => {
                 const look = c.name ? categoryLook(c.name, c.color) : { Icon: Tag, color: 'var(--aurora-amber)' }
                 return (
@@ -351,7 +346,7 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
               })}
             </GlassCard>
           )}
-
+          </div>
           </>
         )}
 
