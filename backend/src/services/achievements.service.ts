@@ -1,6 +1,7 @@
 import { and, count, eq, lt, sql } from "drizzle-orm";
 import { db } from "../db";
 import { localDateISO } from "../lib/localDate";
+import { liveStreak } from "../lib/streak";
 import {
   users,
   transactions,
@@ -37,6 +38,8 @@ export interface AchievementState {
   key: AchievementKey;
   unlocked: boolean;
   unlockedAt: string | null;
+  /** How far a locked, countable achievement is; missing for the yes/no ones. */
+  progress?: { current: number; target: number };
 }
 
 export interface EvaluateAchievementsResult {
@@ -62,6 +65,8 @@ export async function evaluateAchievements(userId: string): Promise<EvaluateAchi
   const [user] = await db
     .select({
       longestStreak: users.longestStreak,
+      currentStreak: users.currentStreak,
+      lastActivityDate: users.lastActivityDate,
       householdId: users.householdId,
       trackingStartDate: users.trackingStartDate,
       createdAt: users.createdAt,
@@ -151,6 +156,12 @@ export async function evaluateAchievements(userId: string): Promise<EvaluateAchi
     veteran: daysActive >= 365,
   };
 
+  const progress: Partial<Record<AchievementKey, { current: number; target: number }>> = {
+    week_streak: { current: liveStreak(user.currentStreak ?? 0, user.lastActivityDate, localDateISO(new Date())), target: 7 },
+    speedster: { current: maxPerDay, target: 10 },
+    veteran: { current: Math.max(0, daysActive), target: 365 },
+  };
+
   const existingRows = await db
     .select({ key: userAchievements.achievementKey })
     .from(userAchievements)
@@ -173,7 +184,12 @@ export async function evaluateAchievements(userId: string): Promise<EvaluateAchi
 
   const state = ACHIEVEMENT_KEYS.map((key) => {
     const at = byKey.get(key);
-    return { key, unlocked: !!at, unlockedAt: at ? at.toISOString() : null };
+    return {
+      key,
+      unlocked: !!at,
+      unlockedAt: at ? at.toISOString() : null,
+      ...(!at && progress[key] ? { progress: progress[key] } : {}),
+    };
   });
 
   return { state, newlyUnlocked };
