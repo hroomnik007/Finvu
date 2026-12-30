@@ -1060,10 +1060,6 @@ html.compact .card { padding: var(--card-padding); }
 }
 
 /* === SETTINGS === */
-.settings-general-compact { --row-padding-y: 8px; --card-padding: 14px; --gap-size: 10px; }
-.settings-general-compact .select-field { height: 36px; font-size: 13px; padding: 0 12px; }
-.settings-general-compact .text-sm { font-size: 13px; }
-
 .settings-content .select-field {
   height: 36px;
   font-size: 13px;
@@ -1179,13 +1175,23 @@ html.compact .card { padding: var(--card-padding); }
 }
 
 /* Settings grid: left-rail + content on desktop */
-.settings-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 16px;
-}
-@media (min-width: 1024px) {
-  .settings-grid { grid-template-columns: 200px 1fr; gap: 24px; align-items: start; }
+.settings-body { display: flex; flex-direction: column; gap: 16px; max-width: 820px; }
+.settings-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.settings-tab { height: 44px; min-width: 0; padding: 0 6px; border: none; border-radius: 99px; background: var(--aurora-card); box-shadow: var(--aurora-card-shadow); color: var(--aurora-hi); font-family: 'Manrope', sans-serif; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; transition: background .15s, color .15s; }
+.settings-tab[aria-pressed="true"] { background: var(--aurora-fill); color: var(--aurora-on-fill); }
+@media (hover: hover) { .settings-tab[aria-pressed="false"]:hover { background: color-mix(in srgb, var(--aurora-hi) 7%, var(--aurora-card)); } }
+@media (min-width: 1024px) { .settings-tabs { display: flex; flex-wrap: wrap; } .settings-tab { padding: 0 18px; } }
+.settings-rows > * + * { border-top: 1px solid var(--aurora-gline); }
+.settings-row { min-height: 64px; box-sizing: border-box; }
+.settings-control { flex-shrink: 0; }
+.settings-select { position: relative; display: inline-flex; align-items: center; }
+.settings-select > select { appearance: none; max-width: 170px; text-overflow: ellipsis; height: 40px; padding: 0 36px 0 16px; border: none; border-radius: 99px; background: var(--aurora-soft); color: var(--aurora-hi); font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; color-scheme: var(--aurora-color-scheme); }
+.settings-select > select:disabled { opacity: .5; cursor: default; }
+.settings-select > svg { position: absolute; right: 14px; color: var(--aurora-lo); pointer-events: none; }
+.settings-select option { background: var(--aurora-panel); color: var(--aurora-hi); }
+@media (max-width: 767px) {
+  .settings-row.is-stacked { flex-direction: column; align-items: stretch !important; }
+  .settings-row.is-stacked > .settings-control { width: 100%; }
 }
 
 /* iOS Safari zooms into any focused field whose font-size is below 16px.
