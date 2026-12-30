@@ -77,6 +77,8 @@ export const pl: Translations = {
     budgetOverTotal: 'Ponad limit',
     budgetOnPace: 'w tempie',
     budgetAhead: 'ponad tempo',
+    budgetFamilyLeft: 'Rodzinie zostało',
+    budgetFamilyOver: 'Rodzina jest ponad limit',
     budgetLeftMonth: 'Zostało do końca miesiąca',
     budgetPerDay: '{amount} dziennie',
     fcResultEnd: 'Zmiana za {month}',

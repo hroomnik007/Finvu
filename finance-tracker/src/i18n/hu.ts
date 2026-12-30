@@ -77,6 +77,8 @@ export const hu: Translations = {
     budgetOverTotal: 'Keret felett',
     budgetOnPace: 'tempóban',
     budgetAhead: 'tempó felett',
+    budgetFamilyLeft: 'A családnak maradt',
+    budgetFamilyOver: 'A család a keret felett van',
     budgetLeftMonth: 'Maradt a hónap végéig',
     budgetPerDay: 'naponta {amount}',
     fcResultEnd: 'Változás: {month}',

@@ -3,6 +3,7 @@ import { Tag, Users } from 'lucide-react'
 import type { Category } from '../types'
 import { GlassCard } from './GlassCard'
 import { CategoryIconTile } from './CategoryIconTile'
+import { SplitBar, type MemberShare } from './CategoryBudget'
 import { useFormatters } from '../hooks/useFormatters'
 import { useTranslation } from '../i18n'
 import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
@@ -23,7 +24,7 @@ const FALLBACK_COLOR = '#6b7280'
  * a bar on desktop. A tap opens the category in Kategórie. Categories whose limit is only their fixed payments
  * never warn: "čaká 450 €" until the payments are in, then "✓ zaplatené" (O13).
  */
-export function BudgetAttentionCard({ title, items, categories, empty, expected, daysLeft, fixedToCome = 0, wide, onOpenCategory }: {
+export function BudgetAttentionCard({ title, items, categories, empty, expected, daysLeft, fixedToCome = 0, wide, split, onOpenCategory }: {
   title: string
   items: BudgetAttentionItem[]
   categories: Category[]
@@ -37,6 +38,8 @@ export function BudgetAttentionCard({ title, items, categories, empty, expected,
   fixedToCome?: number
   /** Desktop: a tile per category, two in a row; over / near the limit tinted. */
   wide?: boolean
+  /** "Moje" with shared categories: the figures are the family's, so the bar says who spent how much. */
+  split?: MemberShare[]
   onOpenCategory: (categoryId: string) => void
 }) {
   const { t } = useTranslation()
@@ -123,8 +126,8 @@ export function BudgetAttentionCard({ title, items, categories, empty, expected,
     : expected === undefined ? null
     : ahead ? { text: t.dashboard.budgetAhead, color: 'var(--aurora-amber)' }
     : { text: t.dashboard.budgetOnPace, color: 'var(--aurora-emerald)' }
-  // What can be spent a day: fixed payments still to come are not free money
-  const perDay = daysLeft && daysLeft > 0 ? (left - fixedToCome) / daysLeft : null
+  // What can be spent a day: fixed payments still to come are not free money (on the last day it is just the sum above)
+  const perDay = daysLeft && daysLeft > 1 ? (left - fixedToCome) / daysLeft : null
 
   return (
     <GlassCard radius={20}>
@@ -138,15 +141,23 @@ export function BudgetAttentionCard({ title, items, categories, empty, expected,
       {items.length === 0 ? empty : (
         <div>
           <div>
-            <div className="quiet-line">{left < 0 ? t.dashboard.budgetOverTotal : daysLeft === undefined ? t.dashboard.budgetRemaining : t.dashboard.budgetLeftMonth}</div>
+            <div className="quiet-line">{split ? (left < 0 ? t.dashboard.budgetFamilyOver : t.dashboard.budgetFamilyLeft)
+              : left < 0 ? t.dashboard.budgetOverTotal : daysLeft === undefined ? t.dashboard.budgetRemaining : t.dashboard.budgetLeftMonth}</div>
             <div className="big-sum" style={left < 0 ? { color: 'var(--aurora-over)' } : undefined}>{formatAmount(Math.abs(left))}</div>
-            <div style={{ height: 14, borderRadius: 99, background: 'var(--aurora-track)', overflow: 'hidden', margin: '14px 0 10px' }}>
-              <div style={{ height: '100%', width: `${Math.min((spent / limit) * 100, 100)}%`, borderRadius: 99, background: left < 0 ? 'var(--aurora-over)' : 'var(--aurora-out)' }} />
-            </div>
+            {split ? <div style={{ margin: '14px 0 10px', borderRadius: 99, overflow: 'hidden' }}><SplitBar parts={split} spent={spent} limit={limit} height={14} /></div> : (
+              <div style={{ height: 14, borderRadius: 99, background: 'var(--aurora-track)', overflow: 'hidden', margin: '14px 0 10px' }}>
+                <div style={{ height: '100%', width: `${Math.min((spent / limit) * 100, 100)}%`, borderRadius: 99, background: left < 0 ? 'var(--aurora-over)' : 'var(--aurora-out)' }} />
+              </div>
+            )}
             <div className="quiet-line" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '0 12px' }}>
               <span>{formatPair(spent, limit)}</span>
               {perDay !== null && perDay > 0 && <b style={{ color: 'var(--aurora-hi)' }}>{t.dashboard.budgetPerDay.replace('{amount}', formatAmount(perDay))}</b>}
             </div>
+            {split && (
+              <div style={{ marginTop: 8 }}>
+                {split.map(m => <span key={m.id} className="member-line"><i style={{ background: m.color }} /><span>{m.me ? t.expenses.categories.you : m.name}</span><b>{formatAmount(m.amount)}</b></span>)}
+              </div>
+            )}
           </div>
 
           <div className={wide ? 'budget-tiles' : 'budget-rings'} style={{ marginTop: 16 }}>{ordered.map(wide ? tile : ring)}</div>
