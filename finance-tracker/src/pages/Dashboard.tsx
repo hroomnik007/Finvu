@@ -13,7 +13,7 @@ import { GlassCard } from '../components/GlassCard'
 import { BalanceCard } from '../components/BalanceCard'
 import { SavingsCard } from '../components/SavingsCard'
 import { budgetPace, fixedToCome } from '../utils/budgetPace'
-import { Skeleton } from '../components/QueryState'
+import { ListSkeleton, QueryError, Skeleton } from '../components/QueryState'
 import { SubscriptionSuggestions } from '../components/SubscriptionSuggestions'
 import { setFixedPrefill } from '../utils/fixedPrefill'
 import { ownCategory } from '../utils/ownCategory'
@@ -32,9 +32,10 @@ import { useAuth } from '../context/AuthContext'
 import { getSummaryCards } from '../api/transactions'
 import { updateUserSettings } from '../api/auth'
 import { FoldHead } from '../components/FoldHead'
-import { BudgetAttentionCard } from '../components/BudgetAttentionCard'
+import { BudgetAttentionCard, type BudgetPart } from '../components/BudgetAttentionCard'
 import { CategorySummaryCard } from '../components/CategorySummaryCard'
 import { useBudgetStatus } from '../hooks/useBudgetStatus'
+import { useSharedBudgets } from '../hooks/useSharedBudgets'
 import { useSavings } from '../hooks/useSavings'
 import { useHousehold } from '../hooks/useHousehold'
 import { MemberAvatar } from '../components/MemberAvatar'
@@ -92,9 +93,21 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
   // offer 'show all' (the Výdavky module only lists the user's own).
   const familyView = householdEnabled && dashView === 'family'
   const ownerOf = (ownerId?: string) => members.find(m => m.id === ownerId)
-  // Same figures as the Categories page: family view measures a shared category
-  // against everything the family spent in it.
-  const budgetStatuses = useBudgetStatus({ categories, variableExpenses: allVariableExpenses, fixedExpenses, month, year, family: familyView })
+  // A shared category's limit is common, so also "Moje" measures it against the
+  // whole family: own spend against the family's limit promised money that was gone.
+  const sharesBudget = householdEnabled && categories.some(c => c.shared && (c.budgetLimit ?? 0) > 0)
+  const budgetScope = sharesBudget ? 'family' : dashView
+  const { variableExpenses: budgetVariable, isLoading: budgetVarLoading, isError: budgetVarError, refetch: budgetVarRetry } = useVariableExpenses(month, year, budgetScope)
+  const { fixedExpenses: budgetMonthFixed, isLoading: budgetFixLoading, isError: budgetFixError, refetch: budgetFixRetry } = useFixedExpenses(month, year, budgetScope)
+  const budgetDueFixed = useMemo(() => budgetMonthFixed.filter(f => isFixedExpenseDue(f.dayOfMonth, month, year)), [budgetMonthFixed, month, year])
+  const budgetStatuses = useBudgetStatus({ categories, variableExpenses: budgetVariable, fixedExpenses: budgetDueFixed, month, year, family: sharesBudget })
+  // "Moje": who spent how much of the shared categories
+  const { familySplit } = useSharedBudgets(categories, month, year)
+  const budgetSplit = useMemo(() => {
+    if (!sharesBudget || familyView) return undefined
+    const parts = budgetStatuses.filter(b => categories.find(c => c.id === b.categoryId)?.shared).map(b => familySplit({ name: b.categoryName }))
+    return (parts[0] ?? []).map((m, i) => ({ ...m, amount: parts.reduce((n, p) => n + p[i].amount, 0) }))
+  }, [sharesBudget, familyView, budgetStatuses, categories, familySplit])
   // Every category with a limit: the grouped budget card picks what needs
   // attention (over → near), lists "as planned" ones and folds the rest into one line
   const limitedBudgetStatuses = useMemo(() => budgetStatuses.filter(b => b.limit > 0), [budgetStatuses])
@@ -384,8 +397,23 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
   )
 
   // Pace only for the running month: a closed one is simply spent, a future one empty
-  const budgetRunning = isCurrentMonth && !dashLoading
-  const budgetFixed = { statuses: limitedBudgetStatuses, categories, monthFixed: allMonthFixedExpenses, dueFixed: fixedExpenses, family: familyView }
+  const budgetRunning = isCurrentMonth && !dashLoading && !budgetVarLoading && !budgetFixLoading
+  const budgetFailed = (budgetVarError || budgetFixError) && budgetVariable.length + budgetMonthFixed.length === 0
+  const budgetPartOf = (id: BudgetPart['id'], items: typeof limitedBudgetStatuses, split?: BudgetPart['split']): BudgetPart => {
+    const fixed = { statuses: items, categories, monthFixed: budgetMonthFixed, dueFixed: budgetDueFixed, family: sharesBudget }
+    return {
+      id, items, split,
+      expected: budgetRunning ? budgetPace({ ...fixed, day: dayOfMonth, daysInMonth }) : undefined,
+      fixedToCome: budgetRunning ? fixedToCome(fixed) : 0,
+    }
+  }
+  // "Moje": own categories and the shared ones are two budgets. "Rodinné": only
+  // the shared ones, the others are nobody else's business.
+  const isSharedBudget = (b: { categoryId: string }) => sharesBudget && !!categories.find(c => c.id === b.categoryId)?.shared
+  const budgetParts = budgetVarLoading || budgetFixLoading || budgetFailed ? [] : [
+    ...(sharesBudget && familyView ? [] : [budgetPartOf('own', limitedBudgetStatuses.filter(b => !isSharedBudget(b)))]),
+    budgetPartOf('shared', limitedBudgetStatuses.filter(isSharedBudget), budgetSplit),
+  ]
   const openCategory = (id: string) => {
     try { sessionStorage.setItem('finvu_focus_category', id) } catch { /* private mode */ }
     onNavigate('categories')
@@ -393,14 +421,12 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
   const budgetCardOf = (wide: boolean) => (
       <BudgetAttentionCard
         wide={wide}
-        expected={budgetRunning ? budgetPace({ ...budgetFixed, day: dayOfMonth, daysInMonth }) : undefined}
         daysLeft={budgetRunning ? daysInMonth - dayOfMonth : undefined}
-        fixedToCome={budgetRunning ? fixedToCome(budgetFixed) : 0}
         onOpenCategory={openCategory}
         title={t.dashboard.budget}
-        items={limitedBudgetStatuses}
+        parts={budgetParts}
         categories={categories}
-        empty={(
+        empty={budgetVarLoading || budgetFixLoading ? <ListSkeleton /> : budgetFailed ? <QueryError onRetry={() => { void budgetVarRetry(); void budgetFixRetry() }} /> : (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0 }}>{t.dashboard.noLimits}</p>
             <button

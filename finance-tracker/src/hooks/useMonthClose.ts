@@ -4,6 +4,7 @@ import { useCategories } from './useCategories'
 import { useVariableExpenses } from './useVariableExpenses'
 import { useFixedExpenses } from './useFixedExpenses'
 import { useBudgetStatus } from './useBudgetStatus'
+import { useSharedBudgets } from './useSharedBudgets'
 import { budgetLevel, limitIsFixedOnly } from '../utils/budgetLevel'
 
 const ymOf = (y: number, m: number) => `${y}-${String(m).padStart(2, '0')}`
@@ -43,7 +44,10 @@ export function useMonthClose(month: number, year: number) {
   const { categories } = useCategories()
   const { variableExpenses, updateVariableExpense } = useVariableExpenses(month, year)
   const { fixedExpenses } = useFixedExpenses(month, year)
-  const statuses = useBudgetStatus({ categories, variableExpenses, fixedExpenses, month, year })
+  const ownStatuses = useBudgetStatus({ categories, variableExpenses, fixedExpenses, month, year })
+  // A shared limit is the family's, so it is measured with the family's spend
+  const { familyStatuses } = useSharedBudgets(categories, month, year)
+  const statuses = ownStatuses.map(s => familyStatuses.find(f => f.categoryId === s.categoryId) ?? s)
 
   const cur = series.data?.months.find(m => m.month === ym)
   const before = series.data?.months.find(m => m.month === prev)
