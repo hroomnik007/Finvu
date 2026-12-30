@@ -741,7 +741,7 @@ input[type=number] { -moz-appearance: textfield; }
 .member-line > i { width: 9px; height: 9px; border-radius: 99px; flex: none; }
 .member-line > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .member-line > b { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.member-line small, .cat-row small { font-size: 13px; font-weight: 500; color: var(--aurora-lo); }
+.member-line small, .cat-row small, .cat-detail small { font-size: 13px; font-weight: 500; color: var(--aurora-lo); }
 .cat-row { display: flex; align-items: center; gap: 12px; width: calc(100% + 16px); min-height: 58px; margin: 0 -8px; padding: 8px; border: none; border-radius: 16px; background: transparent; color: var(--aurora-hi); font-family: 'Manrope', sans-serif; text-align: left; cursor: pointer; }
 @media (hover: hover) { .cat-row:hover { background: var(--aurora-hover); } }
 .cat-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
@@ -749,6 +749,16 @@ input[type=number] { -moz-appearance: textfield; }
 .cat-row-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; font-weight: 600; }
 .cat-row-sum { flex: none; font-size: 14.5px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cat-detail { display: flex; flex-direction: column; gap: 8px; margin: 2px 0 8px 50px; padding: 12px 14px; border-radius: 16px; background: var(--aurora-soft); font-family: 'Manrope', sans-serif; font-size: 14px; color: var(--aurora-hi); }
+.budget-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+.budget-tile { padding: 2px 14px; border-radius: 18px; }
+.budget-tile .cat-row:hover { background: transparent; }
+.budget-rings { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px 0; margin-top: 8px; }
+.budget-ring { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 8px 0; border: none; border-radius: 16px; background: transparent; color: var(--aurora-hi); font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; }
+.budget-ring[aria-pressed="true"] { background: var(--aurora-soft); }
+@media (hover: hover) { .budget-ring:hover { background: var(--aurora-hover); } }
+.budget-ring-dial { position: relative; width: 56px; height: 56px; display: grid; place-items: center; }
+.budget-ring-dial > svg:first-child { position: absolute; inset: 0; }
+.budget-ring-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .split-card { display: flex; flex-direction: column; gap: 14px; }
 @media (min-width: 1024px) {
   .split-card { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); gap: 36px; align-items: start; }
