@@ -11,20 +11,23 @@ import { EXPENSE_MENU_PAGES } from './utils/bottomNav'
 import { takePendingIntent, takeSharedFile } from './utils/shareIntent'
 import { PullToRefresh } from './components/PullToRefresh'
 import { ToastContainer } from './components/ToastContainer'
-import { OfflineStatus } from './components/OfflineStatus'
+import { OfflineStatus, OfflineSync } from './components/OfflineStatus'
 import { LoginPage } from './pages/Login'
+import {
+  AnnualPage, CategoriesPage, Dashboard, FixedExpensesPage, HouseholdPage, IncomePage, MonthClosePage,
+  pagePreloads, SavingsPage, SearchPage, SettingsPage, VariableExpensesPage,
+} from './pages/lazyPages'
+import { whenIdle } from './utils/preloadable'
+import { ShellProvider, type Shell } from './context/ShellContext'
+import { PageHead } from './components/PageHead'
+import { useIsDesktop } from './hooks/useIsDesktop'
+import { useMonthPrefetch } from './hooks/useMonthPrefetch'
+import { firstMonthOf, monthIndex, stepMonth } from './utils/monthRange'
+import { slideDirection } from './utils/pageOrder'
+import { noteHistoryMove } from './utils/scrollMemory'
 
 // Pages are lazy-loaded so the entry chunk stays small (recharts, xlsx and
 // admin code load on demand); workbox precaches the chunks for offline use.
-const Dashboard = lazy(() => import('./pages/Dashboard').then(m => ({ default: m.Dashboard })))
-const IncomePage = lazy(() => import('./pages/Income').then(m => ({ default: m.IncomePage })))
-const VariableExpensesPage = lazy(() => import('./pages/VariableExpenses').then(m => ({ default: m.VariableExpensesPage })))
-const FixedExpensesPage = lazy(() => import('./pages/FixedExpenses').then(m => ({ default: m.FixedExpensesPage })))
-const CategoriesPage = lazy(() => import('./pages/Categories').then(m => ({ default: m.CategoriesPage })))
-const AnnualPage = lazy(() => import('./pages/Annual').then(m => ({ default: m.AnnualPage })))
-const MonthClosePage = lazy(() => import('./pages/MonthClose').then(m => ({ default: m.MonthClosePage })))
-const SearchPage = lazy(() => import('./pages/Search').then(m => ({ default: m.SearchPage })))
-const SettingsPage = lazy(() => import('./pages/Settings').then(m => ({ default: m.SettingsPage })))
 import type { ProfileOrigin } from './pages/Profile'
 const ProfileModal = lazy(() => import('./pages/Profile').then(m => ({ default: m.ProfileModal })))
 const AdminPage = lazy(() => import('./pages/Admin').then(m => ({ default: m.AdminPage })))
@@ -54,9 +57,7 @@ import { useFixedExpenseNotifications } from './hooks/useFixedExpenseNotificatio
 import { useAppBadge } from './hooks/useAppBadge'
 import { fetchCategoriesData } from './hooks/useCategories'
 import { fetchSavingsData } from './hooks/useSavings'
-import { fetchHouseholdData, householdQueryKey } from './hooks/useHousehold'
-const HouseholdPage = lazy(() => import('./pages/Household').then(m => ({ default: m.HouseholdPage })))
-const SavingsPage = lazy(() => import('./pages/Savings').then(m => ({ default: m.SavingsPage })))
+import { fetchHouseholdData, fetchHouseholdMonth, householdMonthKey, householdQueryKey } from './hooks/useHousehold'
 import { PWAUpdateBanner } from './components/PWAUpdateBanner'
 import { CommandPalette } from './components/CommandPalette'
 import { updateUserSettings, sessionCheck } from './api/auth'
@@ -141,7 +142,7 @@ function App() {
       for (const key of keys) {
         const meta = getAchievementMeta(key)
         const name = meta ? t.achievements.items[meta.i18nKey].name : key
-        showToast(name, { variant: 'achievement', icon: meta?.emoji, label: t.achievements.toastLabel })
+        showToast(name, { variant: 'achievement' })
       }
     })
   }, [isAuthenticated, t, showToast])
@@ -161,7 +162,7 @@ function App() {
   }
   const [isProfileOpen, setIsProfileOpen] = useState(false)
   const [profileOrigin, setProfileOrigin] = useState<ProfileOrigin | null>(null)
-  const [isDesktop, setIsDesktop] = useState(() => window.innerWidth >= 1024)
+  const isDesktop = useIsDesktop()
   const [cmdPaletteOpen, setCmdPaletteOpen] = useState(false)
   const [fabTrigger, setFabTrigger] = useState(0)
   const [savingsFabTrigger, setSavingsFabTrigger] = useState(0)
@@ -169,20 +170,6 @@ function App() {
   const [fabLaunch, setFabLaunch] = useState<FabLaunch | null>(null)
   const [sharedFile, setSharedFile] = useState<File | null>(null)
   const [postLoginReady, setPostLoginReady] = useState(0)
-
-  useEffect(() => {
-    const handler = () => setIsDesktop(window.innerWidth >= 1024)
-    let resizeTimer: ReturnType<typeof setTimeout>
-    const debouncedHandler = () => {
-      clearTimeout(resizeTimer)
-      resizeTimer = setTimeout(handler, 150)
-    }
-    window.addEventListener('resize', debouncedHandler)
-    return () => {
-      window.removeEventListener('resize', debouncedHandler)
-      clearTimeout(resizeTimer)
-    }
-  }, [])
 
   // Global ripple effect for .btn-primary and .ripple-btn
   useEffect(() => {
@@ -292,6 +279,7 @@ function App() {
 
   useEffect(() => {
     const handler = () => {
+      noteHistoryMove()
       setPage(getPageFromHash())
       if (!isAuthenticated) setAuthPage(getAuthPageFromHash())
     }
@@ -340,8 +328,10 @@ function App() {
   // month on Prehľad.
   const [monthPick, setMonthPick] = useState<{ page: Page; month: number; year: number } | null>(null)
   const [pickPage, setPickPage] = useState<Page>(page)
+  const [slide, setSlide] = useState<Shell['slide']>(0)
   if (pickPage !== page) {
     setPickPage(page)
+    setSlide(slideDirection(pickPage, page))
     if (monthPick && monthPick.page !== page) setMonthPick(null)
   }
   const pick = monthPick && monthPick.page === page ? monthPick : null
@@ -352,6 +342,33 @@ function App() {
   }
 
   const householdEnabled = user?.household_enabled ?? false
+
+  // Pages loaded ahead: their code and the lists they start with
+  const userId = user?.id
+  const savingsEnabled = user?.savings_enabled ?? false
+  const trackingStart = trackingStartOf(user)
+  const householdId = householdEnabled ? user?.household_id : null
+  useEffect(() => {
+    if (!userId) return
+    return whenIdle([
+      ...pagePreloads,
+      () => queryClient.prefetchQuery({ queryKey: ['categories'], queryFn: fetchCategoriesData }),
+      () => queryClient.prefetchQuery({ queryKey: fixedExpenseQueryKey(undefined, undefined, trackingStart, 'personal', true), queryFn: () => fetchFixedExpenses(undefined, undefined, trackingStart, 'personal', true) }),
+      ...(savingsEnabled ? [() => queryClient.prefetchQuery({ queryKey: ['savings'], queryFn: fetchSavingsData })] : []),
+      ...(householdId ? [
+        () => queryClient.prefetchQuery({ queryKey: householdQueryKey(), queryFn: fetchHouseholdData }),
+        () => {
+          const today = new Date()
+          const [m, y] = [today.getMonth() + 1, today.getFullYear()]
+          return queryClient.prefetchQuery({ queryKey: householdMonthKey(householdId, m, y), queryFn: () => fetchHouseholdMonth(householdId, m, y) })
+        },
+      ] : []),
+    ])
+  }, [userId, trackingStart, savingsEnabled, householdId, queryClient])
+
+  const firstMonth = firstMonthOf(user)
+  const canPrev = monthIndex(month, year) > monthIndex(firstMonth.month, firstMonth.year)
+  const prefetchMonth = useMonthPrefetch({ page, month, year, canPrev, scope: dashView })
 
   useEffect(() => {
     if (!isLoading && user && !householdEnabled && dashView === 'family') {
@@ -460,6 +477,35 @@ function App() {
     )
   }
 
+  const topbar = (
+    <Topbar
+      page={page}
+      month={month}
+      year={year}
+      onMonthChange={handleMonthChange}
+      dashView={dashView}
+      onDashViewChange={handleDashViewChange}
+      onOpenProfile={origin => { setProfileOrigin(origin ?? null); setIsProfileOpen(true) }}
+      onOpenAdd={() => { if (page === 'savings') setSavingsFabTrigger(v => v + 1); else setFabTrigger(v => v + 1) }}
+      onNavigate={setPage}
+      onToggleTheme={handleToggleTheme}
+    />
+  )
+  const head = (
+    <>
+      {topbar}
+      <OfflineStatus />
+      {EXPENSE_MENU_PAGES.includes(page) && <ExpenseTabs current={page} onChange={setPage} />}
+    </>
+  )
+  const shell: Shell = {
+    page, month, year, slide, canPrev,
+    // Phones: every page shows the header itself, on top of what it scrolls (PageHead)
+    head: isDesktop ? null : head,
+    onStep: step => { const next = stepMonth(month, year, step); handleMonthChange(next.month, next.year) },
+    onAim: prefetchMonth,
+  }
+
   return (
     // relative: keeps absolutely placed content (screen-reader captions) inside
     // the shell, so it can't make the document scroll and push the top bar away
@@ -502,22 +548,11 @@ function App() {
         overflow: 'hidden',
         background: 'transparent',
       }}>
-        <Topbar
-          page={page}
-          month={month}
-          year={year}
-          onMonthChange={handleMonthChange}
-          dashView={dashView}
-          onDashViewChange={handleDashViewChange}
-          onOpenProfile={origin => { setProfileOrigin(origin ?? null); setIsProfileOpen(true) }}
-          onOpenAdd={() => { if (page === 'savings') setSavingsFabTrigger(v => v + 1); else setFabTrigger(v => v + 1) }}
-          onNavigate={setPage}
-          onToggleTheme={handleToggleTheme}
-        />
-        <OfflineStatus />
-        {EXPENSE_MENU_PAGES.includes(page) && <ExpenseTabs current={page} onChange={setPage} />}
+        <OfflineSync />
+        {isDesktop && head}
+        <ShellProvider value={shell}>
         <PullToRefresh onRefresh={() => queryClient.refetchQueries()}>
-          <Suspense fallback={null}>
+          <Suspense fallback={<div style={{ flex: 1, overflowY: 'auto' }}><PageHead top={0} side={0} /></div>}>
           {page === 'dashboard' && (
             <Dashboard
               month={month} year={year} onNavigate={setPage} dashView={dashView}
@@ -544,6 +579,7 @@ function App() {
           {page === 'month-close' && <MonthClosePage onNavigate={setPage} onMonthChange={handleMonthChange} />}
           {(page === 'settings' || page === 'household') && (
             <div style={{ flex: 1, overflowY: 'auto' }}>
+              {page === 'settings' && <PageHead top={0} side={0} />}
               <div style={{ padding: `20px calc(20px + var(--page-inset, 0px))`, minHeight: '100%' }}>
                 {page === 'settings' && <SettingsPage />}
                 {page === 'household' && <HouseholdPage month={month} year={year} showToast={showToast} />}
@@ -553,6 +589,7 @@ function App() {
           {page === 'savings' && <SavingsPage openAddTrigger={savingsFabTrigger} />}
           </Suspense>
         </PullToRefresh>
+        </ShellProvider>
       </main>
 
       {/* Global FAB — mobile circle button + shared add modal */}

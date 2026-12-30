@@ -648,6 +648,7 @@ export const sk = {
     wrongPassword: 'Nesprávne heslo.',
   },
   offline: {
+    updating: 'Aktualizujem…',
     banner: 'Si offline – zobrazujem posledné údaje',
     waiting: { one: 'položka čaká na odoslanie', few: 'položky čakajú na odoslanie', many: 'položiek čaká na odoslanie' },
     pendingBadge: 'Čaká na odoslanie',
@@ -1135,7 +1136,8 @@ export const sk = {
   achievements: {
     countLabel: '{unlocked} z {total}',
     unlockedOn: 'Odomknuté {date}',
-    toastLabel: '🎉 Nový úspech',
+    toastOne: 'Nový úspech: {name}',
+    toastMore: { one: '{n} nový úspech', few: '{n} nové úspechy', many: '{n} nových úspechov' },
     notificationTitle: 'Nový úspech: „{name}“',
     items: {
       firstTransaction: { name: 'Prvý krok', desc: 'Prvá transakcia', hint: 'Pridaj svoju prvú transakciu.' },

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Repeat, Tag, ArrowUp, ChevronDown } from 'lucide-react'
 import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
+import { PageHead } from '../components/PageHead'
 import { GlassCard } from '../components/GlassCard'
 import { getTransactions } from '../api/transactions'
 import { useTags } from '../hooks/useTags'
@@ -161,6 +162,7 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
 
   return (
     <div style={{ flex: 1, overflowY: 'auto', padding: '20px calc(20px + var(--page-inset, 0px)) var(--page-pad-bottom-nofab)' }}>
+      <PageHead />
       {/* Desktop: filters in a column on the left that stays put, results use the
           rest of the width (a 760 px column left most of a wide screen empty) */}
       <div className="search-layout">

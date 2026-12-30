@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react'
+import React, { useState, useMemo, useCallback, useDeferredValue, useEffect, useRef } from 'react'
 import { NameField } from '../components/NameField'
 import { usePageAdd } from '../hooks/usePageAdd'
 import { EmptyStateAction } from '../components/EmptyStateAction'
@@ -6,6 +6,7 @@ import { Edit2, Trash2, Plus, Receipt, X, ArrowDown, Tag } from 'lucide-react'
 import { TagPicker } from '../components/TagPicker'
 import { useTags } from '../hooks/useTags'
 
+import { useInstantSave } from '../hooks/useInstantSave'
 import { useSaveFeedback } from '../hooks/useSaveFeedback'
 import { CompactModal } from '../components/CompactModal'
 import { ConfirmDialog } from '../components/ConfirmDialog'
@@ -26,7 +27,10 @@ import { budgetLevel, compareBudget, limitIsFixedOnly } from '../utils/budgetLev
 import { BudgetPreview } from '../components/BudgetPreview'
 import { useBudgetStatus } from '../hooks/useBudgetStatus'
 import { useFormatters } from '../hooks/useFormatters'
-import { useCountUp } from '../hooks/useCountUp'
+import { CountUp } from '../components/CountUp'
+import { PageHead } from '../components/PageHead'
+import { MonthSwipe } from '../components/MonthSwipe'
+import { useIsDesktop } from '../hooks/useIsDesktop'
 import { useTranslation, getLocalizedMonthNames } from '../i18n'
 import { dayHeaderParts } from '../utils/format'
 import { pluralCount, pluralText } from '../utils/plural'
@@ -44,7 +48,6 @@ import { showToast as notify } from '../lib/toastStore'
 import { SwipeableRow } from '../components/SwipeableRow'
 import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
 import { CategoryCircle, CategoryPicker } from '../components/CategoryPicker'
-import React from 'react'
 import { AmountEntry } from '../components/AmountEntry'
 import { decimalSeparator, formatAmountInput, parseAmountInput } from '../utils/amountInput'
 import { useSharedBudgets, withTyped } from '../hooks/useSharedBudgets'
@@ -94,7 +97,7 @@ function openCategory(id: string) {
   window.location.hash = 'categories'
 }
 export function VariableExpensesPage({ month, year, showToast, scope = 'personal' }: VariableExpensesPageProps) {
-  const { variableExpenses, transfers, isLoading: listLoading, isError: listError, refetch: listRetry, addVariableExpense, updateVariableExpense, deleteVariableExpense } =
+  const { variableExpenses, transfers, isLoading: listLoading, isError: listError, refetch: listRetry, addVariableExpense, addVariableExpenseNow, updateVariableExpense, deleteVariableExpense } =
     useVariableExpenses(month, year, scope)
   const listFailed = listError && variableExpenses.length === 0
   const { fixedExpenses } = useFixedExpenses(month, year, scope)
@@ -108,9 +111,13 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
   const { formatAmount, formatAmountParts, formatPercent } = useFormatters()
   const { t, locale } = useTranslation()
   const offline = useOffline()
+  const isDesktop = useIsDesktop()
   const feedback = useSaveFeedback()
+  const saveInstantly = useInstantSave()
 
   const [sheetOpen, setSheetOpen] = useState(false)
+  const sheetOpenRef = useRef(sheetOpen)
+  useEffect(() => { sheetOpenRef.current = sheetOpen }, [sheetOpen])
   const [editing, setEditing] = useState<VariableExpense | null>(null)
   const quickCategories = useCategoriesByUsage(categories, editing?.categoryId)
   const [form, setForm] = useState<VarForm>(() => emptyForm(month, year))
@@ -275,7 +282,22 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
         setSheetOpen(false)
         feedback.saved()
       } else {
-        const id = await addVariableExpense({ amount, categoryId: catId, note: form.note, date: form.date, tagId: form.transfer ? null : form.tagId || null, transfer: form.transfer })
+        const expense = { amount, categoryId: catId, note: form.note, date: form.date, tagId: form.transfer ? null : form.tagId || null, transfer: form.transfer }
+        const added = addVariableExpenseNow(expense)
+        if (added) {
+          setSheetOpen(false)
+          const typed = { ...form, categoryId: catId }
+          saveInstantly(added, {
+            remove: deleteVariableExpense,
+            reopen: () => {
+              if (sheetOpenRef.current) return false
+              setEditing(null); setNewCatMode(false); setForm(typed); setSheetOpen(true)
+              return true
+            },
+          })
+          return
+        }
+        const id = await addVariableExpense(expense)
         setSheetOpen(false)
         feedback.saved(() => deleteVariableExpense(id))
       }
@@ -299,7 +321,6 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
       : variableExpenses
     ).reduce((sum, e) => sum + e.amount, 0)
   , [variableExpenses, activeCategory, inCategory])
-  const animatedFilteredTotal = useCountUp(filteredTotal, 800)
 
   const categoriesWithExpenses = useMemo(
     () => categories.filter(c => c.id && variableExpenses.some(e => inCategory(e, c.id!))),
@@ -392,6 +413,10 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
       return acc
     }, [])
   }, [listed, locale])
+  // The page opens with the first screen of days; the rest of a long month
+  // follows in a render the browser can interrupt
+  const wholeList = useDeferredValue(true, false)
+  const shownGroups = wholeList ? dayGroups : dayGroups.slice(0, 6)
   // One row, shared by the phone and the desktop list
   const rowMain = (e: VariableExpense) => {
     const cat = e.transfer ? null : catOf(e)
@@ -431,7 +456,10 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
         {/* Main area — the row above is the single scroller, so the scrollbar sits at the screen edge */}
         <div style={{ flex: 1, minWidth: 0, padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
 
+          <PageHead gap={16} summary={listLoading || listFailed ? undefined : formatAmount(filteredTotal)} />
+
           {/* Hero wallet card */}
+          <MonthSwipe>
           <HeroCard variant="expense" compact>
             <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', fontWeight: 600, marginBottom: 6 }}>
               {t.expenses.variable.title} · {MONTH_NAME_VAR} {year}
@@ -439,13 +467,14 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
             {/* Hero (VH V1, phone and desktop): sentence, the month by category in the bar, a ledger strip */}
             {listLoading || listFailed ? <div><HeroAmountPlaceholder error={listFailed} /></div> : (
               <HeroLedger
-                figure={<HeroFigure main={formatAmountParts(animatedFilteredTotal).main} rest={formatAmountParts(animatedFilteredTotal).rest} />}
+                figure={<CountUp value={filteredTotal}>{v => <HeroFigure main={formatAmountParts(v).main} rest={formatAmountParts(v).rest} />}</CountUp>}
                 sub={ledgerParts.sub}
                 segments={ledgerParts.segments}
                 cells={ledgerParts.cells}
               />
             )}
           </HeroCard>
+          </MonthSwipe>
 
           {/* Category filter pills (all of them, wrapping) + "Označiť viac" on desktop; on the phone "Označiť" sits in the list's first day header */}
           {(categoriesWithExpenses.length > 0 || (!selectMode && listed.length > 0)) && (
@@ -474,8 +503,8 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
             </div>
           )}
 
-          {/* Mobile: day-grouped GlassCard rows */}
-          <div className="lg:hidden" style={{ paddingBottom: 'var(--page-pad-bottom)' }} onClick={() => setOpenSwipeId(null)}>
+          {/* Mobile: day-grouped GlassCard rows (only one of the two lists is rendered) */}
+          {!isDesktop && <div style={{ paddingBottom: 'var(--page-pad-bottom)' }} onClick={() => setOpenSwipeId(null)}>
             {listLoading ? <ListSkeleton /> : listFailed ? <QueryError onRetry={listRetry} /> : listed.length === 0 ? (
               <GlassCard radius={18}>
                 <div className="empty-state">
@@ -486,11 +515,11 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
                 </div>
               </GlassCard>
             ) : (
-              dayGroups.map(({ date, dayNum, weekday, full, items, dayTotal, dayCount }, gi) => (
+              shownGroups.map(({ date, dayNum, weekday, full, items, dayTotal, dayCount }, gi) => (
                 <DayCard key={date} dayNum={dayNum} weekday={weekday} full={full} summary={daySummary(dayCount, dayTotal)} action={gi === 0 && !selectMode ? selectButton : undefined}>
                   {items.map(e => (
                     <SwipeableRow key={e.id} radius={0} disabled={!rowActions(e, offline, isMine(e.created_by)).canDelete} onDelete={() => removeWithUndo(e.id!)} isOpen={openSwipeId === e.id} onOpen={() => setOpenSwipeId(e.id!)}>
-                      <DenseRow onClick={() => rowClick(e)} onLongPress={() => startSelectWith(e)} selected={selectedIds.has(e.id!)}>
+                      <DenseRow rowId={e.id} onClick={() => rowClick(e)} onLongPress={() => startSelectWith(e)} selected={selectedIds.has(e.id!)}>
                         {rowMain(e)}
                         {rowAmount(e)}
                         {rowOwner(e)}
@@ -500,10 +529,10 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
                 </DayCard>
               ))
             )}
-          </div>
+          </div>}
 
           {/* Desktop: day-grouped GlassCard rows */}
-          <div className="hidden lg:block">
+          {isDesktop && <div>
             {listLoading ? <ListSkeleton /> : listFailed ? <QueryError onRetry={listRetry} /> : listed.length === 0 ? (
               <GlassCard radius={20}>
                 <div className="empty-state">
@@ -514,12 +543,12 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
                 </div>
               </GlassCard>
             ) : (
-              dayGroups.map(({ date, dayNum, weekday, full, items, dayTotal, dayCount }) => (
+              shownGroups.map(({ date, dayNum, weekday, full, items, dayTotal, dayCount }) => (
                 <DayCard key={date} dayNum={dayNum} weekday={weekday} full={full} summary={daySummary(dayCount, dayTotal)}>
                   {items.map(e => {
                     const actions = rowActions(e, offline, isMine(e.created_by))
                     return (
-                      <DenseRow className="expense-row" key={e.id} onClick={() => rowClick(e)} selected={selectedIds.has(e.id!)}>
+                      <DenseRow className="expense-row" key={e.id} rowId={e.id} onClick={() => rowClick(e)} selected={selectedIds.has(e.id!)}>
                         {rowMain(e)}
                         <div className="row-end" style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }} onClick={ev => { if (!selectMode) ev.stopPropagation() }}>
                           {rowOwner(e)}
@@ -535,7 +564,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
                 </DayCard>
               ))
             )}
-          </div>
+          </div>}
 
         </div>
 

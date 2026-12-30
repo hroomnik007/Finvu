@@ -45,6 +45,12 @@ export function clearUserData() {
   try { window.dispatchEvent(new Event(USER_DATA_CLEARED_EVENT)) } catch { /* ignore */ }
 }
 
+// A start with stored data: the cache is this account's, but the server has not
+// confirmed the session yet, so the session's account stays unset (client.ts).
+export function noteCachedUser(userId: string) {
+  lastUserId = userId
+}
+
 // Call before setUser() with a user from the server. Drops cached queries
 // when the account differs from the one the cache was filled for.
 export function noteSignedInUser(userId: string) {

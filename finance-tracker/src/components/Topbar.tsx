@@ -6,12 +6,14 @@ import { useTranslation } from '../i18n'
 import { useAuth } from '../context/AuthContext'
 import { usePersonColors } from '../hooks/usePersonColors'
 import { isPhotoUrl, avatarSrc, monogramGradientFor } from '../utils/avatar'
+import { UpdatingNote } from './UpdatingNote'
 import { NotificationCenter } from './NotificationCenter'
 import type { ProfileOrigin } from '../pages/Profile'
 import { clickable } from '../a11y/clickable'
 import { useFormatters } from '../hooks/useFormatters'
 import { useSettingsContext } from '../context/SettingsContext'
 import { EXPENSE_MENU_PAGES } from '../utils/bottomNav'
+import { firstMonthOf, monthIndex, stepMonth } from '../utils/monthRange'
 import type { Translations } from '../i18n/sk'
 
 const MONTH_PAGES: Page[] = ['dashboard', 'income', 'variable-expenses', 'fixed-expenses', 'household']
@@ -66,26 +68,12 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
   // Hľadať only searches: no Pridať there. On phones the button is in the bottom bar
   const showAdd = !(['household', 'settings', 'search', 'annual'] as string[]).includes(page)
 
-  const minDate = useMemo(() => {
-    const src = user?.tracking_start_date ?? user?.createdAt
-    if (src) {
-      const d = new Date(src)
-      return { year: d.getFullYear(), month: d.getMonth() + 1 }
-    }
-    const now = new Date()
-    return { year: now.getFullYear(), month: now.getMonth() + 1 }
-  }, [user])
-
-  const canGoPrev = year > minDate.year || (year === minDate.year && month > minDate.month)
-
-  const prevMonth = () => {
-    if (!canGoPrev) return
-    if (month === 1) onMonthChange(12, year - 1)
-    else onMonthChange(month - 1, year)
-  }
-  const nextMonth = () => {
-    if (month === 12) onMonthChange(1, year + 1)
-    else onMonthChange(month + 1, year)
+  const minDate = useMemo(() => firstMonthOf(user), [user])
+  const canGoPrev = monthIndex(month, year) > monthIndex(minDate.month, minDate.year)
+  const step = (dir: -1 | 1) => {
+    if (dir < 0 && !canGoPrev) return
+    const next = stepMonth(month, year, dir)
+    onMonthChange(next.month, next.year)
   }
 
   const logoMark = (size: number) => (
@@ -118,7 +106,7 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
     <button
       type="button"
       className="hit-44"
-      onClick={dir < 0 ? prevMonth : nextMonth}
+      onClick={() => step(dir)}
       disabled={dir < 0 && !canGoPrev}
       aria-label={dir < 0 ? t.common.prevMonth : t.common.nextMonth}
       style={{ width: 38, height: 42, display: 'grid', placeItems: 'center', background: 'transparent', border: 'none', borderRadius: 99, cursor: dir < 0 && !canGoPrev ? 'default' : 'pointer', color: dir < 0 && !canGoPrev ? 'var(--aurora-faint)' : 'var(--aurora-lo)', flexShrink: 0 }}
@@ -308,6 +296,7 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
           {logoMark(36)}
           <span className="topbar-name">Finvu</span>
+          <UpdatingNote />
         </div>
         <nav className="topbar-nav" aria-label={t.nav.appName}>
           {navItems.map(item => (

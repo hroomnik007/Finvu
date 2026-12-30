@@ -16,16 +16,13 @@ const send = createTransaction
 
 /**
  * Offline support for the signed-in app: loads the user's queue and cached
- * data, sends waiting creates when the connection is back, and shows the
- * offline banner plus any item the server refused.
+ * data and sends waiting creates when the connection is back. Mounted once;
+ * the banner below moves with the page header.
  */
-export function OfflineStatus() {
+export function OfflineSync() {
   const { user } = useAuth()
   const qc = useQueryClient()
-  const { t, locale } = useTranslation()
-  const { formatAmount } = useFormatters()
-  const offline = useOffline()
-  const queue = useOfflineQueue()
+  const { t } = useTranslation()
   const userId = user?.id ?? null
 
   useEffect(() => {
@@ -51,6 +48,15 @@ export function OfflineStatus() {
       offFlushed()
     }
   }, [userId, qc, t])
+  return null
+}
+
+/** The offline banner and any item the server refused. */
+export function OfflineStatus() {
+  const { t, locale } = useTranslation()
+  const { formatAmount } = useFormatters()
+  const offline = useOffline()
+  const queue = useOfflineQueue()
 
   const waiting = queue.filter(q => q.status === 'pending').length
   const failed = queue.filter(q => q.status === 'failed')
@@ -97,9 +103,10 @@ export function OfflineStatus() {
 }
 
 /** Small badge on a row that only exists in the offline queue. */
-export function PendingBadge({ state }: { state: 'pending' | 'failed' | undefined }) {
+export function PendingBadge({ state }: { state: 'sending' | 'pending' | 'failed' | undefined }) {
   const { t } = useTranslation()
-  if (!state) return null
+  // On its way right now: too short to be worth a badge
+  if (!state || state === 'sending') return null
   const failed = state === 'failed'
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 3, padding: '1px 7px', borderRadius: 999, fontSize: 13, fontWeight: 600, fontFamily: "'Manrope', sans-serif", background: failed ? 'rgba(244,63,94,0.15)' : 'var(--aurora-glass)', color: failed ? 'var(--aurora-rose)' : 'var(--aurora-lo)', border: '1px solid transparent', whiteSpace: 'nowrap' }}>

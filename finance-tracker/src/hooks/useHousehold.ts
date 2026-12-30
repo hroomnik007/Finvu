@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { getMyHousehold } from '../api/households'
+import { getActivity, getMonthlyStats, getMyHousehold } from '../api/households'
+import { getSummaryCards } from '../api/transactions'
 import { useAuth } from '../context/AuthContext'
 import type { HouseholdData, HouseholdMember } from '../api/households'
 
@@ -15,6 +16,25 @@ export async function fetchHouseholdData(): Promise<HouseholdData | null> {
     return null
   }
 }
+
+/** Rows per request of the activity feed; the next page loads on scroll. */
+export const ACTIVITY_PAGE = 50
+
+export const householdMonthKey = (householdId: number, month: number, year: number) => ['householdMonth', householdId, year, month] as const
+
+/** Everything the Domácnosť page shows for one month. */
+export async function fetchHouseholdMonth(householdId: number, month: number, year: number) {
+  const [household, stats, activity, cards] = await Promise.all([
+    getMyHousehold(),
+    getMonthlyStats(householdId, month, year),
+    getActivity(householdId, month, year, ACTIVITY_PAGE, 0),
+    // Same cumulative balance source as the Dashboard "Rodinné" Hero — the
+    // balance carries across months instead of resetting each month.
+    getSummaryCards(year, month, 'family').catch(() => null),
+  ])
+  return { household, stats, activity, cards }
+}
+export type HouseholdMonth = Awaited<ReturnType<typeof fetchHouseholdMonth>>
 
 export function useHousehold() {
   const { user } = useAuth()

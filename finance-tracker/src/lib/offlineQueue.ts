@@ -24,7 +24,10 @@ export interface QueuedCreate {
   payload: TransactionPayload
   queuedAt: number
   attempts: number
-  status: 'pending' | 'failed'
+  /** 'sending': shown at once while its first request is still out (createNow). */
+  status: 'sending' | 'pending' | 'failed'
+  /** Saved under this id; the item goes once the lists have been refetched. */
+  serverId?: string
   error?: QueuedError
 }
 
@@ -66,13 +69,17 @@ export async function setQueueUser(id: string | null): Promise<void> {
   const stored = await kvGet<QueuedCreate[]>(STORAGE_PREFIX + id)
   if (seq !== loadSeq) return
   // Anything added while loading goes after the stored items.
-  items = [...(Array.isArray(stored) ? stored : []), ...items]
+  // The app was closed in the middle of a save: send it again under the same key.
+  const left = (Array.isArray(stored) ? stored : [])
+    .filter(i => !i.serverId && !items.some(n => n.key === i.key))
+    .map(i => i.status === 'sending' ? { ...i, status: 'pending' as const } : i)
+  items = [...left, ...items]
   emit()
 }
 
-export function enqueueCreate(payload: TransactionPayload, key: string = newIdempotencyKey(), now = Date.now()): QueuedCreate {
+export function enqueueCreate(payload: TransactionPayload, key: string = newIdempotencyKey(), now = Date.now(), status: QueuedCreate['status'] = 'pending'): QueuedCreate {
   if (!userId) throw new Error('offline queue: no signed-in user')
-  const item: QueuedCreate = { key, payload, queuedAt: now, attempts: 0, status: 'pending' }
+  const item: QueuedCreate = { key, payload, queuedAt: now, attempts: 0, status }
   setItems([...items, item])
   return item
 }
@@ -101,6 +108,11 @@ export function classifySendError(err: unknown): 'offline' | 'transient' | 'reje
 export function isOfflineError(err: unknown): boolean {
   const e = err as { code?: string } | null
   return !!e && e.code !== 'ERR_CANCELED' && classifySendError(err) === 'offline'
+}
+
+function asFailed(item: QueuedCreate, err: unknown): QueuedCreate {
+  const r = (err as { response?: { status?: number; data?: { code?: unknown } } } | null)?.response
+  return { ...item, attempts: item.attempts + 1, status: 'failed', error: { status: r?.status, code: typeof r?.data?.code === 'string' ? r.data.code : undefined } }
 }
 
 export interface FlushResult { sent: number; failed: number; stopped: boolean }
@@ -148,11 +160,8 @@ export function flushQueue(send: SendCreate, online: () => boolean = defaultOnli
         } catch (err) {
           if (owner !== userId) break
           const kind = classifySendError(err)
-          const r = (err as { response?: { status?: number; data?: { code?: unknown } } }).response
           if (kind === 'rejected') {
-            setItems(items.map(i => i.key === next.key
-              ? { ...i, attempts: i.attempts + 1, status: 'failed', error: { status: r?.status, code: typeof r?.data?.code === 'string' ? r.data.code : undefined } }
-              : i))
+            setItems(items.map(i => i.key === next.key ? asFailed(i, err) : i))
             result.failed++
             continue
           }
@@ -221,6 +230,58 @@ export async function createOrQueue<T extends { data: { id: string } }>(
     }
     throw err
   }
+}
+
+export interface InstantCreate {
+  /** Id of the row that is on screen from now on. */
+  id: string
+  /** The id to delete it by: the server's, or the queued one when it has to
+   * wait for a connection. Rejects when the server refused it; the item then
+   * stays in the queue as failed. */
+  done: Promise<string>
+}
+
+/** No answer for this long: treated as no connection, the item waits and is sent again. */
+export const INSTANT_TIMEOUT_MS = 20_000
+
+/**
+ * Creates without waiting for the answer: the item is in the queue, and so in
+ * the lists, right away. `saved` refetches the lists; the item leaves the queue
+ * after it. Null when nobody is signed in to keep the item for.
+ */
+export function createNow<T extends { data: { id: string } }>(
+  payload: TransactionPayload,
+  create: (payload: TransactionPayload, opts: { idempotencyKey: string }) => Promise<T>,
+  saved: (serverId: string, id: string) => Promise<unknown>,
+  online: () => boolean = defaultOnline,
+): InstantCreate | null {
+  if (!userId) return null
+  const owner = userId
+  const key = newIdempotencyKey()
+  const id = queuedId(key)
+  if (!online() || hasPending()) {
+    enqueueCreate(payload, key)
+    if (online()) void flushQueue(create)
+    return { id, done: Promise.resolve(id) }
+  }
+  enqueueCreate(payload, key, Date.now(), 'sending')
+  const update = (change: (i: QueuedCreate) => QueuedCreate) => {
+    if (owner === userId) setItems(items.map(i => i.key === key ? change(i) : i))
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const noAnswer = new Promise<never>((_, reject) => { timer = setTimeout(() => reject({ code: 'ECONNABORTED' }), INSTANT_TIMEOUT_MS) })
+  const done = Promise.race([create(payload, { idempotencyKey: key }), noAnswer]).then(res => {
+    const serverId = res.data.id
+    update(i => ({ ...i, serverId }))
+    void saved(serverId, id).catch(() => { /* the lists refetch later */ }).then(() => { if (owner === userId) removeQueued(key) })
+    return serverId
+  }, err => {
+    if (!isOfflineError(err)) { update(i => asFailed(i, err)); throw err }
+    update(i => ({ ...i, status: 'pending' }))
+    if (owner === userId) { lastSend = create; scheduleBackoff() }
+    return id
+  }).finally(() => clearTimeout(timer))
+  return { id, done }
 }
 
 /** Test helper. */

@@ -23,7 +23,8 @@ import { useVariableExpenses } from '../hooks/useVariableExpenses'
 import { useFixedExpenses, isFixedExpenseDue } from '../hooks/useFixedExpenses'
 import { useFormatters } from '../hooks/useFormatters'
 import { useBudgetStatus } from '../hooks/useBudgetStatus'
-import { useCountUp } from '../hooks/useCountUp'
+import { PageHead } from '../components/PageHead'
+import { CountUp } from '../components/CountUp'
 import { useTranslation } from '../i18n'
 import { showErrorToast } from '../lib/toastStore'
 import { apiErrorMessage } from '../utils/apiError'
@@ -417,7 +418,6 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
     try { sessionStorage.setItem(SEARCH_TEXT_KEY, cat.name) } catch { /* private mode: Hľadať opens empty */ }
     onNavigate?.('search')
   }
-  const animatedHeroSpent = useCountUp(heroTotalSpent, 800)
 
   const tabLabels: Record<CategoryTab, string> = { expense: t.expenses.categories.title, tags: t.tags.title }
   const pickTab = (next: CategoryTab) => { setTab(next); setOpenId(null); exitSelectMode() }
@@ -437,11 +437,12 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
 
         <div style={{ flex: 1, overflowY: 'auto', touchAction: 'pan-y', padding: `20px calc(20px + var(--page-inset, 0px))`, display: 'flex', flexDirection: 'column', gap: 8 }}>
 
+          <PageHead gap={8} summary={formatAmount(heroTotalSpent)} />
           {/* Hero wallet card */}
           <HeroCard variant="expense" compact>
             <div className="quiet-line">{t.expenses.categories.spentFromBudget} · {t.dashboard.budgetThisMonth}</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: '0 16px' }}>
-              <span className="big-sum">{formatAmount(animatedHeroSpent)}</span>
+              <span className="big-sum"><CountUp value={heroTotalSpent}>{v => formatAmount(v)}</CountUp></span>
               {heroTotalLimit > 0 && (
                 <span className="quiet-line">
                   {t.expenses.categories.ofLimit.replace('{amount}', formatAmountWhole(heroTotalLimit))} · <b style={{ color: heroLeft < 0 ? 'var(--aurora-over)' : 'var(--aurora-hi)' }}>

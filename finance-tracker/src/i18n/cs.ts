@@ -650,6 +650,7 @@ export const cs: Translations = {
     wrongPassword: 'Nesprávné heslo.',
   },
   offline: {
+    updating: 'Aktualizuji…',
     banner: 'Jsi offline – zobrazuji poslední data',
     waiting: { one: 'položka čeká na odeslání', few: 'položky čekají na odeslání', many: 'položek čeká na odeslání' },
     pendingBadge: 'Čeká na odeslání',
@@ -1137,7 +1138,8 @@ export const cs: Translations = {
   achievements: {
     countLabel: '{unlocked} z {total}',
     unlockedOn: 'Odemčeno {date}',
-    toastLabel: '🎉 Nový úspěch',
+    toastOne: 'Nový úspěch: {name}',
+    toastMore: { one: '{n} nový úspěch', few: '{n} nové úspěchy', many: '{n} nových úspěchů' },
     notificationTitle: 'Nový úspěch: „{name}“',
     items: {
       firstTransaction: { name: 'První krok', desc: 'První transakce', hint: 'Přidej svou první transakci.' },

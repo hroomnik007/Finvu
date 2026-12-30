@@ -14,15 +14,18 @@ import type { SharedCategoryTile } from '../components/SharedCategoriesCard'
 import { useAuth } from '../context/AuthContext'
 import { useFormatters } from '../hooks/useFormatters'
 import { useCategories } from '../hooks/useCategories'
-import { useCountUp } from '../hooks/useCountUp'
+import { useQueryClient } from '@tanstack/react-query'
+import { PageHead } from '../components/PageHead'
+import { MonthSwipe } from '../components/MonthSwipe'
+import { ACTIVITY_PAGE, fetchHouseholdMonth, householdMonthKey, type HouseholdMonth } from '../hooks/useHousehold'
+import { CountUp } from '../components/CountUp'
 import { useTranslation } from '../i18n'
 import { signFor, todayISO } from '../utils/format'
 import { ListSkeleton } from '../components/QueryState'
 import { showErrorToast } from '../lib/toastStore'
 import { apiErrorMessage } from '../utils/apiError'
 import { pluralText, type PluralForms } from '../utils/plural'
-import { getMyHousehold, getMonthlyStats, getActivity, leaveHousehold, regenerateInviteCode, removeHouseholdMember } from '../api/households'
-import { getSummaryCards } from '../api/transactions'
+import { getActivity, leaveHousehold, regenerateInviteCode, removeHouseholdMember } from '../api/households'
 import { shareCategories } from '../api/categories'
 import type { HouseholdData, MonthlyStats, ActivityItem } from '../api/households'
 import { parseDescription } from '../hooks/useFixedExpenses'
@@ -45,8 +48,6 @@ function timeAgo(iso: string, ht: { timeJustNow: string; timeMinutes: string; ti
   return pluralText(days, ht.timeDays, locale)
 }
 
-/** Rows per request of the activity feed; the next page loads on scroll. */
-const ACTIVITY_PAGE = 50
 /** Days of the feed a phone shows before "Staršie dni" (the page was 8000 px tall). */
 const PHONE_DAYS = 7
 
@@ -64,15 +65,19 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
   const { household: ht } = t
   const { transferNote } = useTransfers()
 
-  const [householdData, setHouseholdData] = useState<HouseholdData | null>(null)
-  const [stats, setStats] = useState<MonthlyStats | null>(null)
-  const [summaryCards, setSummaryCards] = useState<{ balance: number; income: number; expenses: number; savingsRate: number } | null>(null)
-  const [activityFeed, setActivityFeed] = useState<ActivityItem[]>([])
-  const [activityMore, setActivityMore] = useState(false)
+  const qc = useQueryClient()
+  // The month loaded ahead, if there is one, is on screen from the first frame
+  const [first] = useState(() => user?.household_id ? qc.getQueryData<HouseholdMonth>(householdMonthKey(user.household_id, month, year)) : undefined)
+  const [householdData, setHouseholdData] = useState<HouseholdData | null>(first?.household ?? null)
+  const [stats, setStats] = useState<MonthlyStats | null>(first?.stats ?? null)
+  const [summaryCards, setSummaryCards] = useState<{ balance: number; income: number; expenses: number; savingsRate: number } | null>(first?.cards ?? null)
+  const [activityFeed, setActivityFeed] = useState<ActivityItem[]>(first?.activity ?? [])
+  const [activityMore, setActivityMore] = useState((first?.activity.length ?? 0) === ACTIVITY_PAGE)
   const [activityBusy, setActivityBusy] = useState(false)
   // V4: the member the feed is narrowed to ('all' = everyone); the totals stay whole
   const [activityMember, setActivityMember] = useState<string>('all')
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(!first)
+  const loadSeq = useRef(0)
   const [copied, setCopied] = useState(false)
   const [shareConfirmId, setShareConfirmId] = useState<string | null>(null)
   const [unshareId, setUnshareId] = useState<string | null>(null)
@@ -146,24 +151,26 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
 
   const load = useCallback(async () => {
     if (!householdEnabled || !householdId) { setLoading(false); return }
-    setLoading(true)
+    const queryKey = householdMonthKey(householdId, month, year)
+    const seq = ++loadSeq.current
+    const show = (d: HouseholdMonth) => {
+      if (seq !== loadSeq.current) return
+      setHouseholdData(d.household)
+      setStats(d.stats)
+      setActivityFeed(d.activity)
+      setActivityMore(d.activity.length === ACTIVITY_PAGE)
+      setSummaryCards(d.cards)
+      setLoading(false)
+    }
+    // A month seen or loaded ahead shows at once and refreshes behind
+    const cached = qc.getQueryData<HouseholdMonth>(queryKey)
+    if (cached) show(cached)
+    else setLoading(true)
     try {
-      const [hd, ms, activity, sc] = await Promise.all([
-        getMyHousehold(),
-        getMonthlyStats(householdId, month, year),
-        getActivity(householdId, month, year, ACTIVITY_PAGE, 0),
-        // Same cumulative balance source as the Dashboard "Rodinné" Hero — the
-        // balance carries across months instead of resetting each month.
-        getSummaryCards(year, month, 'family').catch(() => null),
-      ])
-      setHouseholdData(hd)
-      setStats(ms)
-      setActivityFeed(activity)
-      setActivityMore(activity.length === ACTIVITY_PAGE)
-      setSummaryCards(sc)
+      show(await qc.fetchQuery({ queryKey, queryFn: () => fetchHouseholdMonth(householdId, month, year), staleTime: 0 }))
     } catch { /* not authenticated or no household */ }
-    setLoading(false)
-  }, [householdEnabled, householdId, month, year])
+    if (seq === loadSeq.current) setLoading(false)
+  }, [householdEnabled, householdId, month, year, qc])
 
   useEffect(() => { load() }, [load])
 
@@ -223,7 +230,6 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
   // kumulatívneho zostatku.
   const savingsRate = totalIncome > 0 ? Math.round(((totalIncome - totalExpenses) / totalIncome) * 100) : 0
   const memberCount = householdData?.members.length ?? 0
-  const animatedResult = useCountUp(totalIncome - totalExpenses, 800)
 
   const { colorOf: personColorOf } = usePersonColors()
   const memberColorOf = useCallback((id: string) => personColorOf(id).from, [personColorOf])
@@ -274,6 +280,8 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
 
   if (!householdEnabled) {
     return (
+      <>
+      <PageHead gap={0} />
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, padding: '64px 20px', textAlign: 'center' }}>
         <div style={{ width: 64, height: 64, borderRadius: 16, background: 'var(--aurora-glass)', border: '1px solid transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Users size={28} color="var(--aurora-faint)" />
@@ -286,21 +294,28 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
           {ht.enableInSettings}
         </button>
       </div>
+      </>
     )
   }
 
-  if (loading) {
+  // Another month keeps the page (dimmed) until its figures arrive
+  if (loading && !householdData) {
     return (
+      <>
+      <PageHead gap={0} />
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '80px 20px' }}>
         <div style={{ width: 28, height: 28, borderRadius: '50%', border: '2px solid var(--aurora-gline)', borderTopColor: 'var(--aurora-violet)', animation: 'spin 0.8s linear infinite' }} />
       </div>
+      </>
     )
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20, paddingBottom: 'var(--page-pad-bottom-nofab)' }}>
+    <div className={loading ? 'is-waiting' : undefined} style={{ display: 'flex', flexDirection: 'column', gap: 20, paddingBottom: 'var(--page-pad-bottom-nofab)' }}>
+      <PageHead gap={20} summary={`${monthResult >= 0 ? '+' : '−'}${formatAmount(Math.abs(monthResult))}`} />
 
       {/* ── Hero card ── */}
+      <MonthSwipe>
       <HeroCard variant="household">
         {/* Avatar stack top-right */}
         <div style={{ position: 'absolute', top: 0, right: 0, display: 'flex' }}>
@@ -321,7 +336,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
         </div>
         {/* Hero (HM, phone and desktop): the bar is what of the income is left (green) and spent (rose) */}
         <HeroLedger
-          figure={<HeroFigure main={`${monthResult >= 0 ? '+' : '−'}${formatAmountParts(Math.abs(animatedResult)).main}`} rest={formatAmountParts(Math.abs(animatedResult)).rest} />}
+          figure={<CountUp value={monthResult}>{v => <HeroFigure main={`${monthResult >= 0 ? '+' : '−'}${formatAmountParts(Math.abs(v)).main}`} rest={formatAmountParts(Math.abs(v)).rest} />}</CountUp>}
           sub={totalIncome > 0 ? <>{t.dashboard.savingsRate} <b style={{ color: savingsRate >= 0 ? 'var(--aurora-emerald)' : 'var(--aurora-rose)' }}>{formatPercent(savingsRate)}</b></> : undefined}
           segments={[
             { value: Math.max(totalIncome - totalExpenses, 0), color: 'var(--aurora-in)' },
@@ -334,6 +349,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
           ]}
         />
       </HeroCard>
+      </MonthSwipe>
 
       {/* ── ČLENOVIA section header ── */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>

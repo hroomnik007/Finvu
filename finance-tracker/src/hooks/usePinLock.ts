@@ -1,5 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react'
 import { useAuth } from '../context/AuthContext'
+import { sessionConfirmed } from '../api/bootGate'
 import { savePin, deletePin, pinLogin, sessionCheck, pingSession } from '../api/auth'
 
 const LOCK_METHOD_KEY = 'lock_method'
@@ -172,6 +173,8 @@ export function usePinLock() {
   const verifyPin = useCallback(async (pin: string): Promise<boolean> => {
     if (!user?.email) return false
     try {
+      // Not at the same time as the session check of the start: both change the session
+      await sessionConfirmed()
       await pinLogin(user.email, pin)
       sessionStorage.setItem(PIN_SESSION_KEY, 'true')
       setLocked(false)
