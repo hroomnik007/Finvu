@@ -1134,6 +1134,8 @@ export const sk = {
   },
   achievements: {
     countLabel: '{unlocked} z {total}',
+    daysToGo: { one: 'Ešte {n} deň.', few: 'Ešte {n} dni.', many: 'Ešte {n} dní.' },
+    bestDay: 'Zatiaľ najviac {n} za deň.',
     toastOne: 'Nový úspech: {name}',
     toastMore: { one: '{n} nový úspech', few: '{n} nové úspechy', many: '{n} nových úspechov' },
     notificationTitle: 'Nový úspech: „{name}“',

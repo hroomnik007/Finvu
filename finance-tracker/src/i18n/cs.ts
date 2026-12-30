@@ -1136,6 +1136,8 @@ export const cs: Translations = {
   },
   achievements: {
     countLabel: '{unlocked} z {total}',
+    daysToGo: { one: 'Ještě {n} den.', few: 'Ještě {n} dny.', many: 'Ještě {n} dní.' },
+    bestDay: 'Zatím nejvíc {n} za den.',
     toastOne: 'Nový úspěch: {name}',
     toastMore: { one: '{n} nový úspěch', few: '{n} nové úspěchy', many: '{n} nových úspěchů' },
     notificationTitle: 'Nový úspěch: „{name}“',

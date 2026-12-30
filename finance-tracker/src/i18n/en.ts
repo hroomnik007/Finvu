@@ -1136,6 +1136,8 @@ export const en: Translations = {
   },
   achievements: {
     countLabel: '{unlocked} of {total}',
+    daysToGo: { one: '{n} day to go.', few: '{n} days to go.', many: '{n} days to go.' },
+    bestDay: 'Your best day so far: {n}.',
     toastOne: 'New achievement: {name}',
     toastMore: { one: '{n} new achievement', few: '{n} new achievements', many: '{n} new achievements' },
     notificationTitle: 'You earned the "{name}" achievement',

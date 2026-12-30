@@ -1136,6 +1136,8 @@ export const hu: Translations = {
   },
   achievements: {
     countLabel: '{unlocked}/{total}',
+    daysToGo: { one: 'Még {n} nap.', few: 'Még {n} nap.', many: 'Még {n} nap.' },
+    bestDay: 'Eddigi legjobb napod: {n}.',
     toastOne: 'Új teljesítmény: {name}',
     toastMore: { one: '{n} új teljesítmény', few: '{n} új teljesítmény', many: '{n} új teljesítmény' },
     notificationTitle: 'Megszerezted a(z) „{name}" teljesítményt',

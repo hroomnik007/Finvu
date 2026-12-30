@@ -2,7 +2,7 @@ import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react
 import { X, Check, Pencil, ChevronRight, ArrowLeft, BadgeCheck, LogOut, Camera, Flag, Flame, Target, BarChart3, Trophy, Zap, Users, Hourglass, Globe, type LucideIcon } from 'lucide-react'
 import { useTranslation } from '../i18n'
 import { showErrorToast } from '../lib/toastStore'
-import { pluralForm } from '../utils/plural'
+import { pluralForm, pluralText } from '../utils/plural'
 import { formatDateLocale } from '../utils/format'
 import { apiErrorMessage } from '../utils/apiError'
 import { ConfirmDialog } from '../components/ConfirmDialog'
@@ -194,7 +194,14 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
   // Unlocked first, in their usual order
   const achievementsShown = [...achievements].sort((a, b) => Number(b.unlocked) - Number(a.unlocked))
   const unlockedCount = achievements.filter(a => a.unlocked).length
-  const shownAch = achievementsShown.find(a => a.key === pickedAch) ?? achievementsShown.find(a => !a.unlocked) ?? achievementsShown[0]
+  // First the locked one closest to done; those without a count rank as not started.
+  const doneShare = (key: string) => { const p = achState.get(key)?.progress; return p ? p.current / p.target : 0 }
+  const nearestAch = achievementsShown.filter(a => !a.unlocked).sort((a, b) => doneShare(b.key) - doneShare(a.key))[0]
+  const shownAch = achievementsShown.find(a => a.key === pickedAch) ?? nearestAch ?? achievementsShown[0]
+  const shownProgress = achState.get(shownAch.key)?.progress
+  const shownLeft = !shownProgress || shownProgress.current <= 0 ? ''
+    : shownAch.key === 'speedster' ? t.achievements.bestDay.replace('{n}', String(shownProgress.current))
+    : pluralText(Math.max(1, shownProgress.target - shownProgress.current), t.achievements.daysToGo, locale)
   const achievementsOf = t.profile.achievementsOf.replace('{unlocked}', String(unlockedCount)).replace('{total}', String(achievements.length))
 
   const initial = (user?.name || ctxName)?.[0]?.toUpperCase() ?? '?'
@@ -319,7 +326,7 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
                   })}
                 </div>
                 <p className="quiet-line" role="status" style={{ margin: 0 }}>
-                  <b style={{ color: 'var(--aurora-hi)' }}>{shownAch.name}</b> · {shownAch.unlocked ? shownAch.desc : shownAch.hint}
+                  <b style={{ color: 'var(--aurora-hi)' }}>{shownAch.name}</b> · {shownAch.unlocked ? shownAch.desc : shownAch.hint}{shownLeft && ` ${shownLeft}`}
                 </p>
               </section>
             )}
