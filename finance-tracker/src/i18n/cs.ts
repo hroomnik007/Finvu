@@ -103,7 +103,6 @@ export const cs: Translations = {
     lastMonth: 'Minulý měsíc',
     refresh: 'Aktualizovat',
     setLimits: 'Nastavit',
-    showLess: 'Zobrazit méně ↑',
     viewPersonal: 'Moje',
     viewFamily: 'Rodinné',
     noUpcomingPayments: 'Žádné nadcházející platby',
@@ -127,7 +126,6 @@ export const cs: Translations = {
     fcMonthChange: '{amount} za měsíc',
     topSpending: 'Nejvíc utrácíš za',
     topSpendingFamily: 'Nejvíc peněz jde na',
-    allCategories: 'Všechny kategorie',
   },
   income: {
     title: 'Příjmy',

@@ -103,7 +103,6 @@ export const hu: Translations = {
     lastMonth: 'Előző hónap',
     refresh: 'Frissítés',
     setLimits: 'Beállítás',
-    showLess: 'Kevesebb mutatása ↑',
     viewPersonal: 'Saját',
     viewFamily: 'Családi',
     noUpcomingPayments: 'Nincs közelgő fizetés',
@@ -127,7 +126,6 @@ export const hu: Translations = {
     fcMonthChange: '{amount} a hónapban',
     topSpending: 'Erre költesz a legtöbbet',
     topSpendingFamily: 'Erre költötök a legtöbbet',
-    allCategories: 'Minden kategória',
   },
   income: {
     title: 'Bevételek',

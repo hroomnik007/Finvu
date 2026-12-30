@@ -101,7 +101,6 @@ export const sk = {
     lastMonth: 'Minulý mesiac',
     refresh: 'Aktualizovať',
     setLimits: 'Nastaviť',
-    showLess: 'Zobraziť menej ↑',
     viewPersonal: 'Moje',
     viewFamily: 'Rodinné',
     noUpcomingPayments: 'Žiadne nadchádzajúce platby',
@@ -125,7 +124,6 @@ export const sk = {
     fcMonthChange: '{amount} za mesiac',
     topSpending: 'Najviac míňaš na',
     topSpendingFamily: 'Najviac míňate na',
-    allCategories: 'Všetky kategórie',
   },
   income: {
     title: 'Príjmy',

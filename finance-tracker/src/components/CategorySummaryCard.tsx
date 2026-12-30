@@ -1,18 +1,18 @@
 import { useMemo } from 'react'
 import { GlassCard } from './GlassCard'
+import { FoldHead } from './FoldHead'
+import { FOLD_CARD_PADDING } from '../utils/foldCard'
 import type { DonutDatum } from './CategoryDonutCard'
 import { distinctColors } from '../utils/distinctColors'
 import { wholePercents } from '../utils/wholePercents'
 import { useFormatters } from '../hooks/useFormatters'
-import { useTranslation } from '../i18n'
 
 const TOP = 3
 
 /** Phone Prehľad: one bar with a slice per category and the biggest three; the
- *  full donut is one tap away. Same colours and percentages as the donut. */
-export function CategorySummaryCard({ data, title, onShowAll }: { data: DonutDatum[]; title: string; onShowAll: () => void }) {
+ *  full donut unfolds from the title row. Same colours and percentages as the donut. */
+export function CategorySummaryCard({ data, title, onOpen }: { data: DonutDatum[]; title: string; onOpen: () => void }) {
   const { formatAmount, formatPercent } = useFormatters()
-  const { t } = useTranslation()
   const rows = useMemo(() => {
     const sorted = data.filter(d => d.value > 0).sort((a, b) => b.value - a.value)
     const colors = distinctColors(sorted.map(d => d.color))
@@ -20,12 +20,9 @@ export function CategorySummaryCard({ data, title, onShowAll }: { data: DonutDat
     return sorted.map((d, i) => ({ ...d, color: colors[i], pct: pct[i] }))
   }, [data])
   return (
-    <GlassCard radius={20}>
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, marginBottom: 12 }}>
-        <h3 className="card-title">{title}</h3>
-        <button type="button" className="card-link hit-44" onClick={onShowAll}>{t.dashboard.allCategories}</button>
-      </div>
-      <div aria-hidden style={{ display: 'flex', gap: 2, height: 10, borderRadius: 99, overflow: 'hidden', marginBottom: 8 }}>
+    <GlassCard radius={20} style={{ padding: FOLD_CARD_PADDING }}>
+      <FoldHead title={title} open={false} onToggle={onOpen} />
+      <div aria-hidden style={{ display: 'flex', gap: 2, height: 10, borderRadius: 99, overflow: 'hidden', margin: '4px 0 8px' }}>
         {rows.map(r => <span key={r.name} style={{ flex: `${r.value} 1 0`, minWidth: 2, background: r.color }} />)}
       </div>
       {rows.slice(0, TOP).map(r => (
