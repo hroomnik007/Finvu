@@ -40,4 +40,13 @@ test.describe('phone', () => {
     await nav.getByRole('button', { name: 'Príjmy' }).click()
     await expect(page).toHaveURL(/#income/)
   })
+
+  // Only the page body scrolls: a taller document pushed the top bar under the status bar
+  test('the yearly overview never scrolls the document itself', async ({ page }) => {
+    await login(page)
+    await page.evaluate("location.hash = 'annual'")
+    await expect(page.locator('main').getByText(/Rok \d{4}/).first()).toBeVisible()
+    await expect(page.locator('main table').first()).toBeAttached()
+    expect(await page.evaluate('document.documentElement.scrollHeight - window.innerHeight')).toBeLessThanOrEqual(0)
+  })
 })

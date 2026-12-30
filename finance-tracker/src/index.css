@@ -765,6 +765,9 @@ input[type=number] { -moz-appearance: textfield; }
     padding-bottom: calc(20px + var(--safe-bottom));
   }
   .dlg-in { animation: slide-up 0.25s ease-out both; }
+  /* Grab bar: the sheet can be pulled down to close (utils/sheetSwipe.ts) */
+  .dlg[data-swipe] { padding-top: 24px; }
+  .dlg[data-swipe]::before { content: ''; position: absolute; top: 9px; left: 50%; width: 38px; height: 4px; margin-left: -19px; border-radius: 99px; background: color-mix(in srgb, var(--aurora-hi) 22%, transparent); }
 }
 @media (prefers-reduced-motion: reduce) { .dlg-in { animation: none; } }
 
