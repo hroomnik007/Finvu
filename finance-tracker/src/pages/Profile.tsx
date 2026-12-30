@@ -1,5 +1,5 @@
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
-import { X, Check, Pencil, ChevronRight, ArrowLeft, BadgeCheck, LogOut, Camera, Flag, Flame, Target, BarChart3, Trophy, Zap, Users, Hourglass, Globe, ShieldCheck, Database, type LucideIcon } from 'lucide-react'
+import { X, Check, Pencil, ChevronRight, ArrowLeft, BadgeCheck, LogOut, Camera, Flag, Flame, Target, BarChart3, Trophy, Zap, Users, Hourglass, Globe, type LucideIcon } from 'lucide-react'
 import { useTranslation } from '../i18n'
 import { showErrorToast } from '../lib/toastStore'
 import { pluralForm } from '../utils/plural'
@@ -181,10 +181,6 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
     input.click()
   }
 
-  const [now] = useState(() => Date.now())
-  const trackingDays = user?.tracking_start_date
-    ? Math.floor((now - new Date(user.tracking_start_date).getTime()) / 86400000)
-    : null
   const since = user?.tracking_start_date ?? user?.createdAt ?? null
   const unlockedKeys = new Set([...achState.values()].filter(s => s.unlocked).map(s => s.key))
   const achievements = visibleAchievements(unlockedKeys).map(a => ({
@@ -198,7 +194,7 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
   // Unlocked first, in their usual order
   const achievementsShown = [...achievements].sort((a, b) => Number(b.unlocked) - Number(a.unlocked))
   const unlockedCount = achievements.filter(a => a.unlocked).length
-  const shownAch = achievementsShown.find(a => a.key === pickedAch) ?? achievementsShown[0]
+  const shownAch = achievementsShown.find(a => a.key === pickedAch) ?? achievementsShown.find(a => !a.unlocked) ?? achievementsShown[0]
   const achievementsOf = t.profile.achievementsOf.replace('{unlocked}', String(unlockedCount)).replace('{total}', String(achievements.length))
 
   const initial = (user?.name || ctxName)?.[0]?.toUpperCase() ?? '?'
@@ -209,17 +205,10 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
   // The same colour as in the lists and the share bars
   const own = user && known(user.id) ? colorOf(user.id) : { from: '#7C3AED', to: '#C026D3' }
 
-  const stats = [
-    { n: txnCount !== null ? String(txnCount) : '—', l: txnCount !== null ? pluralForm(txnCount, t.profile.transactionsForms, locale) : t.profile.transactionsForms.many },
-    { n: trackingDays !== null ? String(trackingDays) : '—', l: trackingDays !== null ? pluralForm(trackingDays, t.profile.days, locale) : t.profile.days.many },
-    ...(since ? [{ n: formatDateLocale(since, locale, { day: 'numeric', month: 'numeric', year: 'numeric' }), l: t.profile.trackingSinceLabel }] : []),
-  ]
-
-  const openSettings = (section: 'security' | 'data') => {
-    localStorage.setItem('settings_open_section', section)
-    window.location.hash = 'settings'
-    onClose()
-  }
+  const facts = [
+    txnCount !== null && `${txnCount} ${pluralForm(txnCount, t.profile.transactionsForms, locale)}`,
+    since && t.profile.since.replace('{date}', formatDateLocale(since, locale, { day: 'numeric', month: 'numeric', year: 'numeric' })),
+  ].filter(Boolean).join(' ')
 
   return (
     <div
@@ -244,9 +233,9 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
         <div className="profile-body">
           <div className="profile-col">
             {/* ── Who and since when ── */}
-            <section className="profile-card" style={{ padding: 18 }}>
+            <section className="profile-card" style={{ padding: 16 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                <div ref={avatarEl} style={{ width: 68, height: 68, flexShrink: 0, borderRadius: '50%', overflow: 'hidden', background: photoUrl ? 'transparent' : avatarMonogram ? `linear-gradient(135deg,${avatarMonogram[0]},${avatarMonogram[1]})` : `linear-gradient(135deg,${own.from},${own.to})`, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: photoUploading ? 0.6 : 1 }}>
+                <div ref={avatarEl} style={{ width: 60, height: 60, flexShrink: 0, borderRadius: '50%', overflow: 'hidden', background: photoUrl ? 'transparent' : avatarMonogram ? `linear-gradient(135deg,${avatarMonogram[0]},${avatarMonogram[1]})` : `linear-gradient(135deg,${own.from},${own.to})`, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: photoUploading ? 0.6 : 1 }}>
                   {photoUrl ? (
                     <img src={avatarSrc(photoUrl)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} alt="" />
                   ) : !avatarMonogram && user?.avatarUrl && !isPhotoUrl(user.avatarUrl) ? (
@@ -256,11 +245,14 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
                   )}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="profile-name">{user?.name || ctxName || t.profile.defaultUser}</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <span className="profile-name">{user?.name || ctxName || t.profile.defaultUser}</span>
+                    <BadgeCheck size={16} color="var(--aurora-emerald)" role="img" aria-label={t.profile.verified} style={{ flexShrink: 0 }} />
+                  </div>
                   <div className="quiet-line" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user?.email}</div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-emerald)' }}><BadgeCheck size={15} aria-hidden />{t.profile.verified}</div>
+                  {facts && <div className="quiet-line" style={{ fontSize: 13 }}>{facts}</div>}
                 </div>
-                <button type="button" className={editing ? 'round-btn is-on' : 'round-btn is-soft'} style={{ alignSelf: 'flex-start' }} aria-label={editing ? t.common.save : t.profile.edit} title={editing ? t.common.save : t.profile.edit} aria-expanded={editing}
+                <button type="button" className={editing ? 'round-btn is-on' : 'round-btn is-soft'} aria-label={editing ? t.common.save : t.profile.edit} title={editing ? t.common.save : t.profile.edit} aria-expanded={editing}
                   onClick={() => setEditing(v => !v)}>
                   {editing ? <Check size={18} aria-hidden /> : <Pencil size={16} aria-hidden />}
                 </button>
@@ -306,10 +298,31 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
                 </div>
               )}
 
-              <div className="profile-stats" style={{ gridTemplateColumns: `repeat(${stats.length}, auto)` }}>
-                {stats.map((st, i) => <div key={i}><b>{st.n}</b><span>{st.l}</span></div>)}
-              </div>
             </section>
+
+
+            {/* ── Achievements: one row, a tap explains one; first the next one to reach ── */}
+            {achievements.length > 0 && (
+              <section className="profile-card" style={{ padding: 16 }}>
+                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
+                  <h3 className="card-title">{t.profile.tabAchievements}</h3>
+                  <span className="quiet-line" style={{ fontWeight: 700 }}>{achievementsOf}</span>
+                </div>
+                <div className="profile-badges">
+                  {achievementsShown.map(a => {
+                    const Icon = ACHIEVEMENT_ICONS[a.i18nKey]
+                    return (
+                      <button key={a.key} type="button" className={a.unlocked ? 'is-unlocked' : undefined} aria-pressed={shownAch.key === a.key} aria-label={a.name} title={a.name} onClick={() => setPickedAch(a.key)}>
+                        <i aria-hidden><Icon size={17} strokeWidth={1.9} /></i>
+                      </button>
+                    )
+                  })}
+                </div>
+                <p className="quiet-line" role="status" style={{ margin: 0 }}>
+                  <b style={{ color: 'var(--aurora-hi)' }}>{shownAch.name}</b> · {shownAch.unlocked ? shownAch.desc : shownAch.hint}
+                </p>
+              </section>
+            )}
 
             {/* ── Links; country is picked right here ── */}
             <section className="profile-card">
@@ -343,55 +356,13 @@ export function ProfileModal({ onClose: close, onLogout, origin }: { onClose: ()
                   <ChevronRight size={16} aria-hidden />
                 </button>
               )}
-              <button type="button" className="profile-row" onClick={() => openSettings('security')}>
-                <RowIcon icon={ShieldCheck} />
-                <span>{t.profile.security}</span>
-                <small>{user?.has_pin ? t.profile.pinOn : t.profile.pinOff}</small>
-                <ChevronRight size={16} aria-hidden />
-              </button>
-              <button type="button" className="profile-row" onClick={() => openSettings('data')}>
-                <RowIcon icon={Database} />
-                <span>{t.profile.dataBackup}</span>
-                <ChevronRight size={16} aria-hidden />
-              </button>
+              {onLogout && (
+                <button type="button" className="profile-row is-logout" onClick={() => setLogoutConfirm(true)}>
+                  <RowIcon icon={LogOut} />
+                  <span>{t.auth.logout}</span>
+                </button>
+              )}
             </section>
-          </div>
-
-          <div className="profile-col">
-            {/* ── Achievements: all in sight, a tap explains one ── */}
-            {achievements.length > 0 && (
-              <section className="profile-card" style={{ padding: 18 }}>
-                <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
-                  <h3 className="card-title">{t.profile.tabAchievements}</h3>
-                  <span className="quiet-line" style={{ fontWeight: 700 }}>{achievementsOf}</span>
-                </div>
-                <div aria-hidden style={{ height: 8, borderRadius: 99, margin: '12px 0 8px', background: 'var(--aurora-track)', overflow: 'hidden' }}>
-                  <div style={{ width: `${(unlockedCount / achievements.length) * 100}%`, height: '100%', borderRadius: 99, background: 'var(--aurora-fill)' }} />
-                </div>
-                <div className="profile-badges">
-                  {achievementsShown.map(a => {
-                    const Icon = ACHIEVEMENT_ICONS[a.i18nKey]
-                    return (
-                      <button key={a.key} type="button" className={a.unlocked ? 'is-unlocked' : undefined} aria-pressed={shownAch.key === a.key} onClick={() => setPickedAch(a.key)}>
-                        <i aria-hidden><Icon size={22} strokeWidth={1.8} /></i>
-                        <span>{a.name}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-                <div className="cat-detail" role="status" style={{ margin: '10px 0 0', gap: 2 }}>
-                  <b>{shownAch.name}</b>
-                  <span className="quiet-line">{shownAch.unlocked ? shownAch.desc : shownAch.hint}</span>
-                  {shownAch.unlockedAt && <span className="quiet-line">{t.achievements.unlockedOn.replace('{date}', formatDateLocale(shownAch.unlockedAt, locale, { day: 'numeric', month: 'long', year: 'numeric' }))}</span>}
-                </div>
-              </section>
-            )}
-
-            {onLogout && (
-              <button type="button" className="profile-card profile-logout" onClick={() => setLogoutConfirm(true)}>
-                <LogOut size={17} strokeWidth={2} aria-hidden /> {t.auth.logout}
-              </button>
-            )}
           </div>
         </div>
       </div>
