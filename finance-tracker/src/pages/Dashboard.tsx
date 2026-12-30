@@ -395,7 +395,6 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
         daysLeft={budgetRunning ? daysInMonth - dayOfMonth : undefined}
         fixedToCome={budgetRunning ? fixedToCome(budgetFixed) : 0}
         onOpenCategory={openCategory}
-        showScope={familyView}
         title={t.dashboard.budget}
         items={limitedBudgetStatuses}
         categories={categories}

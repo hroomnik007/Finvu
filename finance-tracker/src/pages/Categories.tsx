@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from 'react'
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
 import type { Page } from '../App'
 import { TagsSection } from '../components/TagsSection'
 import { usePageAdd } from '../hooks/usePageAdd'
@@ -35,7 +35,7 @@ import { decimalSeparator, formatAmountInput, parseAmountInput } from '../utils/
 import { sharedFixedLimit, sharedLimitFor } from '../utils/sharedLimit'
 import { budgetLevel, compareBudget, limitIsFixedOnly } from '../utils/budgetLevel'
 import { useSharedBudgets } from '../hooks/useSharedBudgets'
-import { ArrangeCategoryRow, CategoryRow, IncomeCategoryRow, type BudgetStatus } from '../components/categories/CategoryRows'
+import { ArrangeCategoryRow, CategoryRow, type BudgetStatus } from '../components/categories/CategoryRows'
 import { SEARCH_TEXT_KEY } from '../utils/searchTag'
 
 const selectBtnStyle = (active: boolean): React.CSSProperties => ({
@@ -73,8 +73,9 @@ function FormField({ label, children }: { label: string; children: React.ReactNo
   )
 }
 
-type CategoryTab = 'expense' | 'income' | 'tags'
-const TABS: CategoryTab[] = ['expense', 'income', 'tags']
+// Income has no categories: the income form never offers one
+type CategoryTab = 'expense' | 'tags'
+const TABS: CategoryTab[] = ['expense', 'tags']
 
 export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: string) => void; onNavigate?: (page: Page) => void }) {
   const { categories, isLoading: listLoading, isError: listError, refetch: listRetry, addCategory, updateCategory, deleteCategory, reload } = useCategories()
@@ -93,7 +94,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
   const sharingOn = !!user?.household_enabled
   const { familyStatuses, familySplit } = useSharedBudgets(categories, now.getMonth() + 1, now.getFullYear())
 
-  // Deep link from the Variabilné budget panel: scroll to the category and flash it
+  // Deep link from Rozpočet (Prehľad, Variabilné): open the category in the middle of the screen
   useEffect(() => {
     if (listLoading || categories.length === 0) return
     let id: string | null = null
@@ -104,9 +105,8 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
       try { sessionStorage.removeItem('finvu_focus_category') } catch { /* private mode */ }
       const el = Array.from(document.querySelectorAll<HTMLElement>(`[data-cat-id="${focusId}"]`)).find(e => e.offsetParent !== null)
       if (!el) return
+      focusedRef.current = true
       setOpenId(focusId)
-      el.scrollIntoView({ block: 'center', behavior: 'smooth' })
-      el.animate([{ boxShadow: '0 0 0 3px var(--aurora-violet)' }, { boxShadow: '0 0 0 3px transparent' }], { duration: 1800, easing: 'ease-out' })
     }, 250)
     return () => window.clearTimeout(timer)
   }, [listLoading, categories.length])
@@ -150,6 +150,14 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
   const [tab, setTab] = useState<CategoryTab>('expense')
   // The row whose detail is open
   const [openId, setOpenId] = useState<string | null>(null)
+  const focusedRef = useRef(false)
+  // The opened detail must be on the screen, not under the bottom menu
+  useEffect(() => {
+    if (!openId) return
+    const el = Array.from(document.querySelectorAll<HTMLElement>(`[data-cat-id="${openId}"]`)).find(e => e.offsetParent !== null)
+    el?.scrollIntoView({ block: focusedRef.current ? 'center' : 'nearest', behavior: 'smooth' })
+    focusedRef.current = false
+  }, [openId])
   const [autoLimitWarning, setAutoLimitWarning] = useState(false)
   const { panelRef: autoLimitModalRef, titleId: autoLimitModalTitleId, dialogProps: autoLimitModalProps } = useModalA11y({ open: autoLimitWarning, onClose: () => setAutoLimitWarning(false), role: 'alertdialog' })
 
@@ -170,7 +178,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
       ...categories.filter(c => !localIds.includes(c.id!)),
     ]
   }, [categories, localIds])
-  const tabCategories = useMemo(() => sortedCategories.filter(c => (c.type === 'income') === (tab === 'income')), [sortedCategories, tab])
+  const tabCategories = useMemo(() => sortedCategories.filter(c => c.type === 'expense'), [sortedCategories])
   // What a row counts: a shared category the whole family, the others only you
   const statusOf = useCallback((id?: string) => heroStatuses.find(b => b.categoryId === id) ?? cardStatuses.find(b => b.categoryId === id), [heroStatuses, cardStatuses])
   // Over the limit or close to it first (worst on top), then the rest in the user's own order
@@ -288,7 +296,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
   }
 
   function openAdd() {
-    setEditing(null); setName(''); setColor(PRESET_COLORS[6]); setIcon('🛒'); setBudgetLimit(''); setCatType(tab === 'income' ? 'income' : 'expense'); setAutoLimit(false); setLimitReserve(''); setSharedFlag(false)
+    setEditing(null); setName(''); setColor(PRESET_COLORS[6]); setIcon('🛒'); setBudgetLimit(''); setCatType('expense'); setAutoLimit(false); setLimitReserve(''); setSharedFlag(false)
     setSheetOpen(true)
   }
   // The bottom nav's "+" opens this page's own form (it replaced the floating button)
@@ -404,7 +412,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
   }
   const animatedHeroSpent = useCountUp(heroTotalSpent, 800)
 
-  const tabLabels: Record<CategoryTab, string> = { expense: t.search.exp, income: t.search.inc, tags: t.tags.title }
+  const tabLabels: Record<CategoryTab, string> = { expense: t.expenses.categories.title, tags: t.tags.title }
   const pickTab = (next: CategoryTab) => { setTab(next); setOpenId(null); exitSelectMode() }
   const expenseRow = (cat: Category) => (
     <CategoryRow
@@ -478,24 +486,18 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
                 <GlassCard radius={18}><p className="quiet-line" style={{ margin: 0 }}>{t.expenses.categories.noCategories}</p></GlassCard>
               ) : (
                 <div className="cat-board">
-                  {tab === 'income'
-                    ? <div className="cat-grid">{tabCategories.map(cat => <IncomeCategoryRow key={cat.id} cat={cat} onEdit={() => openEdit(cat)} />)}</div>
-                    : (
-                      <>
-                        {loudCategories.length > 0 && (
-                          <section>
-                            <h2 className="cat-group"><i style={{ background: 'var(--aurora-over)' }} />{t.expenses.categories.groupLoud}<span>{loudCategories.length}</span></h2>
-                            <div className="cat-grid">{loudCategories.map(expenseRow)}</div>
-                          </section>
-                        )}
-                        {calmCategories.length > 0 && (
-                          <section>
-                            {loudCategories.length > 0 && <h2 className="cat-group"><i style={{ background: 'var(--aurora-emerald)' }} />{t.expenses.categories.groupCalm}<span>{calmCategories.length}</span></h2>}
-                            <div className="cat-grid">{calmCategories.map(expenseRow)}</div>
-                          </section>
-                        )}
-                      </>
-                    )}
+                  {loudCategories.length > 0 && (
+                    <section>
+                      <h2 className="cat-group"><i style={{ background: 'var(--aurora-over)' }} />{t.expenses.categories.groupLoud}<span>{loudCategories.length}</span></h2>
+                      <div className="cat-grid">{loudCategories.map(expenseRow)}</div>
+                    </section>
+                  )}
+                  {calmCategories.length > 0 && (
+                    <section>
+                      {loudCategories.length > 0 && <h2 className="cat-group"><i style={{ background: 'var(--aurora-emerald)' }} />{t.expenses.categories.groupCalm}<span>{calmCategories.length}</span></h2>}
+                      <div className="cat-grid">{calmCategories.map(expenseRow)}</div>
+                    </section>
+                  )}
                 </div>
               ))}
             </>
@@ -623,27 +625,6 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
             style={formInput}
           />
         </FormField>
-
-        {!editing && (
-          <div className="hidden lg:flex" style={{ gap: 8 }}>
-            {(['expense', 'income'] as const).map(type => (
-              <button
-                key={type}
-                type="button"
-                onClick={() => setCatType(type)}
-                style={{
-                  flex: 1, padding: '9px 0', borderRadius: 12, fontSize: 13, fontWeight: 600, cursor: 'pointer',
-                  fontFamily: "'Manrope', sans-serif", transition: 'all 0.15s',
-                  background: catType === type ? (type === 'expense' ? '#EF444420' : '#10B98120') : 'var(--aurora-glass)',
-                  color: catType === type ? (type === 'expense' ? '#EF4444' : '#10B981') : 'var(--aurora-lo)',
-                  border: catType === type ? `1px solid ${type === 'expense' ? '#EF4444' : '#10B981'}40` : '1px solid var(--aurora-gline)',
-                }}
-              >
-                {type === 'expense' ? t.expenses.categories.typeExpense : t.expenses.categories.typeIncome}
-              </button>
-            ))}
-          </div>
-        )}
 
         <div style={{ display: 'flex', gap: 10, overflowX: 'auto', padding: '2px 2px 4px' }}>
           {PRESET_ICONS.map((em, i) => {

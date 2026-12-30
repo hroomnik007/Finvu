@@ -1,6 +1,6 @@
 // The rows of Kategórie: the everyday one with its budget and a detail under
 // it, and the one for arranging (select several, drag to reorder).
-import { Check, ChevronRight, GripVertical, Pencil, Receipt, Users } from 'lucide-react'
+import { Check, GripVertical, Pencil, Receipt, Users } from 'lucide-react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useFormatters } from '../../hooks/useFormatters'
@@ -102,19 +102,6 @@ export function CategoryRow({ cat, status, split, totalSpent, daysLeft, fixedToC
           </span>
         </div>
       )}
-    </div>
-  )
-}
-
-/** An income category has no limit and no bar: a tap opens its form. */
-export function IncomeCategoryRow({ cat, onEdit }: { cat: Category; onEdit: () => void }) {
-  return (
-    <div data-cat-id={cat.id} className="cat-cell">
-      <button type="button" className="cat-row" onClick={onEdit}>
-        <CategoryIconTile icon={cat.icon} color={cat.color} />
-        <span className="cat-row-main"><span className="cat-row-name">{cat.name}</span></span>
-        <ChevronRight size={16} color="var(--aurora-faint)" aria-hidden style={{ flexShrink: 0 }} />
-      </button>
     </div>
   )
 }
