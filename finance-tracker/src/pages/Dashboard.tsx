@@ -383,8 +383,9 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
   const budgetExpected = isCurrentMonth && !dashLoading
     ? budgetPace({ statuses: limitedBudgetStatuses, categories, monthFixed: allMonthFixedExpenses, dueFixed: fixedExpenses, day: dayOfMonth, daysInMonth, family: familyView })
     : undefined
-  const budgetCard = (
+  const budgetCardOf = (wide: boolean) => (
       <BudgetAttentionCard
+        wide={wide}
         expected={budgetExpected}
         showScope={familyView}
         title={t.dashboard.budget}
@@ -499,7 +500,7 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
       <div className="flex flex-col gap-4 lg:hidden" style={{ paddingBottom: 'var(--page-pad-bottom)' }}>
         {heroSection}
         {monthCloseStrip}
-        {budgetCard}
+        {budgetCardOf(false)}
         {savingsCard}
         {forecastCard}
         {upcomingCardOf(3)}
@@ -513,20 +514,23 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
       ════════════════════════════════════════ */}
       {/* Three columns, each its own stack, so cards of different heights leave no holes */}
       <div className="hidden lg:grid items-start w-full" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 16 }}>
-        <div style={column}>
-          {heroSection}
-          {monthCloseStrip}
-          {subscriptionHints}
-          {heatmapCard}
-        </div>
-        <div style={column}>
-          {budgetCard}
-          {pieChartCard}
+        {/* The budget is two columns wide: its tiles need the room */}
+        <div style={{ ...column, gridColumn: 'span 2' }}>
+          <div className="grid items-start" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16 }}>
+            <div style={column}>
+              {heroSection}
+              {monthCloseStrip}
+              {subscriptionHints}
+            </div>
+            <div style={column}>{pieChartCard}</div>
+          </div>
+          {budgetCardOf(true)}
         </div>
         <div style={column}>
           {savingsCard}
           {forecastCard}
           {upcomingCardOf(4)}
+          {heatmapCard}
         </div>
       </div>
 
