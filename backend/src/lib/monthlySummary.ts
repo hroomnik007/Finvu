@@ -122,15 +122,19 @@ export function savingsRate(income: number, expense: number): number | null {
   return income > 0 ? (income - expense) / income : null;
 }
 
+// Every member has their own copy of a category, so the same category is matched by
+// trimmed, case-insensitive name, like the household stats do.
 export function topCategories(rows: MonthRow[], names: Map<string, string>, n = 3): { name: string; amount: number }[] {
-  const sums = new Map<string, number>();
+  const sums = new Map<string, { name: string; amount: number }>();
   for (const r of rows) {
     if (r.type !== "expense") continue;
-    const key = r.categoryId ?? "";
-    sums.set(key, (sums.get(key) ?? 0) + r.amount);
+    const name = ((r.categoryId && names.get(r.categoryId)) || "Bez kategórie").trim();
+    const key = name.toLowerCase();
+    const sum = sums.get(key);
+    if (sum) sum.amount += r.amount;
+    else sums.set(key, { name, amount: r.amount });
   }
-  return [...sums.entries()]
-    .map(([id, amount]) => ({ name: names.get(id) ?? "Bez kategórie", amount }))
+  return [...sums.values()]
     .sort((a, b) => b.amount - a.amount)
     .slice(0, n);
 }

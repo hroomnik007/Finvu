@@ -49,6 +49,15 @@ describe("topCategories / largestPayment", () => {
       { name: "Jedlo", amount: 80 }, { name: "Auto", amount: 70 },
     ]);
   });
+  it("adds up the members' copies of the same category", () => {
+    const family = monthRows([
+      tx({ userId: "u1", amount: "60", categoryId: "n1" }), tx({ userId: "u2", amount: "50", categoryId: "n2" }),
+      tx({ userId: "u1", amount: "80", categoryId: "b1" }),
+    ], 2026, 10);
+    expect(topCategories(family, new Map([["n1", "Nákupy"], ["n2", "nákupy "], ["b1", "Bývanie"]]))).toEqual([
+      { name: "Nákupy", amount: 110 }, { name: "Bývanie", amount: 80 },
+    ]);
+  });
   it("finds the largest expense, ignoring income", () => {
     expect(largestPayment(rows)?.amount).toBe(70);
   });
@@ -155,6 +164,11 @@ describe("monthly e-mail language and unsubscribe link", () => {
       expect(html).not.toContain("Zostatok");
       expect(html).not.toMatch(/undefined|NaN/);
     }
+  });
+
+  it("uses the right Slovak word for the days left", () => {
+    const { inDays } = monthlyEmailText("sk");
+    expect([3, 4, 5, 11].map(inDays)).toEqual(["o 3 dni", "o 4 dni", "o 5 dní", "o 11 dní"]);
   });
 
   it("localises the subject", () => {
