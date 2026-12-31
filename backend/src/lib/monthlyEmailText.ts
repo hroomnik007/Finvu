@@ -56,7 +56,7 @@ const sk: MonthlyEmailText = {
   upcoming: "Čo ťa čaká budúci mesiac",
   today: "dnes",
   tomorrow: "zajtra",
-  inDays: (n) => `o ${n} dní`,
+  inDays: (n) => `o ${n} ${n >= 2 && n <= 4 ? "dni" : "dní"}`,
   more: (n) => `… a ďalších ${n}`,
   total: "Spolu",
   payment: "Platba",
