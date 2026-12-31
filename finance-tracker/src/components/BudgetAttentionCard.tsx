@@ -1,12 +1,11 @@
 import type { ReactNode } from 'react'
-import { Tag, Users } from 'lucide-react'
 import type { Category } from '../types'
 import { GlassCard } from './GlassCard'
-import { CategoryIconTile } from './CategoryIconTile'
+import { CategoryTiles, type CategoryFigure } from './CategoryTiles'
 import { SplitBar, type MemberShare } from './CategoryBudget'
 import { useFormatters } from '../hooks/useFormatters'
 import { useTranslation } from '../i18n'
-import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
+import { limitFigure } from '../utils/categoryFigure'
 import { budgetLevel, limitIsFixedOnly, BUDGET_LEVEL_COLOR } from '../utils/budgetLevel'
 
 export interface BudgetAttentionItem {
@@ -37,7 +36,7 @@ const FALLBACK_COLOR = '#6b7280'
  * Own and shared categories never add up: their limits belong to someone else.
  * Categories whose limit is only their fixed payments never warn: "čaká 450 €" until the payments are in, then "✓ zaplatené" (O13).
  */
-export function BudgetAttentionCard({ title, parts, categories, empty, daysLeft, wide, onOpenCategory }: {
+export function BudgetAttentionCard({ title, parts, categories, empty, daysLeft, onOpenCategory }: {
   title: string
   /** Parts without a category are left out. */
   parts: BudgetPart[]
@@ -46,8 +45,6 @@ export function BudgetAttentionCard({ title, parts, categories, empty, daysLeft,
   empty?: ReactNode
   /** Days after today to the end of the month (running month only), for the sum a day. */
   daysLeft?: number
-  /** Desktop: a tile per category, two in a row; over / near the limit tinted. */
-  wide?: boolean
   onOpenCategory: (categoryId: string) => void
 }) {
   const { t } = useTranslation()
@@ -63,67 +60,23 @@ export function BudgetAttentionCard({ title, parts, categories, empty, daysLeft,
     return [...rows.filter(loud), ...rows.filter(b => !loud(b)), ...items.filter(inPlan)]
   }
 
-  const colorOf = (b: BudgetAttentionItem) => catOf(b)?.color ?? FALLBACK_COLOR
   const status = (b: BudgetAttentionItem) => cents(b.spent) > cents(b.limit)
     ? t.dashboard.budgetOverBy.replace('{amount}', formatAmount(b.spent - b.limit))
     : inPlan(b) && cents(b.spent) >= cents(b.limit) ? `✓ ${t.expenses.fixed.statusPaid}`
     : (inPlan(b) ? t.dashboard.fixedWaiting : t.dashboard.budgetLeft).replace('{amount}', formatAmount(b.limit - b.spent))
 
-  // Past the limit the bar is the spend; the mark shows where the limit was
-  const bar = (b: BudgetAttentionItem) => {
-    const level = levelOf(b)
-    const color = BUDGET_LEVEL_COLOR[level]
-    const limitAt = level === 'over' ? Math.min((b.limit / b.spent) * 100, 100) : null
-    return (
-      <div style={{ position: 'relative', height: 7, borderRadius: 9, background: 'var(--aurora-track)', overflow: 'hidden', display: 'flex' }}>
-        {limitAt !== null ? (
-          <>
-            <div style={{ height: '100%', width: `${limitAt}%`, background: color, opacity: 0.55 }} />
-            <div style={{ height: '100%', width: `${100 - limitAt}%`, background: color }} />
-            <div style={{ position: 'absolute', top: 0, bottom: 0, left: `calc(${limitAt}% - 1px)`, width: 2, background: 'var(--aurora-hi)' }} />
-          </>
-        ) : (
-          <div style={{ height: '100%', width: `${Math.min((b.spent / b.limit) * 100, 100)}%`, background: color, borderRadius: 9 }} />
-        )}
-      </div>
-    )
-  }
-  const tile = (b: BudgetAttentionItem) => {
-    const color = loud(b) ? BUDGET_LEVEL_COLOR[levelOf(b)] : undefined
-    return (
-      <div key={b.categoryId} className="budget-tile" style={color ? { background: `color-mix(in srgb, ${color} 10%, transparent)` } : undefined}>
-        <button type="button" className="cat-row" title={formatPair(b.spent, b.limit)} onClick={() => onOpenCategory(b.categoryId)}>
-          <CategoryIconTile icon={catOf(b)?.icon} color={colorOf(b)} />
-          <span className="cat-row-main">
-            <span className="cat-row-top">
-              <span className="cat-row-name">{b.categoryName}{catOf(b)?.shared && <Users size={13} color="var(--aurora-faint)" aria-label={t.expenses.categories.sharedBadge} style={{ display: 'inline', marginLeft: 6, verticalAlign: '-1px' }} />}</span>
-              <span className="cat-row-sum" style={{ color: color ?? 'var(--aurora-lo)' }}>{status(b)}</span>
-            </span>
-            {bar(b)}
-          </span>
-        </button>
-      </div>
-    )
-  }
-  // Phone: the ring fills up with the spend, under the name what is left (minus = over the limit)
-  const ring = (b: BudgetAttentionItem) => {
-    const pct = Math.min((b.spent / b.limit) * 100, 100)
-    const Icon = CATEGORY_ICON_MAP[catOf(b)?.icon ?? ''] ?? Tag
+  // Under the ring what is left (minus = over the limit)
+  const figure = (b: BudgetAttentionItem): CategoryFigure => {
     const color = BUDGET_LEVEL_COLOR[levelOf(b)]
     const paid = inPlan(b) && cents(b.spent) >= cents(b.limit)
-    return (
-      <button key={b.categoryId} type="button" className="budget-ring" aria-label={`${b.categoryName}: ${status(b)}`} onClick={() => onOpenCategory(b.categoryId)}>
-        <span className="budget-ring-dial">
-          <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden>
-            <circle cx="28" cy="28" r="25" fill="none" stroke="var(--aurora-track)" strokeWidth="4.5" />
-            {pct > 0 && <circle cx="28" cy="28" r="25" fill="none" stroke={color} strokeWidth="4.5" strokeLinecap="round" pathLength={100} strokeDasharray={`${pct} 100`} transform="rotate(-90 28 28)" />}
-          </svg>
-          <Icon size={21} color={colorOf(b)} strokeWidth={1.8} aria-hidden />
-        </span>
-        <span className="budget-ring-name">{b.categoryName}</span>
-        <span className="budget-ring-sum" style={loud(b) ? { color, fontWeight: 700 } : undefined}>{paid ? '✓' : formatAmountWhole(Math.round(b.limit - b.spent))}</span>
-      </button>
-    )
+    return {
+      id: b.categoryId, name: b.categoryName, icon: catOf(b)?.icon, color: catOf(b)?.color ?? FALLBACK_COLOR, shared: catOf(b)?.shared,
+      ...limitFigure(b.spent, b.limit, color),
+      short: paid ? '✓' : formatAmountWhole(Math.round(b.limit - b.spent)),
+      text: status(b), label: status(b), title: formatPair(b.spent, b.limit),
+      tone: loud(b) ? color : undefined,
+      onSelect: () => onOpenCategory(b.categoryId),
+    }
   }
   const shown = parts.filter(p => p.items.length > 0)
   const spentOf = (p: BudgetPart) => p.items.reduce((n, b) => n + b.spent, 0)
@@ -164,7 +117,7 @@ export function BudgetAttentionCard({ title, parts, categories, empty, daysLeft,
             {split.map(m => <span key={m.id} className="member-line"><i style={{ background: m.color }} /><span>{m.me ? t.expenses.categories.you : m.name}</span><b>{formatAmount(m.amount)}</b></span>)}
           </div>
         )}
-        <div className={wide ? 'budget-tiles' : 'budget-rings'} style={{ marginTop: 16 }}>{orderOf(p.items).map(wide ? tile : ring)}</div>
+        <div style={{ marginTop: 16 }}><CategoryTiles items={orderOf(p.items).map(figure)} /></div>
       </div>
     )
   }

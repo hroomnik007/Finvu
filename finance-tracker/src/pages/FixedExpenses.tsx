@@ -35,6 +35,8 @@ import { showToast as notify } from '../lib/toastStore'
 import { SwipeableRow } from '../components/SwipeableRow'
 import { pluralText } from '../utils/plural'
 import { ownCategory } from '../utils/ownCategory'
+import { CategoryTiles } from '../components/CategoryTiles'
+import { shareFigure } from '../utils/categoryFigure'
 import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
 import { CategoryPicker } from '../components/CategoryPicker'
 import React from 'react'
@@ -83,7 +85,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
   const endedExpenses = useMemo(() => allFixed.filter(e => isEndedInMonth(e.endedOn, nowYM)), [allFixed, nowYM])
   const { variableExpenses } = useVariableExpenses(month, year, scope)
   const { categories } = useCategories()
-  const { formatAmount, formatAmountParts, formatDate, formatLongDate, formatPercent } = useFormatters()
+  const { formatAmount, formatAmountParts, formatAmountWhole, formatDate, formatLongDate, formatPercent } = useFormatters()
   const { t, locale } = useTranslation()
   const offline = useOffline()
   const feedback = useSaveFeedback()
@@ -334,28 +336,16 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
   const periodFactor = catPeriod === 'year' ? 12 : 1
   const yearlyContent = categoryTotals.length > 0 ? (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
-      {sortedCategoryTotals.map(({ id, amount: catAmt }, i) => {
+      <CategoryTiles items={sortedCategoryTotals.map(({ id, amount: catAmt }) => {
         const cat = catInfo.get(id)
-        const Icon = CATEGORY_ICON_MAP[cat?.icon ?? ''] ?? Tag
         const color = cat?.color ?? FALLBACK_COLOR
-        return (
-          <div key={id || '__none__'} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderTop: i > 0 ? '1px solid var(--aurora-gline)' : 'none' }}>
-            <span style={{ width: 28, height: 28, borderRadius: 9, background: `color-mix(in srgb, ${color} 16%, transparent)`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-              <Icon size={14} color={color} strokeWidth={1.8} />
-            </span>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-                <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cat?.name ?? '—'}</span>
-                <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-hi)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{formatAmount(catAmt * periodFactor)}</span>
-              </div>
-              <div style={{ height: 3, borderRadius: 99, background: 'var(--aurora-gline)', marginTop: 5, overflow: 'hidden' }}>
-                <div style={{ height: '100%', width: `${total > 0 ? (catAmt / total) * 100 : 0}%`, background: color, borderRadius: 99 }} />
-              </div>
-            </div>
-          </div>
-        )
-      })}
-      <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 10, marginTop: 2, borderTop: '1px solid var(--aurora-gline)', fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }}>
+        const sum = formatAmount(catAmt * periodFactor)
+        return {
+          id: id || '__none__', name: cat?.name ?? t.annual.noCategory, icon: cat?.icon, color, parts: shareFigure(catAmt, total, color),
+          short: formatAmountWhole(Math.round(catAmt * periodFactor)), text: <span style={{ color: 'var(--aurora-hi)' }}>{sum}</span>, label: sum,
+        }
+      })} />
+      <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 10, marginTop: 12, borderTop: '1px solid var(--aurora-gline)', fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }}>
         <span>{t.annual.total}</span>
         <span style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, color: 'var(--aurora-hi)' }}>{formatAmount(total * periodFactor)}</span>
       </div>

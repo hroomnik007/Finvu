@@ -295,6 +295,7 @@ export async function getMonthlyStats(req: AuthRequest, res: Response): Promise<
       categoryId: transactions.categoryId,
       categoryName: categories.name,
       categoryColor: categories.color,
+      categoryIcon: categories.icon,
       total: sql<string>`COALESCE(SUM(${transactions.amount}), 0)`,
     })
     .from(transactions)
@@ -307,7 +308,7 @@ export async function getMonthlyStats(req: AuthRequest, res: Response): Promise<
       sql`${transactions.date} >= ${start}`,
       sql`${transactions.date} < ${nextMonth}`,
     ))
-    .groupBy(transactions.userId, transactions.type, transactions.categoryId, categories.name, categories.color);
+    .groupBy(transactions.userId, transactions.type, transactions.categoryId, categories.name, categories.color, categories.icon);
 
   // Recurring rows are entered once and count in every month from their own
   // date on (same rules as the dashboard cards): each series — member + type +
@@ -324,6 +325,7 @@ export async function getMonthlyStats(req: AuthRequest, res: Response): Promise<
       categoryId: transactions.categoryId,
       categoryName: categories.name,
       categoryColor: categories.color,
+      categoryIcon: categories.icon,
     })
     .from(transactions)
     .leftJoin(categories, eq(transactions.categoryId, categories.id))
@@ -339,24 +341,24 @@ export async function getMonthlyStats(req: AuthRequest, res: Response): Promise<
   const latest = new Map<string, (typeof fixedRows)[number]>();
   for (const row of fixedRows) latest.set(`${row.userId}|${row.type}|${row.description ?? ""}`, row);
 
-  type Member = { user_id: string; name: string; expenses: number; income: number; category_breakdown: Array<{ category_id: string | null; name: string; color: string | null; amount: number }> };
+  type Member = { user_id: string; name: string; expenses: number; income: number; category_breakdown: Array<{ category_id: string | null; name: string; color: string | null; icon: string | null; amount: number }> };
   const memberMap = new Map<string, Member>();
   const memberOf = (uid: string): Member => {
     let m = memberMap.get(uid);
     if (!m) { m = { user_id: uid, name: "Unknown", expenses: 0, income: 0, category_breakdown: [] }; memberMap.set(uid, m); }
     return m;
   };
-  const addExpense = (m: Member, categoryId: string | null, name: string | null, color: string | null, amount: number) => {
+  const addExpense = (m: Member, categoryId: string | null, name: string | null, color: string | null, icon: string | null, amount: number) => {
     m.expenses += amount;
     const existing = m.category_breakdown.find((c) => c.category_id === categoryId);
     if (existing) existing.amount += amount;
-    else m.category_breakdown.push({ category_id: categoryId, name: name ?? "Ostatné", color, amount });
+    else m.category_breakdown.push({ category_id: categoryId, name: name ?? "Ostatné", color, icon, amount });
   };
 
   for (const r of oneOff) {
     const m = memberOf(r.userId);
     const amount = parseFloat(r.total);
-    if (r.type === "expense") addExpense(m, r.categoryId, r.categoryName, r.categoryColor, amount);
+    if (r.type === "expense") addExpense(m, r.categoryId, r.categoryName, r.categoryColor, r.categoryIcon, amount);
     else m.income += amount;
   }
   for (const r of latest.values()) {
@@ -366,7 +368,7 @@ export async function getMonthlyStats(req: AuthRequest, res: Response): Promise<
     // Same rule as the cards: a recurring item counts once its day has arrived
     if (!isFixedDue(recurringDay(r), year, monthNum, now)) continue;
     if (r.type === "income") m.income += amount;
-    else addExpense(m, r.categoryId, r.categoryName, r.categoryColor, amount);
+    else addExpense(m, r.categoryId, r.categoryName, r.categoryColor, r.categoryIcon, amount);
   }
 
   if (memberMap.size > 0) {
