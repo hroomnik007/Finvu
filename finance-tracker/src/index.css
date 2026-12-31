@@ -752,11 +752,17 @@ input[type=number] { -moz-appearance: textfield; }
 .cat-row-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; font-weight: 600; }
 .cat-row-sum { flex: none; font-size: 14.5px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cat-detail { display: flex; flex-direction: column; gap: 8px; margin: 2px 0 8px 50px; padding: 12px 14px; border-radius: 16px; background: var(--aurora-soft); font-family: 'Manrope', sans-serif; font-size: 14px; color: var(--aurora-hi); }
-.budget-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; }
+.budget-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; align-items: start; }
 .budget-tile { padding: 2px 14px; border-radius: 18px; background: var(--aurora-soft); }
 .budget-tile .cat-row:hover { background: transparent; }
-.budget-rings { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 4px 0; }
+.budget-rings { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); grid-auto-flow: row dense; gap: 4px 0; }
 .budget-ring { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 6px 2px; border: none; border-radius: 16px; background: transparent; color: var(--aurora-hi); font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; }
+.budget-ring.is-open { background: var(--aurora-soft); }
+div.budget-ring { cursor: default; }
+/* The detail spans the row under its ring; the dense flow fills the rest of the ring's row */
+.budget-ring-detail { grid-column: 1 / -1; }
+.budget-ring-detail > .cat-detail { margin: 4px 0 8px; }
+.budget-tile > .cat-detail { margin: 0 0 6px; padding: 4px 0 6px; background: none; }
 .budget-ring-dial { position: relative; width: 56px; height: 56px; margin-bottom: 5px; display: grid; place-items: center; }
 .budget-ring-dial > svg:first-child { position: absolute; inset: 0; }
 .budget-ring-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -776,7 +782,6 @@ input[type=number] { -moz-appearance: textfield; }
 .split-card { display: flex; flex-direction: column; gap: 14px; }
 @media (min-width: 1024px) {
   .split-card { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); gap: 36px; align-items: start; }
-  .split-card .cat-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 34px; align-items: start; }
   .big-sum { font-size: 42px; }
   /* Desktop: no card around the rows, each category is a tile; over / near the limit tinted */
   .cat-board:not(.is-arranging) { gap: 18px; padding: 0; border-radius: 0; background: transparent; box-shadow: none; }
@@ -1386,8 +1391,6 @@ html.has-session .boot-user { display: flex; }
 @keyframes boot-pulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .boot-sk { animation: none; } }
 
-@media (hover: hover) { .budget-row:hover { background: var(--aurora-hover); } }
-.budget-row:focus-visible { outline: 2px solid var(--aurora-violet); outline-offset: -2px; }
 
 /* Household activity: day cards flow into two columns on desktop, each card stays whole */
 @media (hover: hover) { .annual-export-item:hover { background: var(--aurora-hover) !important; } }

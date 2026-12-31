@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Tag } from 'lucide-react'
 import { PageHead } from '../components/PageHead'
 import { GlassCard } from '../components/GlassCard'
 import { QueryError, Skeleton } from '../components/QueryState'
@@ -8,7 +7,8 @@ import { useFormatters } from '../hooks/useFormatters'
 import { useSaveFeedback } from '../hooks/useSaveFeedback'
 import { useTranslation } from '../i18n'
 import { BUDGET_LEVEL_COLOR } from '../utils/budgetLevel'
-import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
+import { CategoryTiles } from '../components/CategoryTiles'
+import { limitFigure } from '../utils/categoryFigure'
 import type { Page } from '../App'
 
 const cardTitle: React.CSSProperties = { fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: '0 0 12px' }
@@ -26,7 +26,7 @@ export function MonthClosePage({ onNavigate, onMonthChange }: {
   onMonthChange: (month: number, year: number, onPage?: Page) => void
 }) {
   const { t } = useTranslation()
-  const { formatAmount, formatDate } = useFormatters()
+  const { formatAmount, formatAmountWhole, formatPair, formatDate } = useFormatters()
   const feedback = useSaveFeedback()
   const [{ month, year }] = useState(() => closedMonth())
   const { isLoading, isError, refetch, income, expense, result, prev, over, uncategorized, categories, updateVariableExpense } = useMonthClose(month, year)
@@ -78,27 +78,15 @@ export function MonthClosePage({ onNavigate, onMonthChange }: {
           {over.length === 0 ? (
             <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-emerald)', margin: 0 }}>{t.dashboard.budgetAllOk}</p>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {over.map(s => {
-                const cat = categories.find(c => c.id === s.categoryId)
-                const Icon = CATEGORY_ICON_MAP[cat?.icon ?? s.categoryIcon ?? ''] ?? Tag
-                const color = cat?.color ?? s.categoryColor
-                return (
-                  <div key={s.categoryId} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <div style={{ width: 30, height: 30, borderRadius: 10, background: `color-mix(in srgb, ${color} 16%, transparent)`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                      <Icon size={15} color={color} strokeWidth={1.8} />
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.categoryName}</div>
-                      <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }}>{formatAmount(s.spent)} / {formatAmount(s.limit)}</div>
-                    </div>
-                    <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: BUDGET_LEVEL_COLOR.over, whiteSpace: 'nowrap' }}>
-                      {t.expenses.categories.overBy.replace('{amount}', formatAmount(s.spent - s.limit))}
-                    </span>
-                  </div>
-                )
-              })}
-            </div>
+            <CategoryTiles items={over.map(s => {
+              const cat = categories.find(c => c.id === s.categoryId)
+              const text = t.dashboard.budgetOverBy.replace('{amount}', formatAmount(s.spent - s.limit))
+              return {
+                id: s.categoryId, name: s.categoryName, icon: cat?.icon ?? s.categoryIcon, color: cat?.color ?? s.categoryColor,
+                ...limitFigure(s.spent, s.limit, BUDGET_LEVEL_COLOR.over), tone: BUDGET_LEVEL_COLOR.over,
+                short: formatAmountWhole(Math.round(s.limit - s.spent)), text, label: text, title: formatPair(s.spent, s.limit),
+              }
+            })} />
           )}
         </GlassCard>
 

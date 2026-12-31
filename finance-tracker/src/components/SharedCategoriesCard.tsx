@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { ChevronDown, Plus } from 'lucide-react'
 import { GlassCard } from './GlassCard'
-import { CategoryIconTile } from './CategoryIconTile'
+import { CategoryTiles, type CategoryFigure } from './CategoryTiles'
+import { memberFigure } from '../utils/categoryFigure'
 import { useFormatters } from '../hooks/useFormatters'
 import { useTranslation } from '../i18n'
 import { budgetLevel, BUDGET_LEVEL_COLOR } from '../utils/budgetLevel'
@@ -41,8 +42,8 @@ function MembersBar({ parts, scale, height }: { parts: Part[]; scale: number; he
 
 /**
  * The household's shared categories: what is left of the common limits and who
- * spent how much on top, then one short row per category (worst first). A tap
- * on a row shows the members' sums and lets the category go. The others can be
+ * spent how much on top, then every category in the common look (worst first),
+ * its ring / bar split by member. A tap shows the members' sums and lets the category go. The others can be
  * added from the fold at the end.
  */
 export function SharedCategoriesCard({ tiles, onShare, onUnshare }: Props) {
@@ -77,6 +78,34 @@ export function SharedCategoriesCard({ tiles, onShare, onUnshare }: Props) {
     </span>
   )
 
+  const figure = (x: SharedCategoryTile): CategoryFigure => {
+    const level = levelOf(x)
+    const loud = level === 'over' || level === 'near'
+    const status = x.limit <= 0 ? t.expenses.categories.noLimit
+      : x.spent > x.limit ? t.dashboard.budgetOverBy.replace('{amount}', formatAmount(x.spent - x.limit))
+      : level === 'planned' ? `✓ ${t.expenses.fixed.statusPaid}`
+      : t.dashboard.budgetLeft.replace('{amount}', formatAmount(x.limit - x.spent))
+    const open = openId === x.id
+    return {
+      id: x.id, name: x.name, icon: x.icon, color: x.color,
+      parts: memberFigure(x.split, x.spent, x.limit),
+      short: x.limit <= 0 ? formatAmountWhole(Math.round(x.spent)) : level === 'planned' ? '✓' : formatAmountWhole(Math.round(x.limit - x.spent)),
+      text: x.limit <= 0 ? formatAmount(x.spent) : status, label: status,
+      tone: loud ? BUDGET_LEVEL_COLOR[level] : undefined,
+      open, onSelect: () => setOpenId(open ? null : x.id),
+      detail: (
+        <div className="cat-detail">
+          <span className="cat-row-top"><b>{x.name}</b><b>{formatAmount(x.spent)}{x.limit > 0 && <small> / {formatAmountWhole(x.limit)}</small>}</b></span>
+          {x.split.map(p => legend(p))}
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0 12px' }}>
+            <span style={{ fontWeight: 700, color: level === 'ok' ? 'var(--aurora-lo)' : BUDGET_LEVEL_COLOR[level] }}>{status}</span>
+            <button type="button" className="card-link" style={{ minHeight: 40 }} aria-label={`${ht.sharedStop}: ${x.name}`} onClick={() => onUnshare(x.id)}>{ht.sharedStop}</button>
+          </div>
+        </div>
+      ),
+    }
+  }
+
   return (
     <GlassCard radius={20}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 28, marginBottom: 10 }}>
@@ -103,42 +132,7 @@ export function SharedCategoriesCard({ tiles, onShare, onUnshare }: Props) {
         )}
 
         <div style={{ minWidth: 0 }}>
-          <div className="cat-rows">
-            {shared.map(x => {
-              const level = levelOf(x)
-              const open = openId === x.id
-              const status = x.limit > 0
-                ? level === 'over' ? t.dashboard.budgetOverBy.replace('{amount}', formatAmount(x.spent - x.limit))
-                  : level === 'planned' ? `✓ ${t.expenses.categories.paidAsPlanned}`
-                  : t.dashboard.budgetLeft.replace('{amount}', formatAmount(x.limit - x.spent))
-                : t.expenses.categories.noLimit
-              return (
-                <div key={x.id}>
-                  <button type="button" className="cat-row" aria-expanded={open} onClick={() => setOpenId(open ? null : x.id)}>
-                    <CategoryIconTile icon={x.icon} color={x.color} />
-                    <span className="cat-row-main">
-                      <span className="cat-row-top">
-                        <span className="cat-row-name">{x.name}</span>
-                        <span className="cat-row-sum" style={level === 'over' ? { color: BUDGET_LEVEL_COLOR.over } : undefined}>
-                          {formatAmount(x.spent)}{x.limit > 0 && <small> / {formatAmountWhole(x.limit)}</small>}
-                        </span>
-                      </span>
-                      <MembersBar parts={x.split} scale={Math.max(x.spent, x.limit)} height={7} />
-                    </span>
-                  </button>
-                  {open && (
-                    <div className="cat-detail">
-                      {x.split.map(p => legend(p))}
-                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0 12px' }}>
-                        <span style={{ fontWeight: 700, color: level === 'ok' ? 'var(--aurora-lo)' : BUDGET_LEVEL_COLOR[level] }}>{status}</span>
-                        <button type="button" className="card-link" style={{ minHeight: 40 }} aria-label={`${ht.sharedStop}: ${x.name}`} onClick={() => onUnshare(x.id)}>{ht.sharedStop}</button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )
-            })}
-          </div>
+          <CategoryTiles items={shared.map(figure)} />
 
           {others.length > 0 && (
             <>

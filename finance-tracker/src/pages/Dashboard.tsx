@@ -435,9 +435,8 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
     try { sessionStorage.setItem('finvu_focus_category', id) } catch { /* private mode */ }
     onNavigate('categories')
   }
-  const budgetCardOf = (wide: boolean) => (
+  const budgetCard = (
       <BudgetAttentionCard
-        wide={wide}
         daysLeft={budgetRunning ? daysInMonth - dayOfMonth : undefined}
         onOpenCategory={openCategory}
         title={t.dashboard.budget}
@@ -521,7 +520,7 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
   const desktopCards = shownIn(layouts.desktop)
   const phoneCard: Record<OverviewCard, React.ReactNode> = {
     balance: <><MonthSwipe>{heroSection}</MonthSwipe>{monthCloseStrip}</>,
-    budget: budgetCardOf(false),
+    budget: budgetCard,
     savings: savingsCard,
     forecast: forecastCard,
     upcoming: <>{upcomingCardOf(3)}{subscriptionHints}</>,
@@ -531,7 +530,6 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
   const desktopCard: Record<OverviewCard, React.ReactNode> = {
     ...phoneCard,
     balance: <>{heroSection}{monthCloseStrip}{subscriptionHints}</>,
-    budget: budgetCardOf(true),
     upcoming: upcomingCardOf(4),
     categories: pieChartCard,
     heatmap: heatmapCardOf(),

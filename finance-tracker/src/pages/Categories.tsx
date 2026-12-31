@@ -37,7 +37,7 @@ import { decimalSeparator, formatAmountInput, parseAmountInput } from '../utils/
 import { sharedFixedLimit, sharedLimitFor } from '../utils/sharedLimit'
 import { budgetLevel, compareBudget, limitIsFixedOnly } from '../utils/budgetLevel'
 import { useSharedBudgets } from '../hooks/useSharedBudgets'
-import { ArrangeCategoryRow, CategoryRow, type BudgetStatus } from '../components/categories/CategoryRows'
+import { ArrangeCategoryRow, CategoryGroup, type BudgetStatus, type CategoryRowProps } from '../components/categories/CategoryRows'
 import { SEARCH_TEXT_KEY } from '../utils/searchTag'
 
 const selectBtnStyle = (active: boolean): React.CSSProperties => ({
@@ -156,11 +156,8 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
   // The opened detail must be on the screen, not under the bottom menu
   useEffect(() => {
     if (!openId) return
-    const el = Array.from(document.querySelectorAll<HTMLElement>(`[data-cat-id="${openId}"]`)).find(e => e.offsetParent !== null)
-    const detail = el?.querySelector('.cat-detail')
-    // On desktop the detail floats out of the tile, so it is the detail that must fit
-    const target = window.matchMedia('(min-width: 1024px)').matches ? detail ?? el : el
-    target?.scrollIntoView({ block: focusedRef.current ? 'center' : 'nearest', behavior: 'smooth' })
+    const detail = document.querySelector<HTMLElement>(`[data-cat-id="${openId}"] > .cat-detail`)
+    detail?.scrollIntoView({ block: focusedRef.current ? 'center' : 'nearest', behavior: 'smooth' })
     focusedRef.current = false
   }, [openId])
   // Desktop: the detail floats, so a click elsewhere or Esc closes it
@@ -421,14 +418,12 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
 
   const tabLabels: Record<CategoryTab, string> = { expense: t.expenses.categories.title, tags: t.tags.title }
   const pickTab = (next: CategoryTab) => { setTab(next); setOpenId(null); exitSelectMode() }
-  const expenseRow = (cat: Category) => (
-    <CategoryRow
-      key={cat.id} cat={cat} status={statusOf(cat.id)} split={cat.shared ? familySplit(cat) : undefined}
-      totalSpent={expenseTotal} daysLeft={daysLeft} fixedToCome={fixedToComeOf(cat)}
-      open={openId === cat.id} onToggle={() => setOpenId(id => (id === cat.id ? null : cat.id!))}
-      onEdit={() => openEdit(cat)} onShowPayments={() => showPayments(cat)}
-    />
-  )
+  const rowOf = (cat: Category): CategoryRowProps => ({
+    cat, status: statusOf(cat.id), split: cat.shared ? familySplit(cat) : undefined,
+    totalSpent: expenseTotal, daysLeft, fixedToCome: fixedToComeOf(cat),
+    open: openId === cat.id, onToggle: () => setOpenId(id => (id === cat.id ? null : cat.id!)),
+    onEdit: () => openEdit(cat), onShowPayments: () => showPayments(cat),
+  })
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflowY: 'auto' }}>
@@ -497,13 +492,13 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
                   {loudCategories.length > 0 && (
                     <section>
                       <h2 className="cat-group"><i style={{ background: 'var(--aurora-over)' }} />{t.expenses.categories.groupLoud}<span>{loudCategories.length}</span></h2>
-                      <div className="cat-grid">{loudCategories.map(expenseRow)}</div>
+                      <CategoryGroup rows={loudCategories.map(rowOf)} />
                     </section>
                   )}
                   {calmCategories.length > 0 && (
                     <section>
                       {loudCategories.length > 0 && <h2 className="cat-group"><i style={{ background: 'var(--aurora-emerald)' }} />{t.expenses.categories.groupCalm}<span>{calmCategories.length}</span></h2>}
-                      <div className="cat-grid">{calmCategories.map(expenseRow)}</div>
+                      <CategoryGroup rows={calmCategories.map(rowOf)} />
                     </section>
                   )}
                 </div>

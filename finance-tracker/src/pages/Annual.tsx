@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { showErrorToast } from '../lib/toastStore'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronDown, ChevronLeft, ChevronRight, Download, Tag } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, Download } from 'lucide-react'
 import { PageHead } from '../components/PageHead'
 import { GlassCard } from '../components/GlassCard'
 import { QueryError, Skeleton } from '../components/QueryState'
@@ -10,7 +10,8 @@ import { annualCsv, annualRows, monthsUpTo, savingsRatePct, yearCategories, year
 import { useFormatters } from '../hooks/useFormatters'
 import { useTranslation } from '../i18n'
 import { useCategories } from '../hooks/useCategories'
-import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
+import { CategoryTiles } from '../components/CategoryTiles'
+import { shareFigure } from '../utils/categoryFigure'
 import { YearRecapTiles } from '../components/YearRecapTiles'
 import { recapYear } from '../utils/yearRecap'
 import { trackingStartOf } from '../utils/trackingStart'
@@ -34,7 +35,7 @@ function downloadCsv(content: string, filename: string) {
 
 export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
   const { t, locale } = useTranslation()
-  const { formatAmount, formatPercent, currency } = useFormatters()
+  const { formatAmount, formatAmountWhole, formatPercent, currency } = useFormatters()
   const nowDate = new Date()
   const currentYear = nowDate.getFullYear()
   const currentMonthKey = `${currentYear}-${String(nowDate.getMonth() + 1).padStart(2, '0')}`
@@ -46,7 +47,7 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
   // Icon and colour of a yearly category row, matched by name like the series itself
   const categoryLook = (name: string, color: string | null) => {
     const cat = userCategories.find(c => c.type !== 'income' && c.name.trim().toLowerCase() === name.trim().toLowerCase())
-    return { Icon: CATEGORY_ICON_MAP[cat?.icon ?? ''] ?? Tag, color: color ?? cat?.color ?? 'var(--accent-color, var(--aurora-violet))' }
+    return { icon: cat?.icon, color: color ?? cat?.color ?? 'var(--accent-color, var(--aurora-violet))' }
   }
 
   const { data, isLoading, isError, refetch } = useQuery({
@@ -56,7 +57,6 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
   const months = monthsUpTo(data?.months ?? [], currentMonthKey)
   const totals = yearTotals(months)
   const categories = yearCategories(months)
-  const maxCat = Math.max(1, ...categories.map(c => c.total))
   const balance = totals.income - totals.expense
   const rate = savingsRatePct(totals.income, totals.expense)
   // The chart starts at the first tracked month and always runs to December:
@@ -323,28 +323,17 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
           {categories.length > 0 && (
             <GlassCard radius={22} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <h2 style={sectionTitle}>{t.annual.categories}</h2>
-              {categories.map(c => {
-                const look = c.name ? categoryLook(c.name, c.color) : { Icon: Tag, color: 'var(--aurora-amber)' }
-                return (
-                <div key={c.name} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div style={{ width: 28, height: 28, borderRadius: 9, background: `color-mix(in srgb, ${look.color} 16%, transparent)`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    <look.Icon size={14} color={look.color} strokeWidth={1.8} />
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontFamily: "'Manrope', sans-serif", fontSize: 13, color: c.name ? 'var(--aurora-hi)' : 'var(--aurora-amber)' }}>
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name || t.annual.noCategory}</span>
-                    <span style={{ whiteSpace: 'nowrap', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
-                      {formatAmount(c.total)} <span style={{ fontWeight: 500, color: 'var(--aurora-faint)', display: 'inline-block', minWidth: 40, textAlign: 'right' }}>{formatPercent(totals.expense > 0 ? (c.total / totals.expense) * 100 : 0)}</span>
-                    </span>
-                  </div>
-                  {/* Each category in its own colour with its icon, like the donut on Prehľad */}
-                  <div style={{ height: 6, borderRadius: 4, background: 'var(--aurora-glass)', marginTop: 4 }}>
-                    <div style={{ height: 6, borderRadius: 4, width: `${(c.total / maxCat) * 100}%`, background: look.color }} />
-                  </div>
-                  </div>
-                </div>
-                )
-              })}
+              <CategoryTiles items={categories.map(c => {
+                const look = c.name ? categoryLook(c.name, c.color) : { icon: undefined, color: 'var(--aurora-amber)' }
+                const share = formatPercent(totals.expense > 0 ? (c.total / totals.expense) * 100 : 0)
+                return {
+                  id: c.name, name: c.name || t.annual.noCategory, ...look,
+                  parts: shareFigure(c.total, totals.expense, look.color),
+                  short: formatAmountWhole(Math.round(c.total)),
+                  text: <><span style={{ color: 'var(--aurora-hi)' }}>{formatAmount(c.total)}</span> <small>{share}</small></>,
+                  label: `${formatAmount(c.total)}, ${share}`,
+                }
+              })} />
             </GlassCard>
           )}
           </div>

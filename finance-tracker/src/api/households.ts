@@ -29,6 +29,7 @@ export interface MonthlyStats {
       category_id: string | null
       name: string
       color: string | null
+      icon?: string | null
       amount: number
     }>
   }>

@@ -1,9 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { Tag } from 'lucide-react'
 import type { Category } from '../types'
-import { CATEGORY_ICON_MAP } from '../utils/categoryIcons'
 import type { SharedBudget } from '../hooks/useSharedBudgets'
-import { SplitBar } from './CategoryBudget'
+import { CategoryTiles, type CategoryFigure } from './CategoryTiles'
+import { limitFigure } from '../utils/categoryFigure'
 import { budgetLevel, limitIsFixedOnly, BUDGET_LEVEL_COLOR } from '../utils/budgetLevel'
 import { useTranslation } from '../i18n'
 import { useFormatters } from '../hooks/useFormatters'
@@ -17,15 +16,14 @@ export interface BudgetOverviewItem {
   percentage: number
   spent: number
   limit: number
-  /** Shared category: the family's spend against the common limit. The amount, percent and bar are the family's, a second line says the user's part. */
+  /** Shared category: the family's spend against the common limit. */
   shared?: SharedBudget
 }
 
 /**
- * Budget per category for side panels (Variabilné). Same look as the Fixné
- * "Podľa kategórie" panel: an icon tile in the category's colour, the name,
- * what was spent and the share of the limit, a thin bar in the budget level's
- * colour (utils/budgetLevel), hairlines between rows and the total at the end.
+ * Budget per category for the desktop side panel (Variabilné): the same tiles
+ * as Prehľad / Rozpočet with the total at the end. A shared category shows the
+ * family's figures, its limit is common.
  */
 export function BudgetOverviewCard({ title, items, categories, onRowClick, empty, footer, style }: {
   title: string
@@ -37,51 +35,26 @@ export function BudgetOverviewCard({ title, items, categories, onRowClick, empty
   style?: CSSProperties
 }) {
   const { t } = useTranslation()
-  const { formatPercent, formatAmount } = useFormatters()
+  const { formatAmount, formatAmountWhole, formatPair } = useFormatters()
   // A shared limit is common, so the total counts the family's spend in it (as in Kategórie)
   const totalSpent = items.reduce((s, b) => s + (b.shared?.spent ?? b.spent), 0)
   const totalLimit = items.reduce((s, b) => s + b.limit, 0)
 
-  const row = (b: BudgetOverviewItem, i: number) => {
+  const figure = (b: BudgetOverviewItem): CategoryFigure => {
     const cat = categories.find(c => c.id === b.categoryId)
-    const st = b.shared ?? b
-    const level = budgetLevel(st.spent, st.limit, limitIsFixedOnly(cat))
-    const barColor = BUDGET_LEVEL_COLOR[level]
-    const color = cat?.color ?? FALLBACK_COLOR
-    const Icon = CATEGORY_ICON_MAP[b.categoryIcon ?? cat?.icon ?? ''] ?? Tag
-    const content = (
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderTop: i > 0 ? '1px solid var(--aurora-gline)' : 'none' }}>
-        <span style={{ width: 28, height: 28, borderRadius: 9, background: `color-mix(in srgb, ${color} 16%, transparent)`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-          <Icon size={14} color={color} strokeWidth={1.8} />
-        </span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-            <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.categoryName}</span>
-            <span style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
-              <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-hi)' }}>{formatAmount(st.spent)}</span>
-              <span title={level === 'planned' ? t.expenses.categories.paidAsPlanned : undefined} style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: barColor, marginLeft: 6 }}>{level === 'planned' ? '✓ ' : ''}{formatPercent(st.percentage)}</span>
-            </span>
-          </div>
-          {b.shared && Math.round(b.shared.spent * 100) !== Math.round(b.spent * 100) && (
-            <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', marginTop: 1, fontVariantNumeric: 'tabular-nums' }}>
-              {t.expenses.categories.ofItYou.replace('{amount}', formatAmount(b.spent))}
-            </div>
-          )}
-          <div style={{ marginTop: 5 }}>
-            <SplitBar parts={b.shared?.split ?? [{ id: 'own', amount: b.spent, color: barColor }]} spent={st.spent} limit={st.limit} height={b.shared ? 4 : 3} />
-          </div>
-        </div>
-      </div>
-    )
-    return onRowClick ? (
-      <button
-        key={b.categoryId}
-        type="button"
-        className="budget-row"
-        onClick={() => onRowClick(b.categoryId)}
-        style={{ display: 'block', width: '100%', textAlign: 'left', cursor: 'pointer', font: 'inherit', background: 'transparent', border: 'none', padding: 0, margin: 0 }}
-      >{content}</button>
-    ) : <div key={b.categoryId}>{content}</div>
+    const { spent, limit } = b.shared ?? b
+    const level = budgetLevel(spent, limit, limitIsFixedOnly(cat))
+    const color = BUDGET_LEVEL_COLOR[level]
+    const text = spent > limit ? t.dashboard.budgetOverBy.replace('{amount}', formatAmount(spent - limit))
+      : level === 'planned' ? `✓ ${t.expenses.fixed.statusPaid}`
+      : t.dashboard.budgetLeft.replace('{amount}', formatAmount(limit - spent))
+    return {
+      id: b.categoryId, name: b.categoryName, icon: b.categoryIcon ?? cat?.icon, color: cat?.color ?? FALLBACK_COLOR, shared: cat?.shared,
+      ...limitFigure(spent, limit, color),
+      short: formatAmountWhole(Math.round(limit - spent)), text, label: text, title: formatPair(spent, limit),
+      tone: level === 'over' || level === 'near' ? color : undefined,
+      onSelect: onRowClick && (() => onRowClick(b.categoryId)),
+    }
   }
 
   return (
@@ -95,7 +68,7 @@ export function BudgetOverviewCard({ title, items, categories, onRowClick, empty
       ...style,
     }}>
       <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', margin: '0 0 8px' }}>{title}</p>
-      {items.map(row)}
+      {items.length > 0 && <div style={{ marginBottom: 12 }}><CategoryTiles items={items.map(figure)} /></div>}
       {items.length > 0 && (
         <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 10, marginTop: 2, borderTop: '1px solid var(--aurora-gline)', fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }}>
           <span>{t.annual.total}</span>

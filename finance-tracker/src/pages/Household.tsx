@@ -8,6 +8,8 @@ import { MemberAvatar } from '../components/MemberAvatar'
 import { BottomSheet } from '../components/BottomSheet'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { GlassCard } from '../components/GlassCard'
+import { CategoryRings } from '../components/CategoryTiles'
+import { shareFigure } from '../utils/categoryFigure'
 import { HeroCard, HeroFigure, HeroLedger } from '../components/HeroCard'
 import { SharedCategoriesCard } from '../components/SharedCategoriesCard'
 import type { SharedCategoryTile } from '../components/SharedCategoriesCard'
@@ -59,7 +61,7 @@ interface HouseholdPageProps {
 
 export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
   const { user, refreshUser } = useAuth()
-  const { formatAmount, formatAmountParts, formatPercent, formatLongDate } = useFormatters()
+  const { formatAmount, formatAmountParts, formatAmountWhole, formatPercent, formatLongDate } = useFormatters()
   const { categories, reload: reloadCategories } = useCategories()
   const { t, locale } = useTranslation()
   const { household: ht } = t
@@ -93,7 +95,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
     await reloadCategories()
   }
   const [leavePending, setLeavePending] = useState(false)
-  // Members whose "Rozdelenie výdavkov" shows every category, not only the top three
+  // Members whose "Rozdelenie výdavkov" shows every category, not only the top four
   const [breakdownOpen, setBreakdownOpen] = useState<Set<string>>(new Set())
   const toggleBreakdown = (id: string) => setBreakdownOpen(prev => {
     const next = new Set(prev)
@@ -409,7 +411,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
             const catBreakdown = (memberStats?.category_breakdown ?? [])
               .filter(c => c.amount > 0)
               .sort((a, b) => b.amount - a.amount)
-              .map((c, ci) => ({ name: c.name, val: c.amount, color: c.color ?? CAT_COLORS[ci % CAT_COLORS.length] }))
+              .map((c, ci) => ({ id: c.category_id ?? c.name, name: c.name, icon: c.icon, val: c.amount, color: c.color ?? CAT_COLORS[ci % CAT_COLORS.length] }))
             return (
               <GlassCard key={m.id} radius={22}>
                 {/* Avatar + name + role */}
@@ -466,41 +468,33 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
                   ))}
                 </div>
 
-                {/* Rozdelenie výdavkov: the three largest categories as rows (a 12-colour
-                    strip with a dotted paragraph under it could not be read) */}
+                {/* Rozdelenie výdavkov: the four largest categories as rings, one row (a
+                    12-colour strip with a dotted paragraph under it could not be read) */}
                 {exp > 0 && (() => {
                   const catTotal = catBreakdown.reduce((sum, x) => sum + x.val, 0)
                   const open = breakdownOpen.has(m.id)
                   return (
                     <>
                       <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-faint)', marginBottom: 8 }}>{ht.expenseBreakdown}</p>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-                        {(open ? catBreakdown : catBreakdown.slice(0, 3)).map(c => (
-                          <div key={c.name}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', marginBottom: 3 }}>
-                              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name}</span>
-                              <span style={{ fontFamily: "'Outfit', sans-serif", color: 'var(--aurora-hi)', whiteSpace: 'nowrap' }}>{formatAmount(c.val)} <span style={{ color: 'var(--aurora-faint)' }}>{formatPercent(catTotal > 0 ? (c.val / catTotal) * 100 : 0)}</span></span>
-                            </div>
-                            <div style={{ height: 7, borderRadius: 99, background: 'var(--aurora-track)', overflow: 'hidden' }}>
-                              <div style={{ height: '100%', width: `${catTotal > 0 ? (c.val / catTotal) * 100 : 0}%`, background: c.color, borderRadius: 99 }} />
-                            </div>
-                          </div>
-                        ))}
-                        {catBreakdown.length > 3 && (
-                          // Opens the rest of the categories in place
-                          <button
-                            type="button"
-                            onClick={() => toggleBreakdown(m.id)}
-                            aria-expanded={open}
-                            style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 5, minHeight: 32, padding: '0 2px', background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-violet-text)' }}
-                          >
-                            {open
-                              ? ht.showLess
-                              : `${ht.andMore.replace('{n}', String(catBreakdown.length - 3))} · ${formatAmount(catBreakdown.slice(3).reduce((sum, x) => sum + x.val, 0))}`}
-                            {!open && <ChevronDown size={14} aria-hidden />}
-                          </button>
-                        )}
-                      </div>
+                      <CategoryRings items={(open || catBreakdown.length <= 4 ? catBreakdown : catBreakdown.slice(0, 4)).map(c => ({
+                        id: c.id, name: c.name, icon: c.icon, color: c.color, parts: shareFigure(c.val, catTotal, c.color),
+                        short: formatAmountWhole(Math.round(c.val)), text: formatAmount(c.val),
+                        label: `${formatAmount(c.val)}, ${formatPercent(catTotal > 0 ? (c.val / catTotal) * 100 : 0)}`,
+                      }))} />
+                      {catBreakdown.length > 4 && (
+                        // Opens the rest of the categories in place
+                        <button
+                          type="button"
+                          onClick={() => toggleBreakdown(m.id)}
+                          aria-expanded={open}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: 5, minHeight: 32, padding: '0 2px', background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-violet-text)' }}
+                        >
+                          {open
+                            ? ht.showLess
+                            : `${ht.andMore.replace('{n}', String(catBreakdown.length - 4))} · ${formatAmount(catBreakdown.slice(4).reduce((sum, x) => sum + x.val, 0))}`}
+                          {!open && <ChevronDown size={14} aria-hidden />}
+                        </button>
+                      )}
                     </>
                   )
                 })()}
