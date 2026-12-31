@@ -44,8 +44,8 @@ export interface MonthlyEmailText {
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 // Plural forms: 1 / 2–4 / the rest. Polish also uses the middle form for 22–24, 32–34…
-const few = (n: number, one: string, some: string, many: string) => (n === 1 ? one : n >= 2 && n <= 4 ? some : many);
-const fewPl = (n: number, one: string, some: string, many: string) =>
+export const few = (n: number, one: string, some: string, many: string) => (n === 1 ? one : n >= 2 && n <= 4 ? some : many);
+export const fewPl = (n: number, one: string, some: string, many: string) =>
   n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14) ? some : many;
 
 const sk: MonthlyEmailText = {
