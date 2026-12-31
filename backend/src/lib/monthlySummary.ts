@@ -42,7 +42,7 @@ export interface SummaryGoal {
 }
 
 // Plain-text label of a transaction: recurring expenses keep it in a JSON description.
-function labelOf(description: string | null): string {
+export function labelOf(description: string | null): string {
   if (!description) return "";
   try {
     const obj = JSON.parse(description);
@@ -162,7 +162,7 @@ export function largestPayment(rows: MonthRow[]): MonthRow | null {
   return best;
 }
 
-export interface OverLimit {
+export interface CategoryLimit {
   name: string;
   limit: number;
   spent: number;
@@ -171,17 +171,17 @@ export interface OverLimit {
   split: { name: string; amount: number }[];
 }
 
-// Expense categories of the user whose limit was exceeded. Shared categories are
+// The user's expense categories that have a limit, the most used one first. Shared categories are
 // judged on the whole family's spending (they have one common limit) and carry the
 // per-member split; the rest on the user's own spending. `rows` must hold every
 // sharing member's rows.
-export function categoriesOverLimit(
+export function categoryLimits(
   userId: string,
   categories: SummaryCategory[],
   rows: MonthRow[],
   userNames: Map<string, string>,
-): OverLimit[] {
-  const result: OverLimit[] = [];
+): CategoryLimit[] {
+  const result: CategoryLimit[] = [];
   const spentBy = (catIds: Set<string>, onlyUser?: string) => {
     const sums = new Map<string, number>();
     for (const r of rows) {
@@ -198,25 +198,30 @@ export function categoriesOverLimit(
       const key = cat.name.trim().toLowerCase();
       const group = categories.filter((c) => c.shared && c.type === "expense" && c.name.trim().toLowerCase() === key);
       const perMember = spentBy(new Set(group.map((c) => c.id)));
-      const spent = [...perMember.values()].reduce((s, v) => s + v, 0);
-      if (spent > cat.limit) {
-        result.push({
-          name: cat.name,
-          limit: cat.limit,
-          spent,
-          shared: true,
-          split: [...perMember.entries()]
-            .map(([id, amount]) => ({ name: userNames.get(id) ?? "?", amount }))
-            .sort((a, b) => b.amount - a.amount),
-        });
-      }
+      result.push({
+        name: cat.name,
+        limit: cat.limit,
+        spent: [...perMember.values()].reduce((s, v) => s + v, 0),
+        shared: true,
+        split: [...perMember.entries()]
+          .map(([id, amount]) => ({ name: userNames.get(id) ?? "?", amount }))
+          .sort((a, b) => b.amount - a.amount),
+      });
     } else {
       const spent = spentBy(new Set([cat.id]), userId).get(userId) ?? 0;
-      if (spent > cat.limit) result.push({ name: cat.name, limit: cat.limit, spent, shared: false, split: [] });
+      result.push({ name: cat.name, limit: cat.limit, spent, shared: false, split: [] });
     }
   }
   return result.sort((a, b) => b.spent / b.limit - a.spent / a.limit);
 }
+
+// Those of them whose limit was exceeded.
+export function categoriesOverLimit(...args: Parameters<typeof categoryLimits>): CategoryLimit[] {
+  return categoryLimits(...args).filter((c) => isOver(c));
+}
+
+// In whole cents, so that adding up fractions can't push a category over
+export const isOver = (c: { spent: number; limit: number }) => Math.round(c.spent * 100) > Math.round(c.limit * 100);
 
 export interface UpcomingPayment {
   label: string;

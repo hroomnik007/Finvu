@@ -19,8 +19,8 @@ docker exec finance-tracker-repo-backend-1 node dist/scripts/migrate.js
 ## Backend infraštruktúra
 
 ### Plánované úlohy (`backend/src/jobs/`)
-- `midMonthReport.ts` — súhrn v polovici mesiaca (15. o 8:00); zapína ho stĺpec `users.weekly_email_enabled` (historický názov, v DB ostáva)
-- `monthlyReport.ts` — súhrn na konci mesiaca (vzhľad `lib/monthlyEmailHtml.ts`: svetlé farby inline, tmavé cez `prefers-color-scheme`; texty `lib/monthlyEmailText.ts`)
+- `midMonthReport.ts` — súhrn v polovici mesiaca (výpočty `lib/midMonthSummary.ts`, vzhľad `lib/midMonthEmailHtml.ts`; 15. o 8:00); zapína ho stĺpec `users.weekly_email_enabled` (historický názov, v DB ostáva)
+- `monthlyReport.ts` — súhrn na konci mesiaca (vzhľad `lib/monthlyEmailHtml.ts`, spoločné časti oboch e-mailov `lib/emailLayout.ts`: svetlé farby inline, tmavé cez `prefers-color-scheme`; texty `lib/monthlyEmailText.ts`)
 - `cleanup.ts` — nočné upratovanie (3:30)
 
 ### Docker

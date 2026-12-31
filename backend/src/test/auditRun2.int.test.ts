@@ -11,6 +11,7 @@ import { categories, householdMembers, households, passwordResetTokens, refreshT
 import { issueTokens } from "../controllers/authShared";
 import { changePassword, login, resetPassword } from "../controllers/auth.controller";
 import { updatePin } from "../controllers/pin.controller";
+import { buildMidMonth } from "../jobs/midMonthReport";
 import { buildSummary } from "../jobs/monthlyReport";
 import { MAX_HOUSEHOLD_MEMBERS } from "../lib/accountLimits";
 import { hashToken, signAccessToken } from "../lib/tokens";
@@ -116,6 +117,12 @@ describe("households", () => {
     expect(family.series[5]).toMatchObject({ month: m, expense: 110 });
     const personal = await buildSummary({ id: member.id, monthlyEmailScope: "personal" }, y, m, now);
     expect(personal.series[5].expense).toBe(50);
+
+    // The mid-month e-mail: own money, but a shared limit takes the family's spending
+    await db.update(categories).set({ shared: true, budgetLimit: "100" }).where(and(inArray(categories.userId, [owner.id, member.id]), eq(categories.name, "Mailová")));
+    const half = await buildMidMonth(member.id, y, m);
+    expect(half.expense).toBe(50);
+    expect(half.limits).toMatchObject([{ name: "Mailová", limit: 100, spent: 110 }]);
   });
 
   it("refuses icons named like an inherited key", async () => {
