@@ -4,199 +4,242 @@ export type EmailLang = "sk" | "cs" | "pl" | "hu" | "en";
 
 export interface MonthlyEmailText {
   subject: (monthLabel: string) => string;
-  title: string;
-  titleFamily: string;
   months: readonly string[];
+  monthsShort: readonly string[];
+  /** "in January", as the language says it. */
+  inMonth: readonly string[];
   income: string;
   expense: string;
-  balance: string;
-  saved: (pct: string) => string;
-  sameAsLast: string;
-  diffVsLast: (sign: "+" | "−", n: number) => string;
-  noIncome: string;
-  byMember: string;
-  topCategories: string;
-  largest: string;
   noDescription: string;
-  overLimit: string;
-  shared: string;
-  upcoming: string;
-  today: string;
-  tomorrow: string;
-  inDays: (n: number) => string;
-  more: (n: number) => string;
-  total: string;
-  payment: string;
-  goals: string;
   paused: string;
-  footerLead: string;
-  footerBeforeLink: string;
   footerLink: string;
+  summary: string;
+  summaryFamily: string;
+  left: string;
+  missing: string;
+  ofIncome: (pct: string) => string;
+  noIncome: string;
+  same: (inMonth: string) => string;
+  nothing: (inMonth: string) => string;
+  more: (amount: string) => string;
+  less: (amount: string) => string;
+  overLimit: string;
+  categories: (n: number) => string;
+  ofLimit: (spent: string, limit: string) => string;
+  topCategories: string;
+  uncategorized: string;
+  otherCategories: (n: number) => string;
+  largest: string;
+  byMember: string;
+  upcoming: (inMonth: string, family: boolean) => string;
+  day: (day: number, month: number) => string;
+  payment: string;
+  otherPayments: (n: number) => string;
+  goals: string;
+  ofTarget: (saved: string, target: string) => string;
+  open: string;
+  footerBeforeLink: string;
   footerAfterLink: string;
 }
 
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+// Plural forms: 1 / 2–4 / the rest. Polish also uses the middle form for 22–24, 32–34…
+const few = (n: number, one: string, some: string, many: string) => (n === 1 ? one : n >= 2 && n <= 4 ? some : many);
+const fewPl = (n: number, one: string, some: string, many: string) =>
+  n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14) ? some : many;
+
 const sk: MonthlyEmailText = {
   subject: (m) => `Finvu — Mesačný súhrn (${m})`,
-  title: "Finvu — Mesačný súhrn",
-  titleFamily: "Finvu — Mesačný súhrn rodiny",
   months: ["Január", "Február", "Marec", "Apríl", "Máj", "Jún", "Júl", "August", "September", "Október", "November", "December"],
+  monthsShort: ["Jan", "Feb", "Mar", "Apr", "Máj", "Jún", "Júl", "Aug", "Sep", "Okt", "Nov", "Dec"],
+  inMonth: ["v januári", "vo februári", "v marci", "v apríli", "v máji", "v júni", "v júli", "v auguste", "v septembri", "v októbri", "v novembri", "v decembri"],
   income: "Príjmy",
   expense: "Výdavky",
-  balance: "Zostatok",
-  saved: (p) => `Odložených ${p} príjmov`,
-  sameAsLast: " — rovnako ako minulý mesiac",
-  diffVsLast: (s, n) => ` (${s}${n}\u00a0p.\u00a0b. oproti minulému mesiacu)`,
-  noIncome: "Tento mesiac si nemal žiadne príjmy.",
-  byMember: "Rodina podľa členov",
-  topCategories: "Najväčšie kategórie výdavkov",
-  largest: "Najväčšia jednotlivá platba",
   noDescription: "Bez popisu",
-  overLimit: "Prekročený limit",
-  shared: "(spoločná)",
-  upcoming: "Čo ťa čaká budúci mesiac",
-  today: "dnes",
-  tomorrow: "zajtra",
-  inDays: (n) => `o ${n} ${n >= 2 && n <= 4 ? "dni" : "dní"}`,
-  more: (n) => `… a ďalších ${n}`,
-  total: "Spolu",
-  payment: "Platba",
-  goals: "Sporiace ciele",
   paused: "(pozastavený)",
-  footerLead: "Správu dostávaš, pretože máš zapnutý mesačný súhrn vo Finvu.",
-  footerBeforeLink: "Vypnúť ho alebo zmeniť čas odoslania môžeš v ",
   footerLink: "Nastaveniach",
+  summary: "Mesačný súhrn",
+  summaryFamily: "Súhrn rodiny",
+  left: "Tento mesiac zostalo",
+  missing: "Tento mesiac chýbalo",
+  ofIncome: (p) => `${p} príjmov`,
+  noIncome: "Tento mesiac bez príjmov",
+  same: (inMonth) => `ako ${inMonth}`,
+  nothing: (inMonth) => `${inMonth} nič`,
+  more: (x) => `o ${x} viac`,
+  less: (x) => `o ${x} menej`,
+  overLimit: "Nad limitom",
+  categories: (n) => `${n} ${few(n, "kategória", "kategórie", "kategórií")}`,
+  ofLimit: (spent, limit) => `${spent} z limitu ${limit}`,
+  topCategories: "Kam išli peniaze",
+  uncategorized: "Bez kategórie",
+  otherCategories: (n) => few(n, "1 ďalšia kategória", `${n} ďalšie kategórie`, `Ostatných ${n} kategórií`),
+  largest: "Najväčšia platba",
+  byMember: "Kto koľko",
+  upcoming: (inMonth, family) => `${cap(inMonth)} ${family ? "zaplatíte" : "zaplatíš"}`,
+  day: (d, m) => `${d}.\u00a0${m}.`,
+  payment: "Platba",
+  otherPayments: (n) => few(n, "1 ďalšia platba", `${n} ďalšie platby`, `Ďalších ${n} platieb`),
+  goals: "Sporenie",
+  ofTarget: (a, b) => `${a} z ${b}`,
+  open: "Otvoriť Finvu",
+  footerBeforeLink: "Súhrn vypneš alebo zmeníš v ",
   footerAfterLink: ".",
 };
 
 const cs: MonthlyEmailText = {
   subject: (m) => `Finvu — Měsíční souhrn (${m})`,
-  title: "Finvu — Měsíční souhrn",
-  titleFamily: "Finvu — Měsíční souhrn rodiny",
   months: ["Leden", "Únor", "Březen", "Duben", "Květen", "Červen", "Červenec", "Srpen", "Září", "Říjen", "Listopad", "Prosinec"],
+  monthsShort: ["Led", "Úno", "Bře", "Dub", "Kvě", "Čvn", "Čvc", "Srp", "Zář", "Říj", "Lis", "Pro"],
+  inMonth: ["v lednu", "v únoru", "v březnu", "v dubnu", "v květnu", "v červnu", "v červenci", "v srpnu", "v září", "v říjnu", "v listopadu", "v prosinci"],
   income: "Příjmy",
   expense: "Výdaje",
-  balance: "Zůstatek",
-  saved: (p) => `Odloženo ${p} příjmů`,
-  sameAsLast: " — stejně jako minulý měsíc",
-  diffVsLast: (s, n) => ` (${s}${n}\u00a0p.\u00a0b. oproti minulému měsíci)`,
-  noIncome: "V tomto měsíci nebyly žádné příjmy.",
-  byMember: "Rodina podle členů",
-  topCategories: "Největší kategorie výdajů",
-  largest: "Největší jednotlivá platba",
   noDescription: "Bez popisu",
-  overLimit: "Překročený limit",
-  shared: "(společná)",
-  upcoming: "Co tě čeká příští měsíc",
-  today: "dnes",
-  tomorrow: "zítra",
-  inDays: (n) => `za ${n} ${n >= 2 && n <= 4 ? "dny" : "dní"}`,
-  more: (n) => `… a dalších ${n}`,
-  total: "Celkem",
-  payment: "Platba",
-  goals: "Spořicí cíle",
   paused: "(pozastaveno)",
-  footerLead: "Zprávu dostáváš, protože máš zapnutý měsíční souhrn ve Finvu.",
-  footerBeforeLink: "Vypnout ho nebo změnit čas odeslání můžeš v ",
   footerLink: "Nastavení",
+  summary: "Měsíční souhrn",
+  summaryFamily: "Souhrn rodiny",
+  left: "Tento měsíc zbylo",
+  missing: "Tento měsíc chybělo",
+  ofIncome: (p) => `${p} příjmů`,
+  noIncome: "Tento měsíc bez příjmů",
+  same: (inMonth) => `jako ${inMonth}`,
+  nothing: (inMonth) => `${inMonth} nic`,
+  more: (x) => `o ${x} víc`,
+  less: (x) => `o ${x} méně`,
+  overLimit: "Nad limitem",
+  categories: (n) => `${n} ${few(n, "kategorie", "kategorie", "kategorií")}`,
+  ofLimit: (spent, limit) => `${spent} z limitu ${limit}`,
+  topCategories: "Kam šly peníze",
+  uncategorized: "Bez kategorie",
+  otherCategories: (n) => few(n, "1 další kategorie", `${n} další kategorie`, `Ostatních ${n} kategorií`),
+  largest: "Největší platba",
+  byMember: "Kdo kolik",
+  upcoming: (inMonth, family) => `${cap(inMonth)} ${family ? "zaplatíte" : "zaplatíš"}`,
+  day: (d, m) => `${d}.\u00a0${m}.`,
+  payment: "Platba",
+  otherPayments: (n) => few(n, "1 další platba", `${n} další platby`, `Dalších ${n} plateb`),
+  goals: "Spoření",
+  ofTarget: (a, b) => `${a} z ${b}`,
+  open: "Otevřít Finvu",
+  footerBeforeLink: "Souhrn vypneš nebo změníš v ",
   footerAfterLink: ".",
 };
 
 const pl: MonthlyEmailText = {
   subject: (m) => `Finvu — Podsumowanie miesiąca (${m})`,
-  title: "Finvu — Podsumowanie miesiąca",
-  titleFamily: "Finvu — Podsumowanie miesiąca rodziny",
   months: ["Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec", "Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień"],
+  monthsShort: ["Sty", "Lut", "Mar", "Kwi", "Maj", "Cze", "Lip", "Sie", "Wrz", "Paź", "Lis", "Gru"],
+  inMonth: ["w styczniu", "w lutym", "w marcu", "w kwietniu", "w maju", "w czerwcu", "w lipcu", "w sierpniu", "we wrześniu", "w październiku", "w listopadzie", "w grudniu"],
   income: "Przychody",
   expense: "Wydatki",
-  balance: "Saldo",
-  saved: (p) => `Odłożono ${p} przychodów`,
-  sameAsLast: " — tak samo jak w poprzednim miesiącu",
-  diffVsLast: (s, n) => ` (${s}${n}\u00a0p.\u00a0proc. w porównaniu z poprzednim miesiącem)`,
-  noIncome: "W tym miesiącu nie było żadnych przychodów.",
-  byMember: "Rodzina według członków",
-  topCategories: "Największe kategorie wydatków",
-  largest: "Największa pojedyncza płatność",
   noDescription: "Bez opisu",
-  overLimit: "Przekroczony limit",
-  shared: "(wspólna)",
-  upcoming: "Co cię czeka w przyszłym miesiącu",
-  today: "dziś",
-  tomorrow: "jutro",
-  inDays: (n) => `za ${n} dni`,
-  more: (n) => `… i ${n} więcej`,
-  total: "Razem",
-  payment: "Płatność",
-  goals: "Cele oszczędnościowe",
   paused: "(wstrzymany)",
-  footerLead: "Otrzymujesz tę wiadomość, ponieważ masz włączone miesięczne podsumowanie we Finvu.",
-  footerBeforeLink: "Możesz je wyłączyć lub zmienić godzinę wysyłki w ",
   footerLink: "Ustawieniach",
+  summary: "Podsumowanie miesiąca",
+  summaryFamily: "Podsumowanie rodziny",
+  left: "W tym miesiącu zostało",
+  missing: "W tym miesiącu zabrakło",
+  ofIncome: (p) => `${p} przychodów`,
+  noIncome: "Ten miesiąc bez przychodów",
+  same: (inMonth) => `jak ${inMonth}`,
+  nothing: (inMonth) => `${inMonth} nic`,
+  more: (x) => `o ${x} więcej`,
+  less: (x) => `o ${x} mniej`,
+  overLimit: "Ponad limit",
+  categories: (n) => `${n} ${fewPl(n, "kategoria", "kategorie", "kategorii")}`,
+  ofLimit: (spent, limit) => `${spent} z limitu ${limit}`,
+  topCategories: "Na co poszły pieniądze",
+  uncategorized: "Bez kategorii",
+  otherCategories: (n) => fewPl(n, "1 inna kategoria", `${n} inne kategorie`, `${n} innych kategorii`),
+  largest: "Największa płatność",
+  byMember: "Kto ile",
+  upcoming: (inMonth, family) => `${cap(inMonth)} ${family ? "zapłacicie" : "zapłacisz"}`,
+  day: (d, m) => `${d}.${String(m).padStart(2, "0")}`,
+  payment: "Płatność",
+  otherPayments: (n) => fewPl(n, "1 inna płatność", `${n} inne płatności`, `${n} innych płatności`),
+  goals: "Oszczędzanie",
+  ofTarget: (a, b) => `${a} z ${b}`,
+  open: "Otwórz Finvu",
+  footerBeforeLink: "Podsumowanie wyłączysz lub zmienisz w ",
   footerAfterLink: ".",
 };
 
 const hu: MonthlyEmailText = {
   subject: (m) => `Finvu — Havi összefoglaló (${m})`,
-  title: "Finvu — Havi összefoglaló",
-  titleFamily: "Finvu — Családi havi összefoglaló",
   months: ["Január", "Február", "Március", "Április", "Május", "Június", "Július", "Augusztus", "Szeptember", "Október", "November", "December"],
+  monthsShort: ["Jan", "Feb", "Már", "Ápr", "Máj", "Jún", "Júl", "Aug", "Sze", "Okt", "Nov", "Dec"],
+  inMonth: ["januárban", "februárban", "márciusban", "áprilisban", "májusban", "júniusban", "júliusban", "augusztusban", "szeptemberben", "októberben", "novemberben", "decemberben"],
   income: "Bevételek",
   expense: "Kiadások",
-  balance: "Egyenleg",
-  saved: (p) => `Megtakarítási ráta: ${p}`,
-  sameAsLast: " — ugyanannyi, mint a múlt hónapban",
-  diffVsLast: (s, n) => ` (${s}${n} százalékpont a múlt hónaphoz képest)`,
-  noIncome: "Ebben a hónapban nem volt bevétel.",
-  byMember: "Család tagonként",
-  topCategories: "Legnagyobb kiadási kategóriák",
-  largest: "Legnagyobb egyedi fizetés",
   noDescription: "Leírás nélkül",
-  overLimit: "Túllépett limit",
-  shared: "(közös)",
-  upcoming: "Mi vár rád jövő hónapban",
-  today: "ma",
-  tomorrow: "holnap",
-  inDays: (n) => `${n} nap múlva`,
-  more: (n) => `… és még ${n}`,
-  total: "Összesen",
-  payment: "Fizetés",
-  goals: "Megtakarítási célok",
   paused: "(szüneteltetve)",
-  footerLead: "Azért kapod ezt az üzenetet, mert a Finvuban be van kapcsolva a havi összefoglaló.",
-  footerBeforeLink: "Kikapcsolhatod, vagy módosíthatod a küldés idejét a ",
   footerLink: "Beállításokban",
-  footerAfterLink: ".",
+  summary: "Havi összefoglaló",
+  summaryFamily: "Családi összefoglaló",
+  left: "Ebben a hónapban maradt",
+  missing: "Ebben a hónapban hiányzott",
+  ofIncome: (p) => `a bevétel ${p}-a`,
+  noIncome: "Ebben a hónapban nem volt bevétel",
+  same: (inMonth) => `mint ${inMonth}`,
+  nothing: (inMonth) => `${inMonth} semmi`,
+  more: (x) => `${x}-val több`,
+  less: (x) => `${x}-val kevesebb`,
+  overLimit: "Limit felett",
+  categories: (n) => `${n} kategória`,
+  ofLimit: (spent, limit) => `${spent}, limit: ${limit}`,
+  topCategories: "Mire ment el a pénz",
+  uncategorized: "Kategória nélkül",
+  otherCategories: (n) => `Még ${n} kategória`,
+  largest: "Legnagyobb fizetés",
+  byMember: "Ki mennyit",
+  upcoming: (inMonth) => `${cap(inMonth)} fizetendő`,
+  day: (d, m) => `${m}.\u00a0${d}.`,
+  payment: "Fizetés",
+  otherPayments: (n) => `Még ${n} fizetés`,
+  goals: "Megtakarítás",
+  ofTarget: (a, b) => `${a} / ${b}`,
+  open: "Finvu megnyitása",
+  footerBeforeLink: "Az összefoglalót a ",
+  footerAfterLink: " kapcsolhatod ki vagy módosíthatod.",
 };
 
 const en: MonthlyEmailText = {
   subject: (m) => `Finvu — Monthly summary (${m})`,
-  title: "Finvu — Monthly summary",
-  titleFamily: "Finvu — Family monthly summary",
   months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  monthsShort: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  inMonth: ["in January", "in February", "in March", "in April", "in May", "in June", "in July", "in August", "in September", "in October", "in November", "in December"],
   income: "Income",
   expense: "Expenses",
-  balance: "Balance",
-  saved: (p) => `Saved ${p} of income`,
-  sameAsLast: " — same as last month",
-  diffVsLast: (s, n) => ` (${s}${n} pp vs last month)`,
-  noIncome: "You had no income this month.",
-  byMember: "Family by member",
-  topCategories: "Biggest expense categories",
-  largest: "Largest single payment",
   noDescription: "No description",
-  overLimit: "Over budget",
-  shared: "(shared)",
-  upcoming: "Coming up next month",
-  today: "today",
-  tomorrow: "tomorrow",
-  inDays: (n) => `in ${n} days`,
-  more: (n) => `… and ${n} more`,
-  total: "Total",
-  payment: "Payment",
-  goals: "Savings goals",
   paused: "(paused)",
-  footerLead: "You are receiving this because you have the monthly summary turned on in Finvu.",
-  footerBeforeLink: "You can turn it off or change the sending time in ",
   footerLink: "Settings",
+  summary: "Monthly summary",
+  summaryFamily: "Family summary",
+  left: "Left this month",
+  missing: "Short this month",
+  ofIncome: (p) => `${p} of income`,
+  noIncome: "No income this month",
+  same: (inMonth) => `same as ${inMonth}`,
+  nothing: (inMonth) => `nothing ${inMonth}`,
+  more: (x) => `${x} more`,
+  less: (x) => `${x} less`,
+  overLimit: "Over budget",
+  categories: (n) => `${n} ${n === 1 ? "category" : "categories"}`,
+  ofLimit: (spent, limit) => `${spent} of the ${limit} limit`,
+  topCategories: "Where the money went",
+  uncategorized: "No category",
+  otherCategories: (n) => `${n} other ${n === 1 ? "category" : "categories"}`,
+  largest: "Largest payment",
+  byMember: "By person",
+  upcoming: (inMonth) => `Due ${inMonth}`,
+  day: (d, m) => `${d}\u00a0${en.monthsShort[m - 1]}`,
+  payment: "Payment",
+  otherPayments: (n) => `${n} other ${n === 1 ? "payment" : "payments"}`,
+  goals: "Savings",
+  ofTarget: (a, b) => `${a} of ${b}`,
+  open: "Open Finvu",
+  footerBeforeLink: "Turn off or change this summary in ",
   footerAfterLink: ".",
 };
 

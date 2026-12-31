@@ -7,7 +7,7 @@ import type { AddressInfo } from "net";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "../db";
-import { householdMembers, households, passwordResetTokens, refreshTokens, savingsGoals, users } from "../db/schema";
+import { categories, householdMembers, households, passwordResetTokens, refreshTokens, savingsGoals, transactions, users } from "../db/schema";
 import { issueTokens } from "../controllers/authShared";
 import { changePassword, login, resetPassword } from "../controllers/auth.controller";
 import { updatePin } from "../controllers/pin.controller";
@@ -100,6 +100,22 @@ describe("households", () => {
     expect((await call(member, "POST", `/api/savings/${shared}/accept`)).status).toBe(200);
     expect(await goals("family")).toEqual(["Môj/member", "Spoločný/owner"]);
     expect(await goals("personal")).toEqual(["Môj/"]);
+  });
+
+  it("the family e-mail adds up both members' copies of a category and charts six months", async () => {
+    const now = new Date();
+    const [y, m] = [now.getFullYear(), now.getMonth() + 1];
+    const date = `${y}-${String(m).padStart(2, "0")}-01`;
+    for (const [u, amount] of [[owner, "60"], [member, "50"]] as const) {
+      const [cat] = await db.insert(categories).values({ userId: u.id, name: "Mailová", type: "expense" }).returning();
+      await db.insert(transactions).values({ userId: u.id, type: "expense", amount, categoryId: cat.id, date });
+    }
+    const family = await buildSummary({ id: member.id, monthlyEmailScope: "family" }, y, m, now);
+    expect(family.top.find((c) => c.name === "Mailová")).toEqual({ name: "Mailová", amount: 110, prev: 0 });
+    expect(family.series).toHaveLength(6);
+    expect(family.series[5]).toMatchObject({ month: m, expense: 110 });
+    const personal = await buildSummary({ id: member.id, monthlyEmailScope: "personal" }, y, m, now);
+    expect(personal.series[5].expense).toBe(50);
   });
 
   it("refuses icons named like an inherited key", async () => {
