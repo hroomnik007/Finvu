@@ -9,9 +9,13 @@ import { monthlyEmailText } from "../lib/monthlyEmailText";
 import { sharingMemberIds } from "../lib/sharedCategories";
 import { loadStartMonths } from "../lib/loadStartMonths";
 import {
-  monthRows, totals, topCategories, largestPayment, categoriesOverLimit, upcomingPayments, memberSplit,
-  renderSummaryHtml, type RawTx, type SummaryData,
+  rowsByMonth, totals, topCategories, largestPayment, categoriesOverLimit, upcomingPayments, memberSplit, type RawTx,
 } from "../lib/monthlySummary";
+import { renderSummaryHtml, type SummaryData } from "../lib/monthlyEmailHtml";
+import { monthsBetween } from "../lib/monthlySeries";
+
+// Months in the e-mail's bar chart, the ending one included
+const CHART_MONTHS = 6;
 
 const TZ = "Europe/Bratislava";
 
@@ -46,10 +50,10 @@ export async function buildSummary(
   const family = user.monthlyEmailScope === "family" && !!sharing && sharing.length > 1;
   const scopeIds = family ? loadIds : [user.id];
 
-  const prev = shiftMonth(year, month, -1);
+  const first = shiftMonth(year, month, 1 - CHART_MONTHS);
   const next = shiftMonth(year, month, 1);
 
-  // One-off rows of this and the previous month plus every recurring row up to the
+  // One-off rows of the charted months plus every recurring row up to the
   // end of the next month (the next month's prices are needed for "upcoming")
   const txs: RawTx[] = await db
     .select({
@@ -62,7 +66,7 @@ export async function buildSummary(
       inArray(transactions.userId, loadIds),
       eq(transactions.isTransfer, false),
       or(
-        and(eq(transactions.isFixed, false), gte(transactions.date, monthStart(prev.year, prev.month)), lt(transactions.date, monthStart(next.year, next.month))),
+        and(eq(transactions.isFixed, false), gte(transactions.date, monthStart(first.year, first.month)), lt(transactions.date, monthStart(next.year, next.month))),
         and(eq(transactions.isFixed, true), lt(transactions.date, monthStart(shiftMonth(year, month, 2).year, shiftMonth(year, month, 2).month))),
       ),
     ))
@@ -90,22 +94,23 @@ export async function buildSummary(
 
   // A month before a member's tracking start is empty for that member.
   const starts = await loadStartMonths(loadIds);
-  const allRows = monthRows(txs, year, month, undefined, starts);
-  const rows = allRows.filter((r) => scopeIds.includes(r.userId));
-  const prevRows = monthRows(txs, prev.year, prev.month, undefined, starts).filter((r) => scopeIds.includes(r.userId));
+  const months = monthsBetween(monthStart(first.year, first.month).slice(0, 7), monthStart(year, month).slice(0, 7));
+  const byMonth = rowsByMonth(txs, months, undefined, starts);
+  const inScope = byMonth.map((list) => list.filter((r) => scopeIds.includes(r.userId)));
+  const allRows = byMonth[CHART_MONTHS - 1];
+  const rows = inScope[CHART_MONTHS - 1];
+  const prevRows = inScope[CHART_MONTHS - 2];
   const mine = (t: RawTx) => scopeIds.includes(t.userId);
 
-  const { income, expense } = totals(rows);
-  const { income: prevIncome, expense: prevExpense } = totals(prevRows);
   const catNames = new Map(cats.map((c) => [c.id, c.name]));
 
   return {
     year, month, family,
-    income, expense, prevIncome, prevExpense,
-    top: topCategories(rows, catNames),
+    series: inScope.map((list, i) => ({ month: Number(months[i].slice(5)), ...totals(list) })),
+    ...topCategories(rows, prevRows, catNames, monthlyEmailText(user.language).uncategorized),
     largest: (() => {
       const l = largestPayment(rows);
-      return l ? { label: l.label, amount: l.amount, date: l.date } : null;
+      return l ? { label: l.label, amount: l.amount } : null;
     })(),
     over: categoriesOverLimit(
       user.id,
@@ -135,7 +140,8 @@ async function sendMonthlyReports(): Promise<void> {
     .where(and(eq(users.monthlyEmailEnabled, true), eq(users.monthlyEmailHour, now.hour), eq(users.isDeactivated, false)));
 
   // Where the e-mail footer sends people to turn it off (also the List-Unsubscribe target)
-  const settingsUrl = `${env.APP_URL.replace(/\/+$/, "")}/#settings`;
+  const appUrl = `${env.APP_URL.replace(/\/+$/, "")}/`;
+  const settingsUrl = `${appUrl}#settings`;
   const today = new Date(now.year, now.month - 1, now.day);
   for (const user of subscribers) {
     if (user.monthlyEmailLastSent === ym) continue;
@@ -143,7 +149,7 @@ async function sendMonthlyReports(): Promise<void> {
       const data = await buildSummary(user, now.year, now.month, today);
       const t = monthlyEmailText(user.language);
       const subject = t.subject(`${t.months[now.month - 1]} ${now.year}`);
-      await sendEmail(user.email, subject, renderSummaryHtml({ ...data, settingsUrl }), undefined, { "List-Unsubscribe": `<${settingsUrl}>` });
+      await sendEmail(user.email, subject, renderSummaryHtml({ ...data, appUrl, settingsUrl }), undefined, { "List-Unsubscribe": `<${settingsUrl}>` });
       await db.update(users).set({ monthlyEmailLastSent: ym }).where(eq(users.id, user.id));
     } catch (err) {
       console.error(`[monthlyReport] send failed for ${user.id}:`, describeError(err));
