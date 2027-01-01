@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { isFolding } from '../utils/smoothFold'
 
 const IDLE_EXPAND_MS = 500
 // Ignore sub-pixel/noise scroll deltas so momentum-scroll jitter near a
@@ -52,6 +53,8 @@ export function useScrollCollapse({ expandOnIdle = true, respectReducedMotion = 
       const scrollTop = target.scrollTop
       const last = lastScrollTops.current.get(target) ?? scrollTop
       lastScrollTops.current.set(target, scrollTop)
+      // A card unfolding moves the page: the bar stays as it is
+      if (isFolding()) return
       const delta = scrollTop - last
 
       if (idleTimer.current) clearTimeout(idleTimer.current)

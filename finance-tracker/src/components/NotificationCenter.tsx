@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef } from 'react'
+import { fadeAway } from '../utils/slideIn'
 import { createPortal } from 'react-dom'
 import { CheckCircle2, AlertTriangle, Calendar, ClipboardCheck, TrendingUp, Target, Trophy, Users, type LucideIcon } from 'lucide-react'
 import type { Page } from '../App'
@@ -46,6 +47,9 @@ function achievementNotification(key: string, t: Translations): Notification {
   }
 }
 
+// On phones the header is drawn anew with every page: the count must not blink
+let lastShown: { userId: string; list: Notification[] } | null = null
+
 interface NotificationCenterProps {
   onNavigate?: (page: Page) => void
 }
@@ -53,7 +57,10 @@ interface NotificationCenterProps {
 export function NotificationCenter({ onNavigate }: NotificationCenterProps) {
   const { t, locale } = useTranslation()
   const [open, setOpen] = useState(false)
-  const [notifications, setNotifications] = useState<Notification[]>([])
+  const { isAuthenticated, user } = useAuth()
+  const userId = user?.id
+  const [notifications, setNotifications] = useState<Notification[]>(() => userId && lastShown?.userId === userId ? lastShown.list : [])
+  useEffect(() => { if (userId) lastShown = { userId, list: notifications } }, [userId, notifications])
   const [loading, setLoading] = useState(false)
   const running = useRef(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -65,9 +72,13 @@ export function NotificationCenter({ onNavigate }: NotificationCenterProps) {
   // panel off that narrow box instead of the viewport, cutting it off on the
   // left on mobile. left is clamped so the panel never overflows the viewport.
   const [dropPos, setDropPos] = useState<{ top: number; left: number; width: number } | null>(null)
-  const { isAuthenticated } = useAuth()
   const { formatAmount } = useFormatters()
   const unreadCount = notifications.filter(n => !n.read).length
+
+  useLayoutEffect(() => {
+    const panel = dropdownRef.current
+    if (open && panel) return () => fadeAway(panel)
+  }, [open])
 
   function openDropdown() {
     if (btnRef.current) {
@@ -221,7 +232,7 @@ export function NotificationCenter({ onNavigate }: NotificationCenterProps) {
           so it's anchored to the viewport (and clamped within it) rather than
           to the trigger's narrow wrapper box. */}
       {open && dropPos && createPortal(
-        <div ref={dropdownRef} className="bell-panel" role="dialog" aria-label={t.notifications.title} style={{
+        <div ref={dropdownRef} className="bell-panel pop-in" role="dialog" aria-label={t.notifications.title} style={{
           top: dropPos.top, left: dropPos.left, width: dropPos.width,
           // Fits between the trigger and the bottom nav; the list scrolls.
           maxHeight: `min(640px, calc(100svh - ${dropPos.top}px - var(--nav-clearance, 0px) - 12px))`,

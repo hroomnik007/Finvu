@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Home, TrendingUp, Settings, Search, PiggyBank, MoreHorizontal, CalendarRange, Plus, Users } from 'lucide-react'
 import type { Page } from '../App'
 import { useTranslation } from '../i18n'
+import { fadeAway, reducedMotion } from '../utils/slideIn'
 import { useInstant } from '../hooks/useInstant'
 import { useAuth } from '../context/AuthContext'
 import { useScrollCollapse } from '../hooks/useScrollCollapse'
@@ -41,6 +42,7 @@ export function BottomNav({ current: page, onChange, onAdd }: BottomNavProps) {
   // tabs also change width while the bar shrinks, and that must not re-render it
   const navRef = useRef<HTMLElement>(null)
   const pillRef = useRef<HTMLSpanElement>(null)
+  const pillAt = useRef<number | null>(null)
   const lit = openMenu ?? active
   useLayoutEffect(() => {
     const nav = navRef.current
@@ -53,9 +55,23 @@ export function BottomNav({ current: page, onChange, onAdd }: BottomNavProps) {
       pill.style.height = `${tab.offsetHeight}px`
       pill.style.transform = `translate(${tab.offsetLeft}px, ${tab.offsetTop}px)`
     }
+    // "+" stands between the tabs: to its other side the pill does not travel
+    // across it, it goes out here and lights up there
+    const to = nav.querySelector<HTMLElement>('[data-lit]')?.offsetLeft ?? 0
+    const plusAt = nav.querySelector<HTMLElement>('[data-plus]')?.offsetLeft ?? 0
+    const from = pillAt.current
+    pillAt.current = to
+    const across = from !== null && from < plusAt !== to < plusAt
+    pill.style.transition = across ? 'none' : ''
+    if (across && !reducedMotion()) {
+      const left = pill.cloneNode() as HTMLElement
+      pill.before(left)
+      left.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-out', fill: 'forwards' })
+      window.setTimeout(() => left.remove(), 160)
+      pill.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' })
+    }
     place()
-    let gliding = true
-    pill.style.transition = ''
+    let gliding = !across
     const done = window.setTimeout(() => { gliding = false }, 320)
     const ro = new ResizeObserver(() => {
       if (!gliding) pill.style.transition = 'none'
@@ -64,6 +80,14 @@ export function BottomNav({ current: page, onChange, onAdd }: BottomNavProps) {
     for (const tab of nav.querySelectorAll('button')) ro.observe(tab)
     return () => { window.clearTimeout(done); ro.disconnect() }
   }, [lit])
+
+  const menuRef = useRef<HTMLDivElement>(null)
+  const backdropRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (!openMenu) return
+    const shown = [backdropRef.current, menuRef.current]
+    return () => fadeAway(...shown)
+  }, [openMenu])
 
   useEffect(() => {
     if (!openMenu) return
@@ -105,8 +129,9 @@ export function BottomNav({ current: page, onChange, onAdd }: BottomNavProps) {
 
   const menu = openMenu && (
     <>
-      <div className="nav-menu-backdrop" onClick={() => setOpenMenu(null)} />
+      <div ref={backdropRef} className="nav-menu-backdrop" onClick={() => setOpenMenu(null)} />
       <div
+        ref={menuRef}
         id="bottom-nav-menu-more"
         role="menu"
         className="menu-in"
@@ -181,6 +206,7 @@ export function BottomNav({ current: page, onChange, onAdd }: BottomNavProps) {
             const plus = i === Math.floor(tabs.length / 2) && (
               <button
                 key="add"
+                data-plus
                 type="button"
                 onClick={() => { setOpenMenu(null); onAdd() }}
                 aria-label={t.fab.title}

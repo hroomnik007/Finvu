@@ -68,7 +68,8 @@ Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj prav
 - **Dopočítavanie sumy** vždy cez `<CountUp>`, nikdy `useCountUp` priamo v stránke (prekresľoval by sa celý zoznam). Veľký zoznam sa renderuje len pre jeden layout (`useIsDesktop`)
 - **Ťuknutie odpovie hneď (2027-01-01)**: menu, mesiac a Moje / Rodinné idú cez `useInstant` (`useOptimistic` + `startTransition`): prepínač sa zmení v ďalšom snímku, stará stránka ostane, kým nie je nová pripravená. Nový prepínač stránky alebo obdobia rob rovnako; v `App.tsx` na klik použi `navigate`, nie `setPage`
 - **Okná aj odchádzajú s animáciou**: `utils/dialogExit.ts` cez `useModalA11y`, netreba nič pridávať. Na mobile je pozadie okien bez rozmazania (`backdrop-filter` sa prekresľoval v každom snímku)
-- **Rozbaľovanie**: každé tlačidlo s `aria-expanded` (bez `aria-haspopup`) v stránke má plynulý posun obsahu pod sebou (`utils/smoothFold.ts`). Malé menu: `.pop-in`, `.menu-in`
+- **Rozbaľovanie**: každé tlačidlo s `aria-expanded` (bez `aria-haspopup`) v stránke obsluhuje `utils/smoothFold.ts`: v každom snímku nastaví naraz výšku karty, posun obsahu v nej, zanikajúci obsah aj scroll stránky, takže nič neskočí ani na konci stránky. Otvorený obsah vždy ukáže celý; `requestReveal` / `useReveal` / `Reveal` určia, čo presne. Nepridávaj k tomu vlastné `scrollIntoView` ani animáciu výšky. Malé menu: `.pop-in`, `.menu-in`, pri zatvorení `fadeAway`
+- **Výmena stránky a mesiaca je bez rozsvecovania z nuly** (`slideIn` len posúva): inak je medzi stránkami prázdny čierny snímok. Zvýraznenie v spodnom menu nejde cez „+“, na druhej strane sa rozsvieti (majiteľ 2027-01-01)
 - Animácie obsahu cez Web Animations (`utils/slideIn.ts`): žiadny trvalý `transform` na predkoch dialógov s `position: fixed`
 
 ### Login/Register stránky

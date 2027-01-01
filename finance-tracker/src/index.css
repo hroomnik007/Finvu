@@ -777,7 +777,6 @@ div.budget-ring { cursor: default; }
 .cat-board.is-arranging { gap: 0; padding: 6px 16px; }
 .arrange-cat { display: flex; align-items: center; gap: 4px; position: relative; background: var(--aurora-card); }
 .arrange-cat.is-dragging { z-index: 2; opacity: .85; }
-.reveal { scroll-margin: 64px 0 calc(var(--page-pad-bottom) - 8px); }
 .cat-cell, .cat-detail { scroll-margin: 24px 0 calc(var(--page-pad-bottom) + 12px); }
 .cat-group { display: flex; align-items: center; gap: 8px; margin: 0 0 2px; font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 700; color: var(--aurora-lo); }
 .cat-group > i { width: 9px; height: 9px; border-radius: 99px; flex: none; }

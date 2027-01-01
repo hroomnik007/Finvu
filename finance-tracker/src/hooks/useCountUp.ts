@@ -12,7 +12,7 @@ export function useCountUp(target: number, duration = 900): number {
     cancelAnimationFrame(rafRef.current)
 
     const tick = (now: number) => {
-      const t = Math.min(1, (now - startRef.current) / duration)
+      const t = Math.min(1, Math.max(0, now - startRef.current) / duration) // a frame can be stamped before the start
       const eased = 1 - Math.pow(1 - t, 3)
       setValue(fromRef.current + (target - fromRef.current) * eased)
       if (t < 1) rafRef.current = requestAnimationFrame(tick)

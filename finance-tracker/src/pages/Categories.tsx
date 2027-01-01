@@ -14,6 +14,7 @@ import { useSubmitGuard } from '../hooks/useSubmitGuard'
 import { CompactModal } from '../components/CompactModal'
 import { BulkBar } from '../components/BulkBar'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { requestReveal } from '../utils/smoothFold'
 import { GlassCard } from '../components/GlassCard'
 import { ListSkeleton, QueryError } from '../components/QueryState'
 import { HeroCard } from '../components/HeroCard'
@@ -157,7 +158,8 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
   useEffect(() => {
     if (!openId) return
     const detail = document.querySelector<HTMLElement>(`[data-cat-id="${openId}"] > .cat-detail`)
-    detail?.scrollIntoView({ block: focusedRef.current ? 'center' : 'nearest', behavior: 'smooth' })
+    if (focusedRef.current) detail?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    else if (detail) requestReveal(detail)
     focusedRef.current = false
   }, [openId])
   // Desktop: the detail floats, so a click elsewhere or Esc closes it

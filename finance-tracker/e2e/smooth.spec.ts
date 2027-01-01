@@ -157,3 +157,33 @@ test('a closed dialog slides away and leaves the page usable', async ({ page }) 
   }
   await expect(page.locator('main')).not.toHaveAttribute('inert')
 })
+
+// Closing a card at the very end of the page: the card, the page and the tapped row move
+// together. A single jump (the browser cutting the scroll short) is what the owner saw.
+test('closing a card at the end of the page does not jump', async ({ page }) => {
+  await login(page)
+  const row = page.getByRole('button', { name: 'Ako to vychádza' }).locator('visible=true')
+  await row.click()
+  await expect(row).toHaveAttribute('aria-expanded', 'true')
+  await page.waitForTimeout(500)
+  const steps = await page.evaluate(`(async () => {
+    const row = [...document.querySelectorAll('main button[aria-expanded=true]')].find(e => e.textContent.includes('Ako to vychádza'))
+    const scroller = ${scroller}
+    // Nothing under the card: closing it leaves the page less to scroll than it is scrolled
+    for (let el = row.closest('.glass-card'); el !== scroller; el = el.parentElement) for (let n = el.nextElementSibling; n; n = n.nextElementSibling) n.style.display = 'none'
+    scroller.scrollTop = 1e6
+    await new Promise(r => setTimeout(r, 300))
+    const card = row.closest('.glass-card')
+    const at = []
+    const look = () => at.push([row.getBoundingClientRect().top, card.getBoundingClientRect().bottom])
+    look(); row.click()
+    const start = performance.now()
+    await new Promise(done => { const f = () => { look(); performance.now() - start < 500 ? requestAnimationFrame(f) : done() }; requestAnimationFrame(f) })
+    const biggest = i => Math.max(...at.slice(1).map((x, k) => Math.abs(x[i] - at[k][i])))
+    const way = i => Math.max(...at.map(x => x[i])) - Math.min(...at.map(x => x[i]))
+    return { row: [biggest(0), way(0)], card: [biggest(1), way(1)], frames: at.length }
+  })()`) as { row: [number, number]; card: [number, number]; frames: number }
+  // One frame never covers most of the way (a jump covers all of it)
+  for (const [biggest, way] of [steps.row, steps.card]) expect(biggest).toBeLessThan(Math.max(12, way * 0.7))
+  expect(Math.max(steps.row[1], steps.card[1])).toBeGreaterThan(40)
+})
