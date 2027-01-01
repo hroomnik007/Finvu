@@ -9,7 +9,7 @@ describe('parseLayout', () => {
   })
   it('drops unknown and repeated cards and adds the missing ones', () => {
     const l = parseLayout('{"order":["heatmap","x","heatmap","budget"],"hidden":["savings","x"]}')
-    expect(l.order).toEqual(['heatmap', 'budget', 'balance', 'savings', 'forecast', 'upcoming', 'categories'])
+    expect(l.order).toEqual(['heatmap', 'budget', 'balance', 'upcoming', 'forecast', 'savings', 'categories'])
     expect(l.hidden).toEqual(['savings'])
   })
 })

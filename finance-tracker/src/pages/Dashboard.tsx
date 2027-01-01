@@ -529,7 +529,7 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
     budget: budgetCard,
     savings: savingsCardOf(false),
     forecast: forecastCardOf(false),
-    upcoming: <>{upcomingCardOf(upcomingAll.slice(0, 3))}{subscriptionHints}</>,
+    upcoming: <>{upcomingCardOf(upcomingAll.slice(0, 4))}{subscriptionHints}</>,
     categories: mobileDonut,
     heatmap: mobileHeatmap,
   }

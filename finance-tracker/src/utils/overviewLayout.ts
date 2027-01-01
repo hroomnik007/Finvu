@@ -1,6 +1,6 @@
 // Which cards Prehľad shows and in what order ("Usporiadať Prehľad"). A display
 // choice of the device, like the compact menu: phone and computer keep their own.
-export const OVERVIEW_CARDS = ['balance', 'budget', 'savings', 'forecast', 'upcoming', 'categories', 'heatmap'] as const
+export const OVERVIEW_CARDS = ['balance', 'upcoming', 'budget', 'forecast', 'savings', 'categories', 'heatmap'] as const
 export type OverviewCard = typeof OVERVIEW_CARDS[number]
 
 /** The phone: one column, so an order is all there is. */

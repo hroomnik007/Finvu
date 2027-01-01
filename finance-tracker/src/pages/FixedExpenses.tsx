@@ -352,6 +352,10 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
     </div>
   ) : null
 
+  const vsRows = [
+    { name: t.nav.fixed, value: total, color: 'var(--aurora-out)' },
+    { name: t.nav.variable, value: variableTotal, color: 'var(--aurora-violet)' },
+  ]
   const vsContent = (total > 0 || variableTotal > 0) ? (
     <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
       <div style={{ width: 100, height: 100, flexShrink: 0, minHeight: 100 }}>
@@ -616,7 +620,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
           {usedCategoryIds.filter(id => id !== '').length >= 1 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div style={{ minWidth: 0 }}>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <div className="chip-row">
                   <button type="button" onClick={() => setActiveCat(null)} style={pillStyle(activeCat === null)}>
                     {t.expenses.fixed.allCategories}
                   </button>
@@ -703,7 +707,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
                       <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                         {owner && <span title={owner.name} style={{ display: 'flex' }}><MemberAvatar userId={owner.id} userName={owner.name} size={20} avatarUrl={owner.avatar_url} /></span>}
                         <span style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, fontSize: 14, color: isPast ? 'var(--aurora-hi)' : 'var(--aurora-expense)' }}>{formatAmount(expense.amount)}</span>
-                        {isPast && <Check size={15} color="var(--aurora-emerald)" strokeWidth={2.4} role="img" aria-label={t.expenses.paid} />}
+                        {isPast && <Check className="hidden lg:block" size={15} color="var(--aurora-emerald)" strokeWidth={2.4} role="img" aria-label={t.expenses.paid} />}
                       </span>
                       {!isPast && <span style={{ fontSize: 13, fontWeight: 600, color: badge.color, background: badge.bg, padding: '2px 7px', borderRadius: 20 }}>{badge.text}</span>}
                     </div>
@@ -783,7 +787,10 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
             {vsContent && (
               <GlassCard radius={22}>
                 <h3 className="card-title" style={{ marginBottom: 12 }}>{t.expenses.fixed.vsVariable}</h3>
-                {vsContent}
+                <div aria-hidden style={{ display: 'flex', gap: 3, height: 10, marginBottom: 4 }}>
+                  {vsRows.filter(v => v.value > 0).map(v => <i key={v.name} style={{ flex: v.value, minWidth: 4, borderRadius: 5, background: v.color }} />)}
+                </div>
+                {vsRows.map(v => <div key={v.name} className="fact-row"><span>{v.name} · {formatPercent((v.value / (total + variableTotal)) * 100)}</span><b>{formatAmount(v.value)}</b></div>)}
               </GlassCard>
             )}
           </div>

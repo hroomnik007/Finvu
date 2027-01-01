@@ -15,6 +15,7 @@ import { useTags } from '../hooks/useTags'
 import { SEARCH_TAG_KEY, SEARCH_TEXT_KEY } from '../utils/searchTag'
 import { parseDescription } from '../hooks/useFixedExpenses'
 import { useFormatters } from '../hooks/useFormatters'
+import { useIsDesktop } from '../hooks/useIsDesktop'
 import { useTranslation } from '../i18n'
 import { useAuth } from '../context/AuthContext'
 import AmountInput from '../components/AmountInput'
@@ -77,6 +78,7 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
   const { user } = useAuth()
   const offline = useOffline()
   const { formatAmount, formatAmountWhole } = useFormatters()
+  const isDesktop = useIsDesktop()
   const [text, setText] = useState(() => {
     try { return sessionStorage.getItem(SEARCH_TEXT_KEY) ?? '' } catch { return '' }
   })
@@ -288,16 +290,17 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
         {(
           <>
             {/* The sum card already says how many; with recurring rows its count differs */}
-            {(parts.length === 0 || (sums && sums.recurring > 0)) && <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0 }}>
+            {(isDesktop || hasFilter || results.length === 0) && (parts.length === 0 || (sums && sums.recurring > 0)) && <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', margin: 0 }}>
               {isFetching && !data ? '…' : !hasFilter ? t.dashboard.recentTransactions : results.length === 0 ? t.search.none : t.search.count.replace('{n}', String(total))}
             </p>}
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              {groupByDay(results, r => r.date, r => (r.isTransfer ? 0 : r.type === 'income' ? r.amount : -r.amount)).map(group => {
+            {(() => {
+              const days = groupByDay(results, r => r.date, r => (r.isTransfer ? 0 : r.type === 'income' ? r.amount : -r.amount))
+              // Search spans months and years: on the desktop each day names its month, on the phone one heading does (M9)
+              const monthOf = (date: string) => new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(new Date(date + 'T12:00:00'))
+              const dayCard = (group: (typeof days)[number]) => {
                 const { dayNum, weekday, full } = dayHeaderParts(group.date, locale)
-                // Search spans months/years, so the header also names the month.
-                const monthYear = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(new Date(group.date + 'T12:00:00'))
                 return (
-                    <DayCard key={group.date} dayNum={dayNum} weekday={`${weekday} · ${monthYear}`} full={full} longDay summary={daySummary(group.items.filter(r => !r.isTransfer).length, signedAmount(group.total, formatAmount))}>
+                    <DayCard key={group.date} dayNum={dayNum} weekday={isDesktop ? `${weekday} · ${monthOf(group.date)}` : weekday} full={full} longDay summary={daySummary(group.items.filter(r => !r.isTransfer).length, signedAmount(group.total, formatAmount))}>
                       {group.items.map(r => {
                         const label = r.isFixed ? parseDescription(r.description, 1).label : r.description ?? ''
                         const income = r.type === 'income'
@@ -338,8 +341,18 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
                       })}
                     </DayCard>
                 )
-              })}
-            </div>
+              }
+              if (isDesktop) return <div style={{ display: 'flex', flexDirection: 'column' }}>{days.map(dayCard)}</div>
+              return [...new Set(days.map(g => g.date.slice(0, 7)))].map(ym => {
+                const title = monthOf(`${ym}-01`)
+                return (
+                  <section key={ym}>
+                    <h2 className="card-title" style={{ margin: '4px 4px 10px' }}>{title.charAt(0).toLocaleUpperCase(locale) + title.slice(1)}</h2>
+                    <div className="day-list">{days.filter(g => g.date.startsWith(ym)).map(dayCard)}</div>
+                  </section>
+                )
+              })
+            })()}
             {results.length < total && (
               <button type="button" onClick={() => setPaging({ key: filterKey, limit: limit + PAGE })} style={{ ...chipStyle(false), alignSelf: 'center' }}>{t.search.more}</button>
             )}

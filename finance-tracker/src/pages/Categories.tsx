@@ -35,7 +35,7 @@ import type { Category } from '../types'
 import AmountInput from '../components/AmountInput'
 import { decimalSeparator, formatAmountInput, parseAmountInput } from '../utils/amountInput'
 import { sharedFixedLimit, sharedLimitFor } from '../utils/sharedLimit'
-import { budgetLevel, compareBudget, limitIsFixedOnly, leftOf } from '../utils/budgetLevel'
+import { budgetLevel, compareBudget, limitIsFixedOnly, leftOf, isPastLimit } from '../utils/budgetLevel'
 import { useSharedBudgets } from '../hooks/useSharedBudgets'
 import { ArrangeCategoryRow, CategoryGroup, type BudgetStatus, type CategoryRowProps } from '../components/categories/CategoryRows'
 import { SEARCH_TEXT_KEY } from '../utils/searchTag'
@@ -82,7 +82,7 @@ const TABS: CategoryTab[] = ['expense', 'tags']
 export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: string) => void; onNavigate?: (page: Page) => void }) {
   const { categories, isLoading: listLoading, isError: listError, refetch: listRetry, addCategory, updateCategory, deleteCategory, reload } = useCategories()
   const listFailed = listError && categories.length === 0
-  const { formatAmount, formatAmountWhole } = useFormatters()
+  const { formatAmount, formatAmountWhole, formatPercent } = useFormatters()
   const { t, locale } = useTranslation()
   const feedback = useSaveFeedback()
   // Saves started from the confirm dialogs (not via the modal's own button)
@@ -439,7 +439,10 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: '0 16px' }}>
               <span className="big-sum"><CountUp value={heroTotalSpent}>{v => formatAmount(v)}</CountUp></span>
               {heroTotalLimit > 0 && (
-                <span className="quiet-line">
+                <span className="quiet-line lg:hidden">{t.expenses.categories.limitShare.replace('{pct}', formatPercent((heroTotalSpent / heroTotalLimit) * 100))}</span>
+              )}
+              {heroTotalLimit > 0 && (
+                <span className="quiet-line hidden lg:inline">
                   {t.expenses.categories.ofLimit.replace('{amount}', formatAmountWhole(heroTotalLimit))} · <b style={{ color: heroLeft < 0 ? 'var(--aurora-over)' : 'var(--aurora-hi)' }}>
                     {(heroLeft < 0 ? t.dashboard.budgetOverBy : t.expenses.categories.leftAmount).replace('{amount}', formatAmount(Math.abs(heroLeft)))}
                   </b>
@@ -450,6 +453,14 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
               <div role="img" aria-label={heroParts.map(p => `${p.name} ${formatAmount(p.spent)}`).join(', ')} style={{ display: 'flex', gap: 2, height: 14, borderRadius: 99, marginTop: 12, overflow: 'hidden', background: 'color-mix(in srgb, var(--aurora-hi) 13%, transparent)' }}>
                 {heroParts.map(p => <span key={p.id} title={`${p.name} ${formatAmount(p.spent)}`} style={{ width: `${(p.spent / Math.max(heroTotalLimit, heroTotalSpent)) * 100}%`, background: p.color }} />)}
               </div>
+            )}
+            {/* Phone: the same row of figures as on the other coloured cards (M5) */}
+            {heroTotalLimit > 0 && (
+              <div className="lg:hidden"><div className="hero-strip" style={{ marginTop: 14 }}>
+                <div><span className="hs-l">{t.expenses.categories.limitCell}</span><span className="hs-v">{formatAmountWhole(heroTotalLimit)}</span></div>
+                <div><span className="hs-l">{t.dashboard.budgetRemaining}</span><span className="hs-v" style={heroLeft < 0 ? { color: 'var(--aurora-over)' } : undefined}>{formatAmount(heroLeft)}</span></div>
+                <div><span className="hs-l">{t.dashboard.budgetOverTotal}</span><span className="hs-v">{heroStatuses.filter(b => isPastLimit(b.spent, b.limit)).length}</span></div>
+              </div></div>
             )}
           </HeroCard>
 

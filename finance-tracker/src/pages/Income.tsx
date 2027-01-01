@@ -332,7 +332,7 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
             <>
               {!isDesktop && <h2 className="card-title" style={{ padding: '0 4px' }}>{t.income.records}</h2>}
               {/* Mobile: swipe to delete; desktop: actions on hover. Only one of them is rendered */}
-              {!isDesktop && <div onClick={() => setOpenSwipeId(null)}>
+              {!isDesktop && <div className="day-list" onClick={() => setOpenSwipeId(null)}>
                 {dayGroups.map(({ date, dayNum, weekday, full, items, dayTotal, dayCount }) => (
                   <DayCard key={date} dayNum={dayNum} weekday={weekday} full={full} summary={daySummary(dayCount, dayTotal)}>
                     {items.map(income => (

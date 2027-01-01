@@ -3,7 +3,7 @@ import { freshAge } from '../lib/freshRows'
 import { useLongPress } from '../hooks/useLongPress'
 
 /** Day header for grouped lists: "18 Nedeľa" left, "2 transakcie · −35,60 €" right (from two transactions on: with one it would repeat the row under it); the same side padding as the rows, so the day total lines up with the amounts. */
-export function DayHeader({ dayNum, weekday, full, summary, action }: { dayNum: number; weekday: string; full: string; summary?: string; action?: ReactNode }) {
+export function DayHeader({ dayNum, weekday, full, summary }: { dayNum: number; weekday: string; full: string; summary?: string }) {
   return (
     <div className="day-head">
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, position: 'relative' }} title={full}>
@@ -13,7 +13,6 @@ export function DayHeader({ dayNum, weekday, full, summary, action }: { dayNum: 
       </div>
       <span style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
         {summary && <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', whiteSpace: 'nowrap' }}>{summary}</span>}
-        {action}
       </span>
     </div>
   )

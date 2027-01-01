@@ -1354,6 +1354,34 @@ html.compact .card { padding: var(--card-padding); }
 .dense-card.is-day .dense-row { border-radius: 16px; }
 .day-card { margin-bottom: 12px; }
 .day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 10px 14px 8px; }
+/* Filter pills; on the phone one row that scrolls sideways (M3, M4) */
+.chip-bar { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.chip-row { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; min-width: 0; }
+/* Label left, figure right */
+.fact-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 0; font-family: 'Manrope', sans-serif; font-size: 14px; color: var(--aurora-lo); }
+.fact-row + .fact-row { border-top: 1px solid var(--aurora-gline); }
+.fact-row > b { font-family: 'Outfit', sans-serif; font-size: 15px; font-weight: 600; color: var(--aurora-hi); text-align: right; }
+.goal-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; margin-top: 4px; font-family: 'Manrope', sans-serif; font-size: 13px; color: var(--aurora-lo); }
+.goal-line b { color: var(--aurora-hi); }
+/* A 360 px phone: room for both sums on one line */
+@media (max-width: 380px) { .goal-row, .goal-row > button:first-child { gap: 8px !important; } .goal-row > button:first-child > span:first-child { width: 32px !important; height: 32px !important; border-radius: 10px !important; } .goal-line { letter-spacing: -0.02em; gap: 0 4px; } }
+/* Phone (owner, 2027-01-01): the days of a list share one card, a line between them */
+@media (max-width: 1023px) {
+  .chip-bar { align-items: center; }
+  .chip-row { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; }
+  .day-list { background: var(--aurora-card); border-radius: 22px; box-shadow: var(--aurora-card-shadow); overflow: hidden; }
+  .day-list > .dense-card.day-card { margin: 0; padding: 6px 2px; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  .day-list > .day-card + .day-card { border-top: 1px solid var(--aurora-gline); }
+  .day-list .day-head { padding: 4px 14px 2px; }
+  .day-list + button { margin-top: 12px; }
+  .day-list .dense-row { padding: 7px 14px !important; }
+  .hh-members.is-one { gap: 0; padding: 2px 16px; border-radius: 22px; }
+  .hh-member { padding: 14px 0 6px; font-family: 'Manrope', sans-serif; font-size: 13px; color: var(--aurora-lo); }
+  .hh-member + .hh-member { border-top: 1px solid var(--aurora-gline); }
+  .hh-member b { color: var(--aurora-hi); }
+  .hh-member-name, .hh-member-sum { display: block; font-family: 'Outfit', sans-serif; font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hh-member-sum { font-size: 17px; }
+}
 /* Wide screens (L1, owner 2027-01-01): the day on the left, its payments as one-line rows with the category in a column */
 @media (min-width: 1200px) {
   .dense-card.day-card { display: grid; grid-template-columns: 190px minmax(0, 1fr); margin-bottom: 8px; padding: 2px 4px; }

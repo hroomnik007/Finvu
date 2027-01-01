@@ -15,6 +15,7 @@ import { useQuickDeposit } from '../hooks/useQuickDeposit'
 import { quickAmounts } from '../utils/quickAmounts'
 import { useSavings } from '../hooks/useSavings'
 import { useFormatters } from '../hooks/useFormatters'
+import { useIsDesktop } from '../hooks/useIsDesktop'
 import { PageHead } from '../components/PageHead'
 import { CountUp } from '../components/CountUp'
 import { useTranslation } from '../i18n'
@@ -573,11 +574,15 @@ function GoalRow({ goal, onClick, onDeposit, busy }: {
     : null
   const sub = [`${formatAmount(goal.savedAmount)} ${t.savings.ofAmount.replace('{amount}', formatAmount(goal.targetAmount))}`, !done ? t.savings.missing.replace('{amount}', formatAmount(missing)) : ''].filter(Boolean).join(' · ')
   const ownAmount = parseAmountInput(own ?? '') ?? 0
+  const isDesktop = useIsDesktop()
+  const compact = (n: number) => (Number.isInteger(n) ? formatAmountWhole(n) : formatAmount(n))
+  const missingWord = t.savings.missing.split('{amount}')
+  const monthlyWord = t.savings.perMonth.split('{amount}')
   const put = async (amount: number) => { if (onDeposit && await onDeposit(amount)) { setOwn(null); setDepositing(false) } }
   const aria = (amount: string) => t.savings.quickAria.replace('{amount}', amount).replace('{name}', goal.name)
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+      <div className="goal-row" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <button type="button" onClick={onClick} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left', font: 'inherit', color: 'inherit' }}>
           <span style={{ width: 40, height: 40, borderRadius: 13, background: `color-mix(in srgb, ${accent} 16%, transparent)`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
             <Icon size={18} color={accent} strokeWidth={1.8} aria-hidden />
@@ -587,17 +592,25 @@ function GoalRow({ goal, onClick, onDeposit, busy }: {
               <span style={{ display: 'flex', alignItems: 'center', gap: '2px 8px', flexWrap: 'wrap', flex: 1, minWidth: 0 }}>
                 <span style={{ ...rowName, fontSize: 14, minWidth: 0 }}>{goal.name}</span>
                 {goal.sharing?.members?.some(m => m.status === 'accepted') && chip(t.savings.sharedChip, 'var(--aurora-cyan)')}
-                {state}
+                {(isDesktop || done || goal.paused || passed) && state}
               </span>
               <span style={{ ...rowAmount, fontSize: 16, fontWeight: 600 }}>{formatPercent(done ? 100 : Math.floor(pct))}</span>
             </span>
             <span style={{ display: 'block', height: 10, borderRadius: 99, background: 'var(--aurora-track)', overflow: 'hidden', margin: '7px 0 6px' }}>
               <span style={{ display: 'block', height: '100%', width: `${pct}%`, background: done ? 'var(--aurora-emerald)' : accent, borderRadius: 99 }} />
             </span>
-            <span style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '0 12px' }}>
+            {/* Phone (M6): saved left, missing right; under it the deadline and the sum a month */}
+            {!isDesktop ? (
+              <>
+                <span className="goal-line"><span>{compact(goal.savedAmount)} {t.savings.ofAmount.replace('{amount}', compact(goal.targetAmount))}</span>{!done && <span>{missingWord[0]}<b>{compact(missing)}</b>{missingWord[1]}</span>}</span>
+                {!done && !goal.paused && !passed && goal.deadline && (
+                  <span className="goal-line"><span>{t.savings.dueOn.replace('{date}', short(goal.deadline))}</span>{needsDeposit(goal) && <span>{monthlyWord[0]}<b>{formatAmount(goalMonthly(goal))}</b>{monthlyWord[1]}</span>}</span>
+                )}
+              </>
+            ) : <span style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '0 12px' }}>
               <span style={{ ...rowSub, marginTop: 0 }}>{sub}</span>
               {needsDeposit(goal) && <span style={{ ...rowSub, marginTop: 0 }}>{t.savings.neededMonthly} <b style={{ color: 'var(--aurora-hi)' }}>{formatAmount(goalMonthly(goal))}</b></span>}
-            </span>
+            </span>}
           </span>
         </button>
         {onDeposit && (

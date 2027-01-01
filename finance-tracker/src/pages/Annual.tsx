@@ -10,6 +10,7 @@ import { QueryError, Skeleton } from '../components/QueryState'
 import { getMonthlySeries } from '../api/transactions'
 import { annualCsv, annualRows, monthsUpTo, savingsRatePct, yearCategories, yearTotals } from '../utils/annual'
 import { useFormatters } from '../hooks/useFormatters'
+import { useIsDesktop } from '../hooks/useIsDesktop'
 import { useTranslation } from '../i18n'
 import { useCategories } from '../hooks/useCategories'
 import { CategoryTiles } from '../components/CategoryTiles'
@@ -92,6 +93,13 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
   const [hovered, setHovered] = useState<string | null>(null)
   const shown = picked ?? hovered
   const pickedRow = shown ? allRows.find(r => r.month === shown) ?? null : null
+  // Phone (M7): the last three months with the total, the others on tap; a month picked in the chart is there too
+  const isDesktop = useIsDesktop()
+  const [wholeYear, setWholeYear] = useState(false)
+  const filled = rows.filter(r => !r.empty)
+  const canFold = !isDesktop && filled.length > 3
+  const lastThree = filled.slice(-3)
+  const tableRows = canFold && !wholeYear ? rows.filter(r => lastThree.includes(r) || r.month === shown) : rows
   // "Apríl – December": the months the year card covers, when not the whole year
   const lastIndex = year === currentYear ? nowDate.getMonth() : 11
   const monthWord = (i: number) => locale.startsWith('en') ? t.months[i] : t.months[i].toLocaleLowerCase(locale)
@@ -306,7 +314,7 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map(r => {
+                  {tableRows.map(r => {
                     const faint = r.empty ? { color: 'var(--aurora-faint)', opacity: 0.6 } : null
                     return (
                       <tr key={r.month} style={{ borderTop: '1px solid var(--aurora-gline)', background: shown === r.month ? 'var(--aurora-glass)' : undefined, fontWeight: shown === r.month ? 700 : undefined }}>
@@ -325,6 +333,12 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
                   </tr>
                 </tbody>
               </table>
+              {canFold && (
+                <button type="button" className="fold-btn" aria-expanded={wholeYear} onClick={() => setWholeYear(v => !v)}>
+                  <span style={{ flex: 1, fontSize: 14 }}>{wholeYear ? t.annual.lessMonths : t.annual.wholeYear}</span>
+                  <ChevronDown size={16} aria-hidden style={{ color: 'var(--aurora-lo)', transform: wholeYear ? 'rotate(180deg)' : 'none' }} />
+                </button>
+              )}
             </GlassCard>
           </div>
 

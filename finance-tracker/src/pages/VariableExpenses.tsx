@@ -119,11 +119,6 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
     setSelectMode(true)
     setSelectedIds(new Set([e.id!]))
   }
-  const selectButton = (
-    <button type="button" className="hit-44" onClick={() => setSelectMode(true)} style={{ padding: 0, background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-violet-text)', whiteSpace: 'nowrap' }}>
-      {t.expenses.variable.selectShort}
-    </button>
-  )
   const rowClick = (e: VariableExpense) => {
     // Another member's row (family view) is read-only
     if (!isMine(e.created_by)) return
@@ -283,8 +278,8 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
     ).reduce((sum, e) => sum + e.amount, 0)
   , [variableExpenses, activeCategory, inCategory])
   const inPill = useCallback((e: VariableExpense) => !activeCategory || inCategory(e, activeCategory), [activeCategory, inCategory])
-  const paceCard = (chartHeight: number) => (
-    <MonthPaceCard month={month} year={year} scope={scope} expenses={variableExpenses} loading={listLoading} match={inPill} chartHeight={chartHeight} />
+  const paceCard = (chartHeight: number, phone = false) => (
+    <MonthPaceCard month={month} year={year} scope={scope} expenses={variableExpenses} loading={listLoading} match={inPill} chartHeight={chartHeight} phone={phone} />
   )
 
   const categoriesWithExpenses = useMemo(
@@ -441,12 +436,12 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
           </HeroCard>
           </MonthSwipe>
 
-          <div className="lg:hidden">{paceCard(110)}</div>
+          <div className="lg:hidden">{paceCard(110, true)}</div>
 
-          {/* Category filter pills (all of them, wrapping) + the pencil on desktop, as in Kategórie; on the phone "Označiť" sits in the list's first day header */}
-          {(categoriesWithExpenses.length > 0 || (isDesktop && listed.length > 0)) && (
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, minWidth: 0 }}>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', flex: 1, minWidth: 0 }}>
+          {/* Category filter pills (on the phone one row that scrolls sideways) + the pencil that starts selecting, as in Kategórie */}
+          {(categoriesWithExpenses.length > 0 || listed.length > 0) && (
+            <div className="chip-bar">
+              <div className="chip-row">
                 {categoriesWithExpenses.length > 0 && (
                   <button type="button" onClick={() => setActiveCategory(null)} style={pillStyle(activeCategory === null)}>
                     {t.expenses.variable.allCategories}
@@ -462,7 +457,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
                   )
                 })}
               </div>
-              {isDesktop && listed.length > 0 && (
+              {listed.length > 0 && (
                 <button type="button" className={selectMode ? 'round-btn is-on' : 'round-btn'} aria-pressed={selectMode} aria-label={t.expenses.variable.selectMode} title={t.expenses.variable.selectMode}
                   onClick={() => { if (selectMode) exitSelectMode(); else setSelectMode(true) }}>
                   {selectMode ? <Check size={18} aria-hidden /> : <Pencil size={16} aria-hidden />}
@@ -483,8 +478,8 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
                 </div>
               </GlassCard>
             ) : (
-              shownGroups.map(({ date, dayNum, weekday, full, items, dayTotal, dayCount }, gi) => (
-                <DayCard key={date} dayNum={dayNum} weekday={weekday} full={full} summary={daySummary(dayCount, dayTotal)} action={gi === 0 && !selectMode ? selectButton : undefined}>
+              <div className="day-list">{shownGroups.map(({ date, dayNum, weekday, full, items, dayTotal, dayCount }) => (
+                <DayCard key={date} dayNum={dayNum} weekday={weekday} full={full} summary={daySummary(dayCount, dayTotal)}>
                   {items.map(e => (
                     <SwipeableRow key={e.id} radius={0} disabled={!rowActions(e, offline, isMine(e.created_by)).canDelete} onDelete={() => removeWithUndo(e.id!)} isOpen={openSwipeId === e.id} onOpen={() => setOpenSwipeId(e.id!)}>
                       <DenseRow rowId={e.id} onClick={() => rowClick(e)} onLongPress={() => startSelectWith(e)} selected={selectedIds.has(e.id!)}>
@@ -495,7 +490,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
                     </SwipeableRow>
                   ))}
                 </DayCard>
-              ))
+              ))}</div>
             )}
           </div>}
 

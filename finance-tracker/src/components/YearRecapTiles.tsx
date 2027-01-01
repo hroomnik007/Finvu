@@ -4,6 +4,7 @@ import type { SeriesMonth } from '../api/transactions'
 import { getAllTransactions } from '../api/allTransactions'
 import { buildYearRecap } from '../utils/yearRecap'
 import { useFormatters } from '../hooks/useFormatters'
+import { useIsDesktop } from '../hooks/useIsDesktop'
 import { useTranslation } from '../i18n'
 
 const label: React.CSSProperties = { fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-faint)', marginBottom: 4 }
@@ -24,6 +25,7 @@ export function YearRecapTiles({ year, months, scope, trackingStart }: {
 }) {
   const { t } = useTranslation()
   const { formatAmount, formatAmountWhole } = useFormatters()
+  const isDesktop = useIsDesktop()
   const { data: prev } = useQuery({
     queryKey: ['monthlySeries', `${year - 1}-01`, `${year - 1}-12`, scope, 'categories'],
     queryFn: () => getMonthlySeries(`${year - 1}-01`, `${year - 1}-12`, scope, 'categories'),
@@ -37,12 +39,17 @@ export function YearRecapTiles({ year, months, scope, trackingStart }: {
   if (!expenses) return null
   const recap = buildYearRecap({ year, months, prevMonths: prev?.months ?? [], expenses, trackingStart, today: new Date() })
 
-  const tiles: { key: string; label: string; value: string; sub?: string; color?: string }[] = []
-  if (recap.topMonth) tiles.push({ key: 'month', label: t.annual.recapTopMonth, value: t.months[Number(recap.topMonth.month.slice(5)) - 1], sub: `−${formatAmount(recap.topMonth.expense)}` })
-  if (recap.grew) tiles.push({ key: 'grew', label: t.annual.recapGrew, value: recap.grew.name, sub: t.annual.recapGrewVs.replace('{amount}', formatAmountWhole(recap.grew.to - recap.grew.from)).replace('{year}', String(year - 1)) })
+  const tiles: { key: string; label: string; value: string; sub?: string; /** On the phone, in one line behind the value */ short?: string; color?: string }[] = []
+  if (recap.topMonth) tiles.push({ key: 'month', label: t.annual.recapTopMonth, value: t.months[Number(recap.topMonth.month.slice(5)) - 1], sub: `−${formatAmount(recap.topMonth.expense)}`, short: formatAmount(recap.topMonth.expense) })
+  if (recap.grew) tiles.push({ key: 'grew', label: t.annual.recapGrew, value: recap.grew.name, sub: t.annual.recapGrewVs.replace('{amount}', formatAmountWhole(recap.grew.to - recap.grew.from)).replace('{year}', String(year - 1)), short: `+${formatAmountWhole(recap.grew.to - recap.grew.from)}` })
   tiles.push({ key: 'nospend', label: t.dashboard.noSpendDays, value: String(recap.noSpend), color: 'var(--aurora-emerald)' })
-  if (recap.merchant) tiles.push({ key: 'merchant', label: t.annual.recapMerchant, value: recap.merchant.name, sub: t.annual.recapTimes.replace('{n}', String(recap.merchant.count)) })
+  if (recap.merchant) tiles.push({ key: 'merchant', label: t.annual.recapMerchant, value: recap.merchant.name, sub: t.annual.recapTimes.replace('{n}', String(recap.merchant.count)), short: `${recap.merchant.count}×` })
 
+  if (!isDesktop) return (
+    <div style={{ marginTop: 10 }}>
+      {tiles.map(tile => <div key={tile.key} className="fact-row"><span>{tile.label}</span><b>{[tile.value, tile.short].filter(Boolean).join(' · ')}</b></div>)}
+    </div>
+  )
   return (
     <div className="year-recap-grid" style={{ '--n': tiles.length, borderTop: '1px solid var(--aurora-gline)', marginTop: 14, paddingTop: 14 } as React.CSSProperties}>
       {tiles.map(tile => (

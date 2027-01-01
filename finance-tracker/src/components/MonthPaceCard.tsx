@@ -13,7 +13,8 @@ import { GlassCard } from './GlassCard'
 import { Skeleton } from './QueryState'
 
 const FOLDED_KEY = 'finvu_pace_folded'
-const readFolded = () => { try { return localStorage.getItem(FOLDED_KEY) === '1' } catch { return false } }
+// The phone starts folded to one line (M3), the desktop panel open
+const readFolded = (phone: boolean) => { try { return (localStorage.getItem(FOLDED_KEY) ?? (phone ? '1' : '0')) === '1' } catch { return phone } }
 
 const W = 100
 const H = 100
@@ -23,7 +24,7 @@ const H = 100
  * previous one / the average of the last three, up to the same day. `match`
  * follows the category pill, so the sum here equals the hero's.
  */
-export function MonthPaceCard({ month, year, scope, expenses, loading, match, chartHeight = 130 }: {
+export function MonthPaceCard({ month, year, scope, expenses, loading, match, chartHeight = 130, phone = false }: {
   month: number
   year: number
   scope: 'personal' | 'family'
@@ -31,12 +32,14 @@ export function MonthPaceCard({ month, year, scope, expenses, loading, match, ch
   loading: boolean
   match: (e: VariableExpense) => boolean
   chartHeight?: number
+  /** Folded: one line, what it is compared with and the difference */
+  phone?: boolean
 }) {
   const { user } = useAuth()
   const { t } = useTranslation()
   const { formatAmount } = useFormatters()
   const [mode, setMode] = useState<'previous' | 'average'>('previous')
-  const [folded, setFolded] = useState(readFolded)
+  const [folded, setFolded] = useState(() => readFolded(phone))
   const p = t.expenses.variable.pace
 
   const now = new Date()
@@ -71,7 +74,7 @@ export function MonthPaceCard({ month, year, scope, expenses, loading, match, ch
   const rows = useMemo(() => expenses.filter(match), [expenses, match])
 
   if (ahead > 0 || (!waiting && !canPrevious && !canAverage)) return null
-  if (waiting) return <Skeleton height={folded ? 88 : 210 + chartHeight} radius={20} />
+  if (waiting) return <Skeleton height={folded ? (phone ? 82 : 88) : 210 + chartHeight} radius={20} />
 
   const pace = monthPace(rows, average ? all : [previous!], day, days)
   const prevIndex = earlier[0][0] - 1
@@ -85,6 +88,7 @@ export function MonthPaceCard({ month, year, scope, expenses, loading, match, ch
   const amount = formatAmount(Math.abs(pace.diff))
   const headline = pace.diff === 0 ? p.same : (pace.diff < 0 ? p.less : p.more).replace('{amount}', amount)
   const sub = fill(running ? (average ? p.subAverage : p.subPrevious) : (average ? p.subAverageWhole : p.subPreviousWhole))
+  const diffColor = pace.diff < 0 ? 'var(--aurora-emerald)' : 'var(--aurora-hi)'
   const baseName = average ? p.average : t.months[prevIndex]
 
   const top = Math.max(1, ...pace.now, ...pace.base) * 1.06
@@ -117,8 +121,17 @@ export function MonthPaceCard({ month, year, scope, expenses, loading, match, ch
           <button type="button" aria-pressed={average} onClick={() => setMode('average')}>{p.vsAverage}</button>
         </div>
       )}
-      <div className="pace-diff" style={{ color: pace.diff < 0 ? 'var(--aurora-emerald)' : 'var(--aurora-hi)' }}>{headline}</div>
-      <div className="quiet-line">{sub}</div>
+      {folded && phone ? (
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0 12px' }}>
+          <span className="quiet-line">{fill(average ? p.toAverage : running ? p.toPrevious : p.toPreviousWhole)}</span>
+          <b style={{ fontFamily: "'Outfit', sans-serif", fontSize: 18, fontWeight: 600, whiteSpace: 'nowrap', color: diffColor }}>{headline}</b>
+        </div>
+      ) : (
+        <>
+          <div className="pace-diff" style={{ color: diffColor }}>{headline}</div>
+          <div className="quiet-line">{sub}</div>
+        </>
+      )}
       {!folded && (
         <>
           <div role="img" aria-label={`${headline}, ${sub}`} style={{ marginTop: 16 }}>

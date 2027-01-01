@@ -15,6 +15,7 @@ import { SharedCategoriesCard } from '../components/SharedCategoriesCard'
 import type { SharedCategoryTile } from '../components/SharedCategoriesCard'
 import { useAuth } from '../context/AuthContext'
 import { useFormatters } from '../hooks/useFormatters'
+import { useIsDesktop } from '../hooks/useIsDesktop'
 import { useCategories } from '../hooks/useCategories'
 import { useQueryClient } from '@tanstack/react-query'
 import { PageHead } from '../components/PageHead'
@@ -52,7 +53,7 @@ function timeAgo(iso: string, ht: { timeJustNow: string; timeMinutes: string; ti
 }
 
 /** Days of the feed a phone shows before "Staršie dni" (the page was 8000 px tall). */
-const PHONE_DAYS = 7
+const PHONE_DAYS = 3
 
 interface HouseholdPageProps {
   month: number
@@ -86,6 +87,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
   const [unshareId, setUnshareId] = useState<string | null>(null)
   // B10: phones start with the seven latest days, the rest on request (per month)
   const [olderOpenFor, setOlderOpenFor] = useState<string | null>(null)
+  const isDesktop = useIsDesktop()
   const [isPhone] = useState(() => typeof window !== 'undefined' && !window.matchMedia?.('(min-width: 1024px)').matches)
   const toggleShare = async (id: string, shared: boolean) => {
     try {
@@ -220,6 +222,11 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
     }
     return groups
   }, [shownActivity])
+  const ringsOf = (items: { id: string; name: string; icon?: string | null; val: number; color: string }[], total: number) => items.map(c => ({
+    id: c.id, name: c.name, icon: c.icon, color: c.color, parts: shareFigure(c.val, total, c.color),
+    short: formatAmountWhole(Math.round(c.val)), text: formatAmount(c.val),
+    label: `${formatAmount(c.val)}, ${formatPercent(total > 0 ? (c.val / total) * 100 : 0)}`,
+  }))
   const foldOlder = isPhone && olderOpenFor !== monthKey && activityGroups.length > PHONE_DAYS
   const dayTitle = (date: string) => {
     const d = formatLongDate(date, { day: 'numeric', month: 'long' })
@@ -410,7 +417,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
       <div className="hh-main">
       {/* ── Member cards grid ── */}
       {householdData && (
-        <div className="hh-members">
+        <div className={isDesktop ? 'hh-members' : 'hh-members glass-card is-one'}>
           {householdData.members.map(m => {
             const memberStats = stats?.per_member.find(p => p.user_id === m.id)
             const inc = memberStats?.income ?? 0
@@ -421,6 +428,57 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
               .filter(c => c.amount > 0)
               .sort((a, b) => b.amount - a.amount)
               .map((c, ci) => ({ id: c.category_id ?? c.name, name: c.name, icon: c.icon, val: c.amount, color: c.color ?? CAT_COLORS[ci % CAT_COLORS.length] }))
+            const removeControl = manage && isOwner && m.id !== user?.id && (
+                    removePendingId === m.id ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4, flexShrink: 0 }}>
+                        <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }}>{ht.confirmRemoveMember}</span>
+                        <div style={{ display: 'flex', gap: 6 }}>
+                          <button onClick={() => handleRemoveMember(m.id)} style={{ fontSize: 13, fontWeight: 600, padding: '4px 10px', borderRadius: 8, border: '1px solid rgba(251,113,133,0.4)', background: 'rgba(251,113,133,0.12)', color: 'var(--aurora-rose)', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}>{ht.confirmBtn}</button>
+                          <button type="button" className="hit-44" aria-label={t.common.cancel} title={t.common.cancel} onClick={() => setRemovePendingId(null)} style={{ fontSize: 13, padding: '4px 10px', borderRadius: 8, border: '1px solid var(--aurora-gline)', background: 'transparent', color: 'var(--aurora-lo)', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}>✕</button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => setRemovePendingId(m.id)}
+                        title={ht.removeMember}
+                        aria-label={ht.removeMember}
+                        style={{ flexShrink: 0, fontSize: 13, fontWeight: 600, padding: '4px 10px', borderRadius: 8, border: '1px solid var(--aurora-gline)', background: 'transparent', color: 'var(--aurora-faint)', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
+                      >{ht.removeMember}</button>
+                    )
+                  )
+            // Phone (M8): every member in one card, the breakdown opens on tap
+            if (!isDesktop) {
+              const open = breakdownOpen.has(m.id)
+              const total = catBreakdown.reduce((sum, x) => sum + x.val, 0)
+              return (
+                <div key={m.id} className="hh-member">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <MemberAvatar userId={m.id} userName={m.name} size={40} avatarUrl={m.avatar_url} />
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <b className="hh-member-name">{m.name}</b>
+                      <span>{m.is_owner ? ht.owner : ht.member}</span>
+                    </div>
+                    {removeControl || (
+                      <div style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                        <b className="hh-member-sum" style={bal < 0 ? { color: 'var(--aurora-rose)' } : undefined}>{bal >= 0 ? '+' : '−'}{formatAmount(Math.abs(bal))}</b>
+                        <span>{ht.balanceStat.toLocaleLowerCase(locale)}</span>
+                      </div>
+                    )}
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0 12px', marginTop: 10 }}>
+                    <span>{ht.incomeStat} <b>{formatAmount(inc)}</b></span>
+                    <span>{ht.expensesStat} <b>{formatAmount(exp)}</b></span>
+                  </div>
+                  {exp > 0 && (
+                    <button type="button" className="fold-btn" aria-expanded={open} onClick={() => toggleBreakdown(m.id)}>
+                      <span style={{ flex: 1, fontSize: 14 }}>{ht.expenseBreakdown}</span>
+                      <ChevronDown size={16} aria-hidden style={{ transform: open ? 'rotate(180deg)' : 'none' }} />
+                    </button>
+                  )}
+                  {exp > 0 && open && <CategoryRings items={ringsOf(catBreakdown, total)} />}
+                </div>
+              )
+            }
             return (
               <GlassCard key={m.id} radius={22}>
                 {/* Avatar + name + role */}
@@ -443,24 +501,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
                       <span style={{ width: 4, height: 4, borderRadius: '50%', background: memberColor, display: 'inline-block' }} />
                     </div>
                   </div>
-                  {manage && isOwner && m.id !== user?.id && (
-                    removePendingId === m.id ? (
-                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4, flexShrink: 0 }}>
-                        <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }}>{ht.confirmRemoveMember}</span>
-                        <div style={{ display: 'flex', gap: 6 }}>
-                          <button onClick={() => handleRemoveMember(m.id)} style={{ fontSize: 13, fontWeight: 600, padding: '4px 10px', borderRadius: 8, border: '1px solid rgba(251,113,133,0.4)', background: 'rgba(251,113,133,0.12)', color: 'var(--aurora-rose)', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}>{ht.confirmBtn}</button>
-                          <button type="button" className="hit-44" aria-label={t.common.cancel} title={t.common.cancel} onClick={() => setRemovePendingId(null)} style={{ fontSize: 13, padding: '4px 10px', borderRadius: 8, border: '1px solid var(--aurora-gline)', background: 'transparent', color: 'var(--aurora-lo)', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}>✕</button>
-                        </div>
-                      </div>
-                    ) : (
-                      <button
-                        onClick={() => setRemovePendingId(m.id)}
-                        title={ht.removeMember}
-                        aria-label={ht.removeMember}
-                        style={{ flexShrink: 0, fontSize: 13, fontWeight: 600, padding: '4px 10px', borderRadius: 8, border: '1px solid var(--aurora-gline)', background: 'transparent', color: 'var(--aurora-faint)', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}
-                      >{ht.removeMember}</button>
-                    )
-                  )}
+                  {removeControl}
                 </div>
 
                 {/* The member's month: plain figures, no boxes (NV) */}
@@ -485,11 +526,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
                   return (
                     <>
                       <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-faint)', marginBottom: 8 }}>{ht.expenseBreakdown}</p>
-                      <CategoryRings items={(open || catBreakdown.length <= 4 ? catBreakdown : catBreakdown.slice(0, 4)).map(c => ({
-                        id: c.id, name: c.name, icon: c.icon, color: c.color, parts: shareFigure(c.val, catTotal, c.color),
-                        short: formatAmountWhole(Math.round(c.val)), text: formatAmount(c.val),
-                        label: `${formatAmount(c.val)}, ${formatPercent(catTotal > 0 ? (c.val / catTotal) * 100 : 0)}`,
-                      }))} />
+                      <CategoryRings items={ringsOf(open || catBreakdown.length <= 4 ? catBreakdown : catBreakdown.slice(0, 4), catTotal)} />
                       {catBreakdown.length > 4 && (
                         // Opens the rest of the categories in place
                         <button
@@ -533,6 +570,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
                 })}
               </div>
             )}
+            <div className="day-list">
             {(foldOlder ? activityGroups.slice(0, PHONE_DAYS) : activityGroups).map(group => {
               const counted = group.items.filter(x => !x.is_transfer)
               const net = counted.reduce((n, x) => n + (x.type === 'income' ? x.amount : -x.amount), 0)
@@ -568,6 +606,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
                 </section>
               )
             })}
+            </div>
             {foldOlder ? (
               <button
                 type="button"
