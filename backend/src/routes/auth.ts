@@ -45,7 +45,7 @@ const generalLimiter = authLimiter(15 * MIN, 20);
 
 // Re-authentication endpoints (current password / current PIN are checked in
 // the handler) — without a cap a stolen access token could be used to guess
-// either one, a 4-digit PIN in particular.
+// either one, a 6-digit PIN in particular.
 const sensitiveLimiter = authLimiter(15 * MIN, 10);
 
 // /methods has its own budget: it shares nothing with verify/forgot/reset, so

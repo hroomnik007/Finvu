@@ -9,7 +9,8 @@ import { useTranslation } from '../i18n'
 export function DialogHeader({ title, titleId, onClose, closeDisabled, icon, action, danger }: {
   title: React.ReactNode
   titleId?: string
-  onClose: () => void
+  /** Leave out for a dialog that can't be closed: no close button. */
+  onClose?: () => void
   closeDisabled?: boolean
   icon?: React.ReactNode
   action?: React.ReactNode
@@ -22,9 +23,11 @@ export function DialogHeader({ title, titleId, onClose, closeDisabled, icon, act
       {icon}
       <h2 id={titleId} tabIndex={-1} style={danger ? { color: 'var(--aurora-rose)' } : undefined}>{title}</h2>
       {action}
-      <button type="button" className="dlg-round hit-44" onClick={onClose} disabled={closeDisabled} aria-label={t.common.close} title={t.common.close}>
-        <X size={16} />
-      </button>
+      {onClose && (
+        <button type="button" className="dlg-round hit-44" onClick={onClose} disabled={closeDisabled} aria-label={t.common.close} title={t.common.close}>
+          <X size={16} />
+        </button>
+      )}
     </div>
   )
 }

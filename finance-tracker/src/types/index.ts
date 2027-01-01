@@ -156,6 +156,8 @@ export interface AuthUser {
   opening_balance?: number
   onboarding_banner_dismissed?: boolean
   has_pin?: boolean
+  /** Digits of the current PIN (older ones have 4, see utils/pin.ts); null without a PIN */
+  pin_length?: number | null
   has_password?: boolean
   has_google?: boolean
   language?: string | null

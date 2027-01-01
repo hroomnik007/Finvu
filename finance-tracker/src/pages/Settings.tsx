@@ -88,7 +88,7 @@ export function SettingsPage() {
     try { await updateUserSettings({ defaultPage: value }); await refreshUser() }
     catch (err) { setDefaultPage(before); showErrorToast(apiErrorMessage(err, t.common.saveFailed, t)) }
   }
-  const { setupPin, hasPin, removePin } = usePinLockContext()
+  const { setupPin, hasPin, removePin, pinLength } = usePinLockContext()
 
   const compactStorageKey = window.innerWidth < 768 ? 'finvu_compact_mobile' : 'finvu_compact_desktop'
   const compactDefault = window.innerWidth < 768
@@ -218,10 +218,10 @@ export function SettingsPage() {
   async function handlePinRemoveKey(k: string) {
     if (pinRemoveLoading) return
     if (k === 'backspace') { setPinRemoveInput(p => p.slice(0, -1)); return }
-    if (pinRemoveInput.length >= 4) return
+    if (pinRemoveInput.length >= pinLength) return
     const next = pinRemoveInput + k
     setPinRemoveInput(next)
-    if (next.length === 4) {
+    if (next.length === pinLength) {
       setPinRemoveLoading(true)
       // removePin() itself verifies currentPin server-side (direct bcrypt
       // compare, independent of the pinDevice cookie) — pre-checking via
@@ -799,7 +799,7 @@ export function SettingsPage() {
             <DialogHeader title={t.profile.removePin} onClose={() => setPinRemoveOpen(false)} closeDisabled={pinRemoveLoading} />
             <p style={{ fontSize: 13, color: 'var(--aurora-faint)', marginBottom: 20 }}>{t.settings.removePinConfirm}</p>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-              <PinKeypad length={4} digits={pinRemoveInput.length} shake={pinRemoveShake} disabled={pinRemoveLoading} onKey={handlePinRemoveKey} />
+              <PinKeypad length={pinLength} digits={pinRemoveInput.length} shake={pinRemoveShake} disabled={pinRemoveLoading} onKey={handlePinRemoveKey} />
               {pinRemoveError && (
                 <p style={{ fontSize: 13, color: 'var(--aurora-rose)', margin: 0 }}>{pinRemoveError}</p>
               )}
@@ -941,6 +941,7 @@ export function SettingsPage() {
         onClose={() => setPinSetupOpen(false)}
         // Turning the PIN off lives in the PIN's own dialog (no bin beside the row)
         onRemove={hasPin ? () => { setPinSetupOpen(false); setPinRemoveOpen(true); setPinRemoveInput(''); setPinRemoveError(null) } : undefined}
+        currentLength={pinLength}
         identityCheck={hasPin ? 'pin' : (user?.has_password ? 'password' : (user?.has_google ? 'google' : null))}
         onSetPin={async (pin, identity) => {
           await setupPin(pin, identity?.currentPassword, identity?.currentPin, identity?.googleAccessToken)

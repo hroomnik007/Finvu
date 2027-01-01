@@ -74,7 +74,7 @@ describe("first PIN on a Google-only account", () => {
   const fresh = { aud: "finvu-client-id", expires_in: "3599" };
 
   it("is refused without a Google token and nothing is written", async () => {
-    const out = await setPin(GOOGLE_ONLY, { pin: "1234" });
+    const out = await setPin(GOOGLE_ONLY, { pin: "123456" });
     expect(out.status).toBe(400);
     expect(out.body).toMatchObject({ code: "REAUTH_REQUIRED", methods: ["google"] });
     expect(state.updates).toBe(0);
@@ -82,23 +82,23 @@ describe("first PIN on a Google-only account", () => {
 
   it("is refused for someone else's Google account", async () => {
     google({ ...me, sub: "google-sub-2" }, fresh);
-    expect((await setPin(GOOGLE_ONLY, { pin: "1234", googleAccessToken: "t" })).status).toBe(401);
+    expect((await setPin(GOOGLE_ONLY, { pin: "123456", googleAccessToken: "t" })).status).toBe(401);
     google(me, fresh);
-    expect((await setPin({ ...GOOGLE_ONLY, googleId: null }, { pin: "1234", googleAccessToken: "t" })).status).toBe(401);
+    expect((await setPin({ ...GOOGLE_ONLY, googleId: null }, { pin: "123456", googleAccessToken: "t" })).status).toBe(401);
     expect(state.updates).toBe(0);
   });
 
   it("is refused for a stale token or one issued to another app", async () => {
     google(me, { ...fresh, expires_in: "1200" });
-    expect((await setPin(GOOGLE_ONLY, { pin: "1234", googleAccessToken: "t" })).status).toBe(401);
+    expect((await setPin(GOOGLE_ONLY, { pin: "123456", googleAccessToken: "t" })).status).toBe(401);
     google(me, { aud: "some-other-app", expires_in: "3599" });
-    expect((await setPin(GOOGLE_ONLY, { pin: "1234", googleAccessToken: "t" })).status).toBe(401);
+    expect((await setPin(GOOGLE_ONLY, { pin: "123456", googleAccessToken: "t" })).status).toBe(401);
     expect(state.updates).toBe(0);
   });
 
   it("sets the PIN with a token just issued for the linked Google account", async () => {
     google(me, fresh);
-    const out = await setPin(GOOGLE_ONLY, { pin: "1234", googleAccessToken: "t" });
+    const out = await setPin(GOOGLE_ONLY, { pin: "123456", googleAccessToken: "t" });
     expect(out.status).toBe(200);
     expect(out.body).toEqual({ success: true });
     expect(state.updates).toBeGreaterThan(0);
@@ -108,21 +108,21 @@ describe("first PIN on a Google-only account", () => {
 describe("existing branches are unchanged", () => {
   it("password accounts still need the current password", async () => {
     const row = { passwordHash: bcrypt.hashSync("correct-horse", 4), pinHash: null, googleId: null };
-    expect((await setPin(row, { pin: "1234" })).status).toBe(401);
-    expect((await setPin(row, { pin: "1234", currentPassword: "correct-horse" })).status).toBe(200);
+    expect((await setPin(row, { pin: "123456" })).status).toBe(401);
+    expect((await setPin(row, { pin: "123456", currentPassword: "correct-horse" })).status).toBe(200);
   });
 
   it("accounts with a PIN still need the current PIN or password", async () => {
     const row = { passwordHash: null, pinHash: bcrypt.hashSync("4321", 4), googleId: "g" };
-    expect((await setPin(row, { pin: "1234" })).status).toBe(401);
-    expect((await setPin(row, { pin: "1234", googleAccessToken: "t" })).status).toBe(401);
-    expect((await setPin(row, { pin: "1234", currentPin: "4321" })).status).toBe(200);
+    expect((await setPin(row, { pin: "123456" })).status).toBe(401);
+    expect((await setPin(row, { pin: "123456", googleAccessToken: "t" })).status).toBe(401);
+    expect((await setPin(row, { pin: "123456", currentPin: "4321" })).status).toBe(200);
   });
 
   it("wrong current PINs lock the account, whatever address they come from", async () => {
     const row = { passwordHash: null, pinHash: bcrypt.hashSync("4321", 4), googleId: "g" };
-    for (let i = 0; i < MAX_FAILURES; i++) expect((await setPin(row, { pin: "1234", currentPin: "0000" })).status).toBe(401);
-    expect((await setPin(row, { pin: "1234", currentPin: "4321" })).status).toBe(429);
+    for (let i = 0; i < MAX_FAILURES; i++) expect((await setPin(row, { pin: "123456", currentPin: "0000" })).status).toBe(401);
+    expect((await setPin(row, { pin: "123456", currentPin: "4321" })).status).toBe(429);
     expect(state.updates).toBe(0);
   });
 });

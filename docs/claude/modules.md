@@ -115,6 +115,7 @@ Detail k `finance-tracker/CLAUDE.md`. Čítaj pri práci na danom module.
 
 ## PIN lock — gotchas
 
+- **6 číslic**: nový PIN má 6 číslic (`backend/src/lib/pinFormat.ts`, `src/utils/pin.ts`). Starší 4-miestny platí, kým ho majiteľ nevymení: po odomknutí sa otvorí `PinSetupModal` s `required`. Počet číslic drží `users.pin_length` (NULL = 4) a klient ho berie z `user.pin_length`, na prihlásení z `pin-device-status`; nikde ho nepísať natvrdo
 - **Jeden PIN pre všetky zariadenia**: PIN patrí účtu (`users.pin_hash`). Na ďalšom zariadení ho netreba nastavovať: `pinLogin` prijme prehliadač s cookie `pinDevice` alebo s platnou reláciou (`hasLiveSession`) a po správnom PIN-e mu cookie vydá. Bez oboch sa PIN odmietne ešte pred porovnaním. Samotné prihlásenie heslom zariadenie zámerne neviaže (cudzí počítač)
 - `loginWithPin` v `AuthContext` musí volať `sessionStorage.setItem('pin_verified_session', 'true')` — inak `PinLock` sa ukáže druhýkrát po PIN prihlásení
 - **Odhlásenie bez pripojenia** (`lib/pendingLogout.ts`, kľúč `finvu_logout_pending`): príznak sa nastaví pred požiadavkou a zruší ho až odpoveď servera alebo nové prihlásenie. Kým platí, `refreshAccessToken` reláciu neobnoví, štart appky neotvorí uložené dáta a prihlásenie ukáže oznam; odosiela sa znova pri `online` a každých 30 s

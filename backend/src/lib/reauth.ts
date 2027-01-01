@@ -1,4 +1,5 @@
 import bcrypt from "bcrypt";
+import { isPin } from "./pinFormat";
 import { apiError, type ApiErrorCode } from "./apiErrors";
 
 // Re-authentication before planting a durable login credential (passkey, PIN):
@@ -14,7 +15,7 @@ export async function verifyReauth(
     !!user.passwordHash && typeof currentPassword === "string" && (await bcrypt.compare(currentPassword, user.passwordHash));
 
   if (user.pinHash) {
-    const pinOk = typeof currentPin === "string" && currentPin.length === 4 && (await bcrypt.compare(currentPin, user.pinHash));
+    const pinOk = isPin(currentPin) && (await bcrypt.compare(currentPin, user.pinHash));
     return pinOk || (await passwordOk());
   }
   if (user.passwordHash) return passwordOk();

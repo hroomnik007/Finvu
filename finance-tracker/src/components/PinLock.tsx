@@ -4,11 +4,13 @@ import { PinKeypad } from './PinKeypad'
 import { useModalA11y } from '../hooks/useModalA11y'
 
 interface PinLockProps {
+  /** Digits of the current PIN */
+  length: number
   onVerify: (pin: string) => Promise<boolean>
   onFallbackToLogin?: () => void
 }
 
-export function PinLock({ onVerify, onFallbackToLogin }: PinLockProps) {
+export function PinLock({ length, onVerify, onFallbackToLogin }: PinLockProps) {
   const { t } = useTranslation()
   const [pin, setPin] = useState('')
   // The lock covers the app: everything behind it is inert, no Esc.
@@ -37,16 +39,16 @@ export function PinLock({ onVerify, onFallbackToLogin }: PinLockProps) {
     lastTapRef.current = now
 
     if (k === 'backspace') { setPin(p => p.slice(0, -1)); return }
-    setPin(prev => (prev.length >= 4 ? prev : prev + k))
+    setPin(prev => (prev.length >= length ? prev : prev + k))
   }
 
-  // Trigger verification once 4 digits have actually committed to state —
+  // Trigger verification once all digits have actually committed to state —
   // never inside the setPin updater itself. React 18 StrictMode double-invokes
   // updater functions (to surface impure updaters), which previously caused
   // onVerify to fire twice for the same PIN when the submit was scheduled
   // from inside the updater.
   useEffect(() => {
-    if (pin.length !== 4) return
+    if (pin.length !== length) return
     const timer = setTimeout(() => submitPin(pin), 100)
     return () => clearTimeout(timer)
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -64,7 +66,7 @@ export function PinLock({ onVerify, onFallbackToLogin }: PinLockProps) {
         <h2 id={titleId} tabIndex={-1} style={{ outline: 'none', fontFamily: "'Outfit', sans-serif", fontSize: 19, fontWeight: 700, color: 'var(--aurora-hi)', margin: '0 0 4px' }}>{t.pin.enterPin}</h2>
         <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', margin: '0 0 26px' }}>{t.pin.appLocked}</p>
 
-        <PinKeypad length={4} digits={pin.length} shake={shake} disabled={checking} onKey={handleKey} />
+        <PinKeypad length={length} digits={pin.length} shake={shake} disabled={checking} onKey={handleKey} />
 
         {onFallbackToLogin && (
           <button

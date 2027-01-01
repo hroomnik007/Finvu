@@ -8,6 +8,7 @@ import bcrypt from "bcrypt";
 import { eq, and, gt, isNull, sql, or } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../db";
+import { LEGACY_PIN_LENGTH } from "../lib/pinFormat";
 import { users, refreshTokens, userSessions, pinDeviceTokens } from "../db/schema";
 import { env } from "../config/env";
 import {
@@ -56,6 +57,7 @@ export function userPublic(u: {
   openingBalance?: string | null;
   onboardingBannerDismissed?: boolean | null;
   pinHash?: string | null;
+  pinLength?: number | null;
   passwordHash?: string | null;
   googleId?: string | null;
   autoLockMinutes?: number | null;
@@ -81,6 +83,7 @@ export function userPublic(u: {
     opening_balance: Number(u.openingBalance ?? 0) || 0,
     onboarding_banner_dismissed: u.onboardingBannerDismissed ?? false,
     has_pin: !!u.pinHash,
+    pin_length: u.pinHash ? u.pinLength ?? LEGACY_PIN_LENGTH : null,
     // Lets the frontend decide whether changing/removing a PIN should ask for
     // the current password or the current PIN as the re-auth factor.
     has_password: !!u.passwordHash,

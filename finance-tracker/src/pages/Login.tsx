@@ -8,6 +8,7 @@ import { useGoogleLogin } from '@react-oauth/google'
 import { getPinDeviceStatus, resendVerification } from '../api/auth'
 import { AuthShell } from '../components/AuthShell'
 import { authLabelStyle, authInputStyle, authButtonStyle, authErrorStyle, authNoticeStyle, authFooterStyle, authLinkButtonStyle, authSpinnerStyle } from '../components/authStyles'
+import { PIN_LENGTH, LEGACY_PIN_LENGTH } from '../utils/pin'
 import { PinKeypad } from '../components/PinKeypad'
 import { authErrorCode, authErrorMessage } from '../utils/authError'
 import { useLogoutPending } from '../lib/pendingLogout'
@@ -46,12 +47,17 @@ export function LoginPage({ onNavigateRegister, onNavigateForgotPassword }: Logi
   // alone, never by the typed email, so the form doesn't reveal which emails
   // have an account or which sign-in methods they use.
   const [pinOnThisDevice, setPinOnThisDevice] = useState(false)
+  const [pinLength, setPinLength] = useState(PIN_LENGTH)
   const lastPinTapRef = useRef(0)
 
   useEffect(() => {
     let cancelled = false
     getPinDeviceStatus()
-      .then(({ deviceRegistered }) => { if (!cancelled) setPinOnThisDevice(deviceRegistered) })
+      .then(({ deviceRegistered, pinLength }) => {
+        if (cancelled) return
+        setPinOnThisDevice(deviceRegistered)
+        if (deviceRegistered) setPinLength(pinLength ?? LEGACY_PIN_LENGTH)
+      })
       .catch(() => {})
     return () => { cancelled = true }
   }, [])
@@ -96,7 +102,7 @@ export function LoginPage({ onNavigateRegister, onNavigateForgotPassword }: Logi
   }
 
   const handlePinLogin = useCallback(async (pin: string) => {
-    if (!email || pin.length !== 4) return
+    if (!email || pin.length !== pinLength) return
     setPinError(null)
     setPinLoading(true)
     try {
@@ -108,18 +114,18 @@ export function LoginPage({ onNavigateRegister, onNavigateForgotPassword }: Logi
     } finally {
       setPinLoading(false)
     }
-  }, [email, loginWithPin, t.auth])
+  }, [email, loginWithPin, pinLength, t.auth])
 
-  // Trigger verification once 4 digits have actually committed to state —
+  // Trigger verification once all digits have actually committed to state —
   // never inside the setPinValue updater itself. React 18 StrictMode
   // double-invokes updater functions (to surface impure updaters), which
   // previously caused handlePinLogin to fire twice for the same PIN when the
   // submit was scheduled from inside the updater.
   useEffect(() => {
-    if (pinValue.length !== 4) return
+    if (pinValue.length !== pinLength) return
     const timer = setTimeout(() => handlePinLogin(pinValue), 100)
     return () => clearTimeout(timer)
-  }, [pinValue, handlePinLogin])
+  }, [pinValue, pinLength, handlePinLogin])
 
   const handlePinKey = useCallback((k: string) => {
     if (pinLoading) return
@@ -127,8 +133,8 @@ export function LoginPage({ onNavigateRegister, onNavigateForgotPassword }: Logi
     if (now - lastPinTapRef.current < 80) return
     lastPinTapRef.current = now
     if (k === 'backspace') { setPinValue(v => v.slice(0, -1)); setPinError(null); return }
-    setPinValue(prev => (prev.length >= 4 ? prev : prev + k))
-  }, [pinLoading])
+    setPinValue(prev => (prev.length >= pinLength ? prev : prev + k))
+  }, [pinLoading, pinLength])
 
   // Physical-keyboard entry is now handled inside PinKeypad itself (see
   // components/PinKeypad.tsx) — it's only rendered below while pinModalOpen
@@ -145,7 +151,11 @@ export function LoginPage({ onNavigateRegister, onNavigateForgotPassword }: Logi
     setPinDeviceRegistered(null)
     let cancelled = false
     getPinDeviceStatus()
-      .then(({ deviceRegistered }) => { if (!cancelled) setPinDeviceRegistered(deviceRegistered) })
+      .then(({ deviceRegistered, pinLength }) => {
+        if (cancelled) return
+        setPinDeviceRegistered(deviceRegistered)
+        if (deviceRegistered) setPinLength(pinLength ?? LEGACY_PIN_LENGTH)
+      })
       .catch(() => { if (!cancelled) setPinDeviceRegistered(true) })
     return () => { cancelled = true }
   }, [pinModalOpen])
@@ -165,7 +175,7 @@ export function LoginPage({ onNavigateRegister, onNavigateForgotPassword }: Logi
           <div ref={pinModalRef} {...pinModalProps} className="dlg dlg-in" style={{ maxWidth: 340, alignItems: 'center' }} onClick={e => e.stopPropagation()}>
             <div style={{ width: '100%' }}>
               <DialogHeader title={t.auth.enterPinTitle} titleId={pinModalTitleId} onClose={() => setPinModalOpen(false)} />
-              <p className="dlg-text" style={{ textAlign: 'center' }}>{t.auth.pin4Digit}</p>
+              <p className="dlg-text" style={{ textAlign: 'center' }}>{t.auth.pinDigits.replace('{n}', String(pinLength))}</p>
             </div>
 
             {pinDeviceRegistered === false ? (
@@ -189,7 +199,7 @@ export function LoginPage({ onNavigateRegister, onNavigateForgotPassword }: Logi
               </div>
             ) : (
               <>
-                <PinKeypad length={4} digits={pinValue.length} disabled={pinLoading || pinDeviceRegistered === null} onKey={handlePinKey} />
+                <PinKeypad length={pinLength} digits={pinValue.length} disabled={pinLoading || pinDeviceRegistered === null} onKey={handlePinKey} />
                 {pinError && <p style={{ textAlign: 'center', fontSize: 13, color: 'var(--aurora-rose)', margin: '16px 0 0', fontFamily: "'Manrope', sans-serif" }}>{pinError}</p>}
               </>
             )}

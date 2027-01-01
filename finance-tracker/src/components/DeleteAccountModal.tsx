@@ -3,6 +3,7 @@ import { useGoogleLogin } from '@react-oauth/google'
 import { useTranslation } from '../i18n'
 import { DialogHeader } from './DialogHeader'
 import { useModalA11y } from '../hooks/useModalA11y'
+import { currentPinLength } from '../utils/pin'
 import { useAuth } from '../context/AuthContext'
 import { getPinDeviceStatus, deactivateAccount } from '../api/auth'
 import type { DeleteAccountProof } from '../api/auth'
@@ -141,7 +142,7 @@ export function DeleteAccountModal({ onClose, mode = 'delete' }: { onClose: () =
               type="password"
               autoComplete={method === 'pin' ? 'off' : 'current-password'}
               inputMode={method === 'pin' ? 'numeric' : undefined}
-              maxLength={method === 'pin' ? 4 : undefined}
+              maxLength={method === 'pin' ? currentPinLength(user) : undefined}
               placeholder={method === 'pin' ? t.onboarding.passkeyPinLabel : t.settings.currentPassword}
               value={secret}
               onChange={e => { setSecret(method === 'pin' ? e.target.value.replace(/\D/g, '') : e.target.value); setError(null) }}

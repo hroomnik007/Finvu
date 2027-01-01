@@ -1,6 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { sessionConfirmed } from '../api/bootGate'
+import { currentPinLength, LEGACY_PIN_LENGTH } from '../utils/pin'
 import { savePin, deletePin, pinLogin, sessionCheck, pingSession } from '../api/auth'
 
 const LOCK_METHOD_KEY = 'lock_method'
@@ -23,6 +24,10 @@ export function usePinLock() {
     if (v !== 'pin') return false
     return sessionStorage.getItem(PIN_SESSION_KEY) !== 'true'
   })
+  // The 4-digit PIN just used to unlock: the app asks for a new, longer one and
+  // this stands in for entering the current PIN again. In memory only.
+  const [outdatedPin, setOutdatedPin] = useState<string | null>(null)
+  const clearOutdatedPin = useCallback(() => setOutdatedPin(null), [])
   const lockMethodRef = useRef(lockMethod)
   const lockedRef = useRef(locked)
   // Mirrors for the effects and listeners below. A layout effect runs before
@@ -157,6 +162,7 @@ export function usePinLock() {
     prevUserRef.current = user
     if (prev !== null && user === null) {
       sessionStorage.removeItem(PIN_SESSION_KEY)
+      setOutdatedPin(null)
       // Reset locked state so next login via password/Google triggers PinLock
       if (lockMethodRef.current === 'pin') setLocked(true)
     }
@@ -168,7 +174,8 @@ export function usePinLock() {
     sessionStorage.setItem(PIN_SESSION_KEY, 'true')
     setLockMethod('pin')
     setLocked(false)
-  }, [])
+    void refreshUser() // has_pin and pin_length
+  }, [refreshUser])
 
   const verifyPin = useCallback(async (pin: string): Promise<boolean> => {
     if (!user?.email) return false
@@ -178,11 +185,14 @@ export function usePinLock() {
       await pinLogin(user.email, pin)
       sessionStorage.setItem(PIN_SESSION_KEY, 'true')
       setLocked(false)
+      if (user.pin_length === LEGACY_PIN_LENGTH) setOutdatedPin(pin)
       return true
     } catch {
+      // The PIN may have been changed on another device, also in length
+      void refreshUser()
       return false
     }
-  }, [user])
+  }, [user, refreshUser])
 
   const removePin = useCallback(async (currentPassword?: string, currentPin?: string) => {
     await deletePin(currentPassword, currentPin)
@@ -194,7 +204,8 @@ export function usePinLock() {
   }, [refreshUser])
 
   return {
-    hasPin, lockMethod, locked,
+    hasPin, lockMethod, locked, pinLength: currentPinLength(user),
+    outdatedPin, clearOutdatedPin,
     setupPin, verifyPin, removePin,
   }
 }

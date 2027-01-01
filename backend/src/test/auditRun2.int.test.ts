@@ -188,7 +188,7 @@ describe("requests that checked the old password", () => {
       });
       const others = [
         call(u, "POST", "/password", { currentPassword: "old-password", newPassword: "evil-password" }),
-        call(u, "POST", "/pin", { pin: "1234", currentPassword: "old-password" }),
+        call(u, "POST", "/pin", { pin: "123456", currentPassword: "old-password" }),
       ];
       expect((await reset).status).toBe(200);
       await Promise.all([...signIns, ...others]);

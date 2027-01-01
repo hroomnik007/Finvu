@@ -41,6 +41,8 @@ const CsvImportModal = lazy(() => import('./components/CsvImportModal').then(m =
 const BudgetTemplateModal = lazy(() => import('./components/BudgetTemplateModal').then(m => ({ default: m.BudgetTemplateModal })))
 import { useBudgetTemplate, isBudgetTemplateDismissed, dismissBudgetTemplate } from './hooks/useBudgetTemplate'
 import { PinLock } from './components/PinLock'
+import { PinSetupModal } from './components/PinSetupModal'
+import { apiErrorMessage } from './utils/apiError'
 import { PinLockProvider, usePinLockContext } from './context/PinLockContext'
 import { useToast } from './hooks/useToast'
 import { useTranslation } from './i18n'
@@ -147,7 +149,7 @@ function App() {
     })
   }, [isAuthenticated, t, showToast])
 
-  const { locked, lockMethod, verifyPin } = usePinLockContext()
+  const { locked, lockMethod, verifyPin, pinLength, outdatedPin, clearOutdatedPin, setupPin } = usePinLockContext()
   const needsBudgetTemplate = useBudgetTemplate()
   const [showBudgetTemplate, setShowBudgetTemplate] = useState(false)
   // The budget template is an optional step of the "Prvé kroky" checklist while
@@ -520,10 +522,27 @@ function App() {
       <PWAUpdateBanner />
       {locked && lockMethod === 'pin' && (
         <PinLock
+          length={pinLength}
           onVerify={verifyPin}
           onFallbackToLogin={handleLogout}
         />
       )}
+      {/* Unlocked with an older 4-digit PIN: a new one has to be chosen now */}
+      <PinSetupModal
+        open={outdatedPin !== null && !locked}
+        required
+        onClose={clearOutdatedPin}
+        onSetPin={async pin => {
+          try {
+            await setupPin(pin, undefined, outdatedPin ?? undefined)
+          } catch (err) {
+            // Don't hold the app back; the next unlock asks again
+            showToast(apiErrorMessage(err, t.common.saveFailed, t), { variant: 'error' })
+            clearOutdatedPin()
+            throw err
+          }
+        }}
+      />
       <ToastContainer toasts={toasts} />
 
       <CommandPalette

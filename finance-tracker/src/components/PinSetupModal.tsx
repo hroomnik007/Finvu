@@ -3,6 +3,7 @@ import { useGoogleLogin } from '@react-oauth/google'
 import { Delete, Check } from 'lucide-react'
 import { useTranslation } from '../i18n'
 import { DialogHeader } from './DialogHeader'
+import { PIN_LENGTH } from '../utils/pin'
 import { useModalA11y } from '../hooks/useModalA11y'
 
 export interface PinIdentity { currentPassword?: string; currentPin?: string; googleAccessToken?: string }
@@ -23,11 +24,15 @@ interface PinSetupModalProps {
   identityCheck?: 'pin' | 'password' | 'google' | null
   /** An existing PIN can be turned off from here (it was a bin icon in the Settings row). */
   onRemove?: () => void
+  /** Digits of the current PIN, for identityCheck 'pin' */
+  currentLength?: number
+  /** An older 4-digit PIN has to be replaced: says why and can't be closed */
+  required?: boolean
 }
 
 const KEYS = ['1','2','3','4','5','6','7','8','9','','0','⌫']
 
-export function PinSetupModal({ open, onClose, onSetPin, identityCheck = null, onRemove }: PinSetupModalProps) {
+export function PinSetupModal({ open, onClose, onSetPin, identityCheck = null, onRemove, currentLength = PIN_LENGTH, required = false }: PinSetupModalProps) {
   const { t } = useTranslation()
   const [step, setStep] = useState<'identity' | 'enter' | 'confirm' | 'success'>(identityCheck ? 'identity' : 'enter')
   const [identityPin, setIdentityPin] = useState('')
@@ -53,7 +58,7 @@ export function PinSetupModal({ open, onClose, onSetPin, identityCheck = null, o
     const onKey = (e: KeyboardEvent) => {
       if (saving) return
       if (e.key >= '0' && e.key <= '9') {
-        setPin(prev => prev.length >= 4 ? prev : prev + e.key)
+        setPin(prev => prev.length >= PIN_LENGTH ? prev : prev + e.key)
       } else if (e.key === 'Backspace') {
         setPin(p => p.slice(0, -1))
       }
@@ -68,14 +73,14 @@ export function PinSetupModal({ open, onClose, onSetPin, identityCheck = null, o
     const onKey = (e: KeyboardEvent) => {
       if (saving) return
       if (e.key >= '0' && e.key <= '9') {
-        setIdentityPin(prev => prev.length >= 4 ? prev : prev + e.key)
+        setIdentityPin(prev => prev.length >= currentLength ? prev : prev + e.key)
       } else if (e.key === 'Backspace') {
         setIdentityPin(p => p.slice(0, -1))
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, step, identityCheck, saving])
+  }, [open, step, identityCheck, saving, currentLength])
 
   async function trySetPin(newPin: string, identity?: PinIdentity) {
     setSaving(true)
@@ -106,9 +111,9 @@ export function PinSetupModal({ open, onClose, onSetPin, identityCheck = null, o
     }
   }
 
-  // Identity PIN completion — advance to the new-PIN entry once 4 digits are in
+  // Identity PIN completion — advance to the new-PIN entry once all digits are in
   // (during render: it only moves this component's own step forward)
-  if (step === 'identity' && identityCheck === 'pin' && identityPin.length === 4 && !saving) {
+  if (step === 'identity' && identityCheck === 'pin' && identityPin.length === currentLength && !saving) {
     setIdentityError(null)
     setStep('enter')
   }
@@ -116,9 +121,9 @@ export function PinSetupModal({ open, onClose, onSetPin, identityCheck = null, o
   // Pin completion logic — must be before any conditional return.
   // It drives timers and the async save, so it stays an effect.
   useEffect(() => {
-    if (pin.length !== 4 || saving || step === 'success' || step === 'identity') return
+    if (pin.length !== PIN_LENGTH || saving || step === 'success' || step === 'identity') return
     if (step === 'enter') {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- reacts to the 4th digit, then timers/save
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reacts to the last digit, then timers/save
       setFirst(pin)
       setTimeout(() => { setStep('confirm'); setPin('') }, 150)
     } else {
@@ -150,7 +155,7 @@ export function PinSetupModal({ open, onClose, onSetPin, identityCheck = null, o
 
   const { panelRef, titleId, dialogProps } = useModalA11y({
     open, resetKey: step,
-    onClose: saving || step === 'success' ? undefined : () => handleClose(),
+    onClose: required || saving || step === 'success' ? undefined : () => handleClose(),
     initialFocus: step === 'identity' && identityCheck === 'password' ? 'field' : 'heading',
   })
 
@@ -230,7 +235,7 @@ export function PinSetupModal({ open, onClose, onSetPin, identityCheck = null, o
                 <p style={{ fontSize: 13, color: 'var(--text3)', textAlign: 'center' }}>{t.pin.identityPinHint}</p>
                 {identityError && <p style={{ fontSize: 13, color: '#f87171', margin: 0, textAlign: 'center' }}>{identityError}</p>}
                 <div style={{ display: 'flex', gap: 16 }} className={shake ? 'pin-shake' : ''}>
-                  {[0,1,2,3].map(i => (
+                  {Array.from({ length: currentLength }, (_, i) => (
                     <div key={i} style={{
                       width: 16, height: 16, borderRadius: '50%',
                       background: identityPin.length > i ? 'var(--violet)' : 'transparent',
@@ -247,7 +252,7 @@ export function PinSetupModal({ open, onClose, onSetPin, identityCheck = null, o
                         onClick={() => {
                           if (saving) return
                           if (k === '⌫') { setIdentityPin(p => p.slice(0, -1)); return }
-                          if (identityPin.length < 4) setIdentityPin(p => p + k)
+                          if (identityPin.length < currentLength) setIdentityPin(p => p + k)
                         }}
                         style={{
                           width: 64, height: 64, borderRadius: '50%',
@@ -280,18 +285,18 @@ export function PinSetupModal({ open, onClose, onSetPin, identityCheck = null, o
   }
 
   const title = step === 'enter' ? t.pin.enterNew : t.pin.confirm
-  const sub = step === 'enter' ? t.pin.choose : t.pin.confirmDesc
+  const sub = step === 'enter' ? (required ? t.pin.upgrade : t.pin.choose) : t.pin.confirmDesc
 
   return (
-    <div className="dlg-overlay fade-in" onClick={e => { if (e.target === e.currentTarget) handleClose() }}>
+    <div className="dlg-overlay fade-in" onClick={e => { if (e.target === e.currentTarget && !required) handleClose() }}>
       <div ref={panelRef} {...dialogProps} className="dlg dlg-in" style={{ maxWidth: 340 }}>
-          <DialogHeader title={title} titleId={titleId} onClose={handleClose} />
+          <DialogHeader title={title} titleId={titleId} onClose={required ? undefined : handleClose} />
 
         <div style={{ padding: '8px 0 12px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 32 }}>
           <p style={{ fontSize: 13, color: 'var(--text3)', textAlign: 'center' }}>{sub}</p>
 
           <div style={{ display: 'flex', gap: 16 }} className={shake ? 'pin-shake' : ''}>
-            {[0,1,2,3].map(i => (
+            {Array.from({ length: PIN_LENGTH }, (_, i) => (
               <div key={i} style={{
                 width: 16, height: 16, borderRadius: '50%',
                 background: pin.length > i ? 'var(--violet)' : 'transparent',
@@ -309,7 +314,7 @@ export function PinSetupModal({ open, onClose, onSetPin, identityCheck = null, o
                   onClick={() => {
                     if (saving) return
                     if (k === '⌫') { setPin(p => p.slice(0, -1)); return }
-                    if (pin.length < 4) setPin(p => p + k)
+                    if (pin.length < PIN_LENGTH) setPin(p => p + k)
                   }}
                   style={{
                     width: 64, height: 64, borderRadius: '50%',

@@ -43,6 +43,8 @@ export const users = pgTable("users", {
   badges: text("badges").array().default(sql`ARRAY[]::text[]`).notNull(),
   lastLoginAt: timestamp("last_login_at"),
   pinHash: varchar("pin_hash", { length: 255 }),
+  /** Digits of the PIN; null = set before 6 digits became the rule, 4 (migration 047) */
+  pinLength: integer("pin_length"),
   defaultPage: varchar("default_page", { length: 50 }).default("dashboard"),
   currencyFormat: varchar("currency_format", { length: 10 }).default("sk"),
   householdId: integer("household_id"),

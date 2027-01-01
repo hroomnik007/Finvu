@@ -12,6 +12,7 @@ import { reserveAttempt, clearFailures, pinKey, LOCKED_RESPONSE } from "../lib/l
 import { authError } from "../lib/authErrors";
 import { verifyGoogleAccessToken, FRESH_GOOGLE_TOKEN_MIN_EXPIRES_IN } from "../lib/googleToken";
 import { checkGoogleReauth } from "../lib/reauth";
+import { isNewPin, isPin, LEGACY_PIN_LENGTH } from "../lib/pinFormat";
 import {
   normalizeEmail,
   byEmail,
@@ -27,7 +28,8 @@ import {
 // Pre-login status check for the PIN login screen: lets the frontend tell
 // "this device was never bound to a PIN" apart from "wrong PIN" before the
 // user even types anything. Deliberately takes no email/identity input and
-// returns nothing but a boolean — it must be indistinguishable for a
+// returns nothing but a boolean (plus, to a bound device only, how many digits
+// its PIN has) — it must be indistinguishable for a
 // nonexistent email, an account with no PIN set, and a foreign device, since
 // all three of those states, and "cookie present but expired/revoked",
 // collapse to the same false here. Does NOT slide the token's expiry or
@@ -41,18 +43,19 @@ export async function pinDeviceStatus(req: Request, res: Response): Promise<void
   // lookup instead of scanning (and comparing against) every device of every user.
   const tokenHash = await hashToken(token);
   const [row] = await db
-    .select({ id: pinDeviceTokens.id })
+    .select({ pinLength: users.pinLength })
     .from(pinDeviceTokens)
+    .innerJoin(users, eq(users.id, pinDeviceTokens.userId))
     .where(and(eq(pinDeviceTokens.tokenHash, tokenHash), gt(pinDeviceTokens.expiresAt, new Date())))
     .limit(1);
-  res.json({ deviceRegistered: !!row });
+  res.json(row ? { deviceRegistered: true, pinLength: row.pinLength ?? LEGACY_PIN_LENGTH } : { deviceRegistered: false });
 }
 
 export async function pinLogin(req: Request, res: Response): Promise<void> {
   const body = req.body as { email?: unknown; pin?: unknown };
   const email = normalizeEmail(body.email);
   const pin = body.pin;
-  if (!email || typeof pin !== 'string' || pin.length !== 4) {
+  if (!email || !isPin(pin)) {
     res.status(400).json(apiError("INVALID_REQUEST"));
     return;
   }
@@ -71,7 +74,7 @@ export async function pinLogin(req: Request, res: Response): Promise<void> {
   // signed in to the account — a live session stands in for a missing pinDevice
   // cookie, and the right PIN then binds the browser (below). A PIN from any
   // other browser is rejected outright, before the PIN is even compared — this
-  // is what turns "email + 4 digits from anywhere" into "email + 4 digits from
+  // is what turns "email + PIN from anywhere" into "email + PIN from
   // a device that was already trusted". Deliberately
   // does NOT count towards the PIN lockout: it reveals nothing about the
   // PIN itself, so penalizing it would let an attacker lock a legitimate user
@@ -118,7 +121,7 @@ export async function pinLogin(req: Request, res: Response): Promise<void> {
 export async function updatePin(req: AuthRequest, res: Response): Promise<void> {
   const userId = req.userId!;
   const { pin, currentPassword, currentPin, googleAccessToken } = req.body as { pin?: string; currentPassword?: string; currentPin?: string; googleAccessToken?: unknown };
-  if (!pin || typeof pin !== 'string' || pin.length !== 4 || !/^\d{4}$/.test(pin)) {
+  if (!isNewPin(pin)) {
     res.status(400).json(apiError("PIN_FORMAT"));
     return;
   }
@@ -141,7 +144,7 @@ export async function updatePin(req: AuthRequest, res: Response): Promise<void> 
       res.status(429).json(LOCKED_RESPONSE);
       return;
     }
-    const pinOk = typeof currentPin === 'string' && currentPin.length === 4 && await bcrypt.compare(currentPin, user.pinHash);
+    const pinOk = isPin(currentPin) && await bcrypt.compare(currentPin, user.pinHash);
     const pwOk = !pinOk && !!user.passwordHash && typeof currentPassword === 'string' && await bcrypt.compare(currentPassword, user.passwordHash);
     if (!pinOk && !pwOk) {
       res.status(401).json(apiError("REAUTH_FAILED"));
@@ -188,7 +191,7 @@ export async function updatePin(req: AuthRequest, res: Response): Promise<void> 
   } else {
     const pinHash = await bcrypt.hash(pin, env.BCRYPT_ROUNDS);
     const updated = await db.update(users).set({
-      pinHash, updatedAt: new Date(),
+      pinHash, pinLength: pin.length, updatedAt: new Date(),
     }).where(stillCurrent).returning({ id: users.id });
     if (updated.length === 0) { outdated(); return; }
     await clearFailures(pinKey(userId));
@@ -217,7 +220,7 @@ export async function removePin(req: AuthRequest, res: Response): Promise<void> 
       res.status(429).json(LOCKED_RESPONSE);
       return;
     }
-    const pinOk = typeof currentPin === 'string' && currentPin.length === 4 && await bcrypt.compare(currentPin, user.pinHash);
+    const pinOk = isPin(currentPin) && await bcrypt.compare(currentPin, user.pinHash);
     const pwOk = !pinOk && !!user.passwordHash && typeof currentPassword === 'string' && await bcrypt.compare(currentPassword, user.passwordHash);
     if (!pinOk && !pwOk) {
       res.status(401).json(apiError("REAUTH_FAILED"));

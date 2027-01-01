@@ -140,7 +140,7 @@ export async function deletePin(currentPassword?: string, currentPin?: string): 
 // pinDevice cookie at all? Lets the UI distinguish "never set up on this
 // device" from "wrong PIN" before the user types anything. No auth/identity
 // input — the cookie is sent automatically (withCredentials).
-export async function getPinDeviceStatus(): Promise<{ deviceRegistered: boolean }> {
+export async function getPinDeviceStatus(): Promise<{ deviceRegistered: boolean; pinLength?: number }> {
   const { data } = await apiClient.get('/api/auth/pin-device-status')
   return data
 }

@@ -60,6 +60,7 @@ import {
 import { authError } from "../lib/authErrors";
 import { verifyGoogleAccessToken, FRESH_GOOGLE_TOKEN_MIN_EXPIRES_IN } from "../lib/googleToken";
 import { checkGoogleReauth, verifyReauth } from "../lib/reauth";
+import { isPin } from "../lib/pinFormat";
 import { verifyPasskeyReauth } from "../lib/passkeyReauth";
 import {
   normalizeEmail,
@@ -308,6 +309,7 @@ export async function me(req: AuthRequest, res: Response): Promise<void> {
       openingBalance: users.openingBalance,
       onboardingBannerDismissed: users.onboardingBannerDismissed,
       pinHash: users.pinHash,
+      pinLength: users.pinLength,
       passwordHash: users.passwordHash,
       googleId: users.googleId,
     })
@@ -721,7 +723,7 @@ export async function googleAuth(req: Request, res: Response): Promise<void> {
       DEFAULT_CATEGORIES.map((c) => ({ ...c, userId: newUser.id, isDefault: true }))
     );
 
-    user = { ...newUser, passwordHash: null, googleId, emailVerified: true, verificationToken: null, verificationExpiresAt: null, resetToken: null, resetTokenExpiry: null, lastLoginAt: null, lastActiveAt: null, createdAt: new Date(), updatedAt: new Date(), monthlyEmailEnabled: false, monthlyEmailScope: 'personal', monthlyEmailHour: 9, monthlyEmailLastSent: null, onboardingComplete: false, currentStreak: 0, longestStreak: 0, lastActivityDate: null, badges: [], pinHash: null, defaultPage: 'dashboard', currencyFormat: 'sk', householdId: null, householdEnabled: false, savingsEnabled: false, theme: newUser.theme ?? 'dark', language: 'sk', trackingStartDate: null, openingBalance: '0', onboardingBannerDismissed: false, autoLockMinutes: null, country: null, isDeactivated: false };
+    user = { ...newUser, passwordHash: null, googleId, emailVerified: true, verificationToken: null, verificationExpiresAt: null, resetToken: null, resetTokenExpiry: null, lastLoginAt: null, lastActiveAt: null, createdAt: new Date(), updatedAt: new Date(), monthlyEmailEnabled: false, monthlyEmailScope: 'personal', monthlyEmailHour: 9, monthlyEmailLastSent: null, onboardingComplete: false, currentStreak: 0, longestStreak: 0, lastActivityDate: null, badges: [], pinHash: null, pinLength: null, defaultPage: 'dashboard', currencyFormat: 'sk', householdId: null, householdEnabled: false, savingsEnabled: false, theme: newUser.theme ?? 'dark', language: 'sk', trackingStartDate: null, openingBalance: '0', onboardingBannerDismissed: false, autoLockMinutes: null, country: null, isDeactivated: false };
   } else if (!user.googleId) {
     // Google just proved control of this mailbox. If the account was registered
     // with a password but never verified, whoever registered it may not be the
@@ -778,7 +780,7 @@ export async function deleteAccount(req: AuthRequest, res: Response): Promise<vo
     }
   } else if (body.pin !== undefined) {
     const PIN_FAIL = authError("INVALID_PIN");
-    if (!user.pinHash || typeof body.pin !== "string" || !/^\d{4}$/.test(body.pin)) {
+    if (!user.pinHash || !isPin(body.pin)) {
       res.status(401).json(PIN_FAIL);
       return;
     }
@@ -896,7 +898,7 @@ export async function deactivateAccount(req: AuthRequest, res: Response): Promis
       return
     }
   } else if (body.pin !== undefined) {
-    if (!user.pinHash || typeof body.pin !== "string" || !/^\d{4}$/.test(body.pin)) {
+    if (!user.pinHash || !isPin(body.pin)) {
       res.status(401).json(authError("INVALID_PIN"))
       return
     }

@@ -19,7 +19,7 @@ export const API_ERRORS = {
   WRONG_CURRENT_PASSWORD: "Incorrect current password.",
   CURRENT_PASSWORD_REQUIRED: "Enter your current password.",
   PASSWORD_CHANGE_UNAVAILABLE: "Password change is not available for this account type.",
-  PIN_FORMAT: "The PIN must be a 4-digit number.",
+  PIN_FORMAT: "The PIN must be a 6-digit number.",
   PIN_DEVICE_NOT_BOUND: "The PIN can only be used on a device where it has already been used.",
   REAUTH_REQUIRED: "Confirm your identity to continue.",
   REAUTH_FAILED: "Identity verification failed.",
