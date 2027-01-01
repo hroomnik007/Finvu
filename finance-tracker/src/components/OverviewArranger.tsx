@@ -1,16 +1,14 @@
-import { useEffect } from 'react'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useTranslation } from '../i18n'
 import { Toggle } from '../pages/settings/ui'
 import { moveCard, type OverviewCard, type OverviewLayout } from '../utils/overviewLayout'
 import { BottomSheet } from './BottomSheet'
-import { GlassCard } from './GlassCard'
 
 /**
  * "Usporiadať Prehľad": every card with arrows and a switch, applied at once.
- * A sheet on phones and narrow windows, a panel beside the cards on a wide one.
+ * The phone's sheet; the computer has OverviewBoard.
  */
-export function OverviewArranger({ layout, available, names, onChange, onClose, asPanel }: {
+export function OverviewArranger({ layout, available, names, onChange, onClose }: {
   layout: OverviewLayout
   /** Cards this account can show (Sporenie only when it is turned on) */
   available: OverviewCard[]
@@ -18,18 +16,10 @@ export function OverviewArranger({ layout, available, names, onChange, onClose, 
   names: Record<OverviewCard, string>
   onChange: (layout: OverviewLayout) => void
   onClose: () => void
-  asPanel: boolean
 }) {
   const { t } = useTranslation()
   const a = t.dashboard.arrange
   const listed = layout.order.filter(c => available.includes(c))
-
-  useEffect(() => {
-    if (!asPanel) return
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [asPanel, onClose])
 
   const body = (
     <>
@@ -65,13 +55,5 @@ export function OverviewArranger({ layout, available, names, onChange, onClose, 
     </>
   )
 
-  if (!asPanel) return <BottomSheet open onClose={onClose} title={a.title}>{body}</BottomSheet>
-  return (
-    <GlassCard radius={20} style={{ position: 'sticky', top: 20 }}>
-      <section aria-label={a.title}>
-        <h2 className="card-title" style={{ marginBottom: 8 }}>{a.title}</h2>
-        {body}
-      </section>
-    </GlassCard>
-  )
+  return <BottomSheet open onClose={onClose} title={a.title}>{body}</BottomSheet>
 }

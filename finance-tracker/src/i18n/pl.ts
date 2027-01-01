@@ -133,6 +133,10 @@ export const pl: Translations = {
       down: 'Niżej',
       show: 'Pokaż',
       done: 'Gotowe',
+      hint: 'Przeciągnij kartę do innej kolumny lub w inne miejsce. Oko ją ukrywa.',
+      reset: 'Domyślne',
+      hiddenCards: 'Ukryte',
+      noneHidden: 'brak kart',
     },
   },
   income: {

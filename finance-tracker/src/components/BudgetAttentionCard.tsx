@@ -48,7 +48,7 @@ export function BudgetAttentionCard({ title, parts, categories, empty, daysLeft,
   onOpenCategory: (categoryId: string) => void
 }) {
   const { t } = useTranslation()
-  const { formatAmount, formatAmountWhole, formatPair } = useFormatters()
+  const { formatAmount, formatAmountWhole, formatPair, formatPercent } = useFormatters()
   const key = (n: string) => n.trim().toLowerCase()
   const catOf = (b: BudgetAttentionItem) => categories.find(c => c.id === b.categoryId) ?? categories.find(c => key(c.name) === key(b.categoryName))
   const levelOf = (b: BudgetAttentionItem) => budgetLevel(b.spent, b.limit, limitIsFixedOnly(catOf(b)))
@@ -66,11 +66,11 @@ export function BudgetAttentionCard({ title, parts, categories, empty, daysLeft,
     : (inPlan(b) ? t.dashboard.fixedWaiting : t.dashboard.budgetLeft).replace('{amount}', formatAmount(b.limit - b.spent))
 
   // Under the ring what is left (minus = over the limit)
-  const figure = (b: BudgetAttentionItem): CategoryFigure => {
+  const figure = (b: BudgetAttentionItem, inShared: boolean): CategoryFigure => {
     const color = BUDGET_LEVEL_COLOR[levelOf(b)]
     const paid = inPlan(b) && cents(b.spent) >= cents(b.limit)
     return {
-      id: b.categoryId, name: b.categoryName, icon: catOf(b)?.icon, color: catOf(b)?.color ?? FALLBACK_COLOR, shared: catOf(b)?.shared,
+      id: b.categoryId, name: b.categoryName, icon: catOf(b)?.icon, color: catOf(b)?.color ?? FALLBACK_COLOR, shared: catOf(b)?.shared && !inShared,
       ...limitFigure(b.spent, b.limit, color),
       short: paid ? '✓' : formatAmountWhole(Math.round(b.limit - b.spent)),
       text: status(b), label: status(b), title: formatPair(b.spent, b.limit),
@@ -100,7 +100,8 @@ export function BudgetAttentionCard({ title, parts, categories, empty, daysLeft,
       : shown.length > 1 ? (left < 0 ? t.dashboard.budgetOwnOver : t.dashboard.budgetOwnLeft)
       : left < 0 ? t.dashboard.budgetOverTotal : daysLeft === undefined ? t.dashboard.budgetRemaining : t.dashboard.budgetLeftMonth
     return (
-      <div key={p.id} style={i > 0 ? { marginTop: 18, paddingTop: 18, borderTop: '1px solid var(--aurora-gline)' } : undefined}>
+      <div key={p.id} className="bp" style={{ ['--rows' as string]: Math.ceil(p.items.length / 2), ...(i > 0 && { marginTop: 18, paddingTop: 18, borderTop: '1px solid var(--aurora-gline)' }) }}>
+        <div className="bp-sum">
         <div className="quiet-line">{label}</div>
         <div className="big-sum" style={left < 0 ? { color: 'var(--aurora-over)' } : undefined}>{formatAmount(Math.abs(left))}</div>
         {split ? <div style={{ margin: '14px 0 10px', borderRadius: 99, overflow: 'hidden' }}><SplitBar parts={split} spent={spent} limit={limit} height={14} /></div> : (
@@ -114,16 +115,17 @@ export function BudgetAttentionCard({ title, parts, categories, empty, daysLeft,
         </div>
         {split && (
           <div style={{ marginTop: 8 }}>
-            {split.map(m => <span key={m.id} className="member-line"><i style={{ background: m.color }} /><span>{m.me ? t.expenses.categories.you : m.name}</span><b>{formatAmount(m.amount)}</b></span>)}
+            {split.map(m => <span key={m.id} className="member-line"><i style={{ background: m.color }} /><span>{m.me ? t.expenses.categories.you : m.name}</span><small>{formatPercent(spent > 0 ? Math.round((m.amount / spent) * 100) : 0)}</small><b>{formatAmount(m.amount)}</b></span>)}
           </div>
         )}
-        <div style={{ marginTop: 16 }}><CategoryTiles items={orderOf(p.items).map(figure)} /></div>
+        </div>
+        <div className="bp-tiles"><CategoryTiles items={orderOf(p.items).map(b => figure(b, !!split))} /></div>
       </div>
     )
   }
 
   return (
-    <GlassCard radius={20}>
+    <GlassCard radius={20} className={shown.length > 1 ? 'bp-card is-two' : 'bp-card'}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, minHeight: 28, marginBottom: 10 }}>
         <h3 className="card-title">{title}</h3>
         {chip && shown.length > 0 && (

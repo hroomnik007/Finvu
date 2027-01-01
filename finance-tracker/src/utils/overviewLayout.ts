@@ -3,14 +3,11 @@
 export const OVERVIEW_CARDS = ['balance', 'budget', 'savings', 'forecast', 'upcoming', 'categories', 'heatmap'] as const
 export type OverviewCard = typeof OVERVIEW_CARDS[number]
 
+/** The phone: one column, so an order is all there is. */
 export interface OverviewLayout { order: OverviewCard[]; hidden: OverviewCard[] }
 
-const DEFAULT_ORDER: Record<'phone' | 'desktop', OverviewCard[]> = {
-  phone: [...OVERVIEW_CARDS],
-  desktop: ['balance', 'categories', 'savings', 'budget', 'forecast', 'upcoming', 'heatmap'],
-}
-
-const keyOf = (wide: boolean) => (wide ? 'finvu_overview_desktop' : 'finvu_overview_phone')
+const PHONE_KEY = 'finvu_overview_phone'
+const DESKTOP_KEY = 'finvu_overview_desktop'
 const isCard = (v: unknown): v is OverviewCard => (OVERVIEW_CARDS as readonly unknown[]).includes(v)
 const cardsIn = (v: unknown): OverviewCard[] => (Array.isArray(v) ? [...new Set(v.filter(isCard))] : [])
 
@@ -19,21 +16,20 @@ function readJson(raw: string | null): { order?: unknown; hidden?: unknown } | n
 }
 
 /** Whatever was stored, every known card is in the order exactly once (a card added later goes to the end). */
-export function parseLayout(raw: string | null, wide: boolean): OverviewLayout {
-  const base = DEFAULT_ORDER[wide ? 'desktop' : 'phone']
+export function parseLayout(raw: string | null): OverviewLayout {
   const stored = readJson(raw)
   const order = cardsIn(stored?.order)
-  return { order: [...order, ...base.filter(c => !order.includes(c))], hidden: cardsIn(stored?.hidden) }
+  return { order: [...order, ...OVERVIEW_CARDS.filter(c => !order.includes(c))], hidden: cardsIn(stored?.hidden) }
 }
 
-export function loadLayout(wide: boolean): OverviewLayout {
+export function loadLayout(): OverviewLayout {
   let raw: string | null = null
-  try { raw = localStorage.getItem(keyOf(wide)) } catch { /* private mode */ }
-  return parseLayout(raw, wide)
+  try { raw = localStorage.getItem(PHONE_KEY) } catch { /* private mode */ }
+  return parseLayout(raw)
 }
 
-export function saveLayout(wide: boolean, layout: OverviewLayout): void {
-  try { localStorage.setItem(keyOf(wide), JSON.stringify(layout)) } catch { /* private mode */ }
+export function saveLayout(layout: OverviewLayout): void {
+  try { localStorage.setItem(PHONE_KEY, JSON.stringify(layout)) } catch { /* private mode */ }
 }
 
 /** Swaps a card with its neighbour among `available` (cards the account cannot show are skipped). */
@@ -44,30 +40,46 @@ export function moveCard(order: OverviewCard[], card: OverviewCard, dir: -1 | 1,
   return order.map(c => (c === card ? other : c === other ? card : c))
 }
 
-// Rough card heights on the desktop, only to choose the shortest column
-const HEIGHT: Record<OverviewCard, number> = { balance: 400, categories: 400, budget: 300, savings: 170, forecast: 170, upcoming: 300, heatmap: 380 }
+// ── Desktop: three columns. The budget spans the first two, above or under them;
+// savings are a low strip at the bottom of the page.
+export type ColumnCard = Exclude<OverviewCard, 'budget' | 'savings'>
+export interface DesktopLayout { columns: [ColumnCard[], ColumnCard[], ColumnCard[]]; budgetTop: boolean; hidden: OverviewCard[] }
 
-export interface DesktopColumns {
-  /** The two left columns, split into blocks by the two-column-wide budget */
-  left: { wide?: OverviewCard; columns: [OverviewCard[], OverviewCard[]] }[]
-  right: OverviewCard[]
+export const defaultDesktop = (): DesktopLayout => ({
+  columns: [['balance'], ['heatmap'], ['upcoming', 'forecast', 'categories']], budgetTop: false, hidden: [],
+})
+
+const isColumnCard = (c: OverviewCard): c is ColumnCard => c !== 'budget' && c !== 'savings'
+
+/** Every column card is in exactly one column; one that is missing goes back to its default column. */
+export function parseDesktop(raw: string | null): DesktopLayout {
+  const base = defaultDesktop()
+  const stored = readJson(raw) as { columns?: unknown; budgetTop?: unknown; hidden?: unknown } | null
+  const hidden = cardsIn(stored?.hidden)
+  // What was stored before the three columns (an order) keeps only its hidden cards
+  if (!Array.isArray(stored?.columns)) return { ...base, hidden }
+  const seen = new Set<OverviewCard>()
+  const columns = [0, 1, 2].map(i => cardsIn((stored.columns as unknown[])[i]).filter(isColumnCard).filter(c => !seen.has(c) && !!seen.add(c))) as DesktopLayout['columns']
+  base.columns.forEach((cards, i) => cards.forEach(c => { if (!seen.has(c)) columns[i].push(c) }))
+  return { columns, budgetTop: stored.budgetTop === true, hidden }
 }
 
-/** Cards in reading order, each into the shortest of three columns; the budget spans the first two. */
-export function desktopColumns(cards: OverviewCard[]): DesktopColumns {
-  const heights = [0, 0, 0]
-  const left: DesktopColumns['left'] = [{ columns: [[], []] }]
-  const right: OverviewCard[] = []
-  for (const card of cards) {
-    if (card === 'budget') {
-      heights[0] = heights[1] = Math.max(heights[0], heights[1]) + HEIGHT.budget
-      left.push({ wide: card, columns: [[], []] })
-      continue
-    }
-    const at = heights.indexOf(Math.min(...heights))
-    heights[at] += HEIGHT[card]
-    if (at === 2) right.push(card)
-    else left[left.length - 1].columns[at].push(card)
-  }
-  return { left, right }
+export function loadDesktop(): DesktopLayout {
+  let raw: string | null = null
+  try { raw = localStorage.getItem(DESKTOP_KEY) } catch { /* private mode */ }
+  return parseDesktop(raw)
+}
+
+export function saveDesktop(layout: DesktopLayout): void {
+  try { localStorage.setItem(DESKTOP_KEY, JSON.stringify(layout)) } catch { /* private mode */ }
+}
+
+/** Puts a card into a column before the card `before` (at its end without one). */
+export function placeCard(columns: DesktopLayout['columns'], card: ColumnCard, column: number, before?: ColumnCard): DesktopLayout['columns'] {
+  return columns.map((cards, i) => {
+    const rest = cards.filter(c => c !== card)
+    if (i !== column) return rest
+    const at = before ? rest.indexOf(before) : -1
+    return at < 0 ? [...rest, card] : [...rest.slice(0, at), card, ...rest.slice(at)]
+  }) as DesktopLayout['columns']
 }

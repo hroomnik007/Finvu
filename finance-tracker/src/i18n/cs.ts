@@ -133,6 +133,10 @@ export const cs: Translations = {
       down: 'Níž',
       show: 'Zobrazit',
       done: 'Hotovo',
+      hint: 'Přetáhni kartu do jiného sloupce nebo na jiné místo. Oko ji skryje.',
+      reset: 'Výchozí',
+      hiddenCards: 'Skryté',
+      noneHidden: 'žádná karta',
     },
   },
   income: {

@@ -54,7 +54,7 @@ export function BalanceCard({ month, year, scope, balance, income, expenses, loa
     return { key, income: own ? income : row?.income ?? 0, expense: own ? expenses : row?.expense ?? 0, off: key < start }
   })
   const top = axisTop(Math.max(0, ...bars.flatMap(b => [b.income, b.expense])))
-  const px = (n: number) => (n > 0 ? Math.max(3, (n / top) * CHART_HEIGHT) : 0)
+  const barHeight = (n: number) => (n > 0 ? `max(3px, ${(n / top) * 100}%)` : 0)
   const axisLabel = (n: number) => new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(n)
 
   const figure = mode === 'all' ? balance : mode === 'expense' ? expenses : income
@@ -122,8 +122,8 @@ export function BalanceCard({ month, year, scope, balance, income, expenses, loa
             return (
               <button key={b.key} type="button" aria-pressed={on} aria-label={label} title={label} disabled={b.off} onClick={() => { if (!on) onMonthChange(m, y) }}>
                 <span className="month-bars-pair">
-                  <i style={{ height: px(b.income), background: 'var(--aurora-in)', opacity: mode === 'expense' ? 0.18 : 1 }} />
-                  <i style={{ height: px(b.expense), background: 'var(--aurora-out)', opacity: mode === 'income' ? 0.18 : 1 }} />
+                  <i style={{ height: barHeight(b.income), background: 'var(--aurora-in)', opacity: mode === 'expense' ? 0.18 : 1 }} />
+                  <i style={{ height: barHeight(b.expense), background: 'var(--aurora-out)', opacity: mode === 'income' ? 0.18 : 1 }} />
                 </span>
                 <span className="month-bars-label">{t.monthsShort[m - 1]}</span>
               </button>

@@ -133,6 +133,10 @@ export const hu: Translations = {
       down: 'Lejjebb',
       show: 'Megjelenítés',
       done: 'Kész',
+      hint: 'Húzd a kártyát másik oszlopba vagy helyre. A szem elrejti.',
+      reset: 'Alapértelmezett',
+      hiddenCards: 'Rejtett',
+      noneHidden: 'nincs kártya',
     },
   },
   income: {

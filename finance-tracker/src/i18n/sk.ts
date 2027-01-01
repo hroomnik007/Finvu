@@ -131,6 +131,10 @@ export const sk = {
       down: 'Nižšie',
       show: 'Zobraziť',
       done: 'Hotovo',
+      hint: 'Potiahni kartu do iného stĺpca alebo na iné miesto. Oko ju skryje.',
+      reset: 'Predvolené',
+      hiddenCards: 'Skryté',
+      noneHidden: 'žiadna karta',
     },
   },
   income: {

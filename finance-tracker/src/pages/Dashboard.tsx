@@ -40,16 +40,17 @@ import { useSavings } from '../hooks/useSavings'
 import { useHousehold } from '../hooks/useHousehold'
 import { MemberAvatar } from '../components/MemberAvatar'
 import type { Page } from '../App'
+import type { FixedExpense } from '../types'
 import { todayISO, toLocalISO } from '../utils/format'
 import { FirstRunChecklist } from '../components/FirstRunChecklist'
 import { OverviewArranger } from '../components/OverviewArranger'
-import { useMediaQuery } from '../hooks/useMediaQuery'
+import { OverviewBoard } from '../components/OverviewBoard'
+import { usePaymentsThatFit } from '../hooks/usePaymentsThatFit'
 import { useIsDesktop } from '../hooks/useIsDesktop'
 import { subscribeArrange } from '../utils/addFormEvents'
-import { desktopColumns, loadLayout, OVERVIEW_CARDS, saveLayout, type OverviewCard, type OverviewLayout } from '../utils/overviewLayout'
+import { loadDesktop, loadLayout, OVERVIEW_CARDS, saveDesktop, saveLayout, type DesktopLayout, type OverviewCard, type OverviewLayout } from '../utils/overviewLayout'
 
 const FALLBACK_COLOR = '#6b7280'
-const column: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }
 
 function catBg(color: string) {
   return color + '26'
@@ -75,13 +76,10 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
   const [heatmapOpen, setHeatmapOpen] = useState(false)
   // Which cards show and in what order: the phone and the computer keep their own
   const isWide = useIsDesktop()
-  const hasPanelRoom = useMediaQuery('(min-width: 1280px)')
-  const [layouts, setLayouts] = useState(() => ({ phone: loadLayout(false), desktop: loadLayout(true) }))
-  const layout = isWide ? layouts.desktop : layouts.phone
-  const changeLayout = (next: OverviewLayout) => {
-    saveLayout(isWide, next)
-    setLayouts(l => ({ ...l, [isWide ? 'desktop' : 'phone']: next }))
-  }
+  const [phoneLayout, setPhoneLayout] = useState(loadLayout)
+  const [desktopLayout, setDesktopLayout] = useState(loadDesktop)
+  const changePhoneLayout = (next: OverviewLayout) => { saveLayout(next); setPhoneLayout(next) }
+  const changeDesktopLayout = (next: DesktopLayout) => { saveDesktop(next); setDesktopLayout(next) }
   const [arranging, setArranging] = useState(false)
   const closeArranger = useCallback(() => setArranging(false), [])
   useEffect(() => subscribeArrange(() => setArranging(open => !open)), [])
@@ -201,14 +199,16 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
   // O8: one colour rule (utils/countdown): red overdue / today, amber tomorrow, else neutral
   const countdownBadge = (daysUntil: number) => countdownBadgeOf(daysUntil, t.expenses.fixed.countdown, locale)
 
-  const upcomingAll = useMemo(() => {
+  const { upcomingAll, upcomingNext } = useMemo(() => {
     const n = new Date()
     const today = new Date(n.getFullYear(), n.getMonth(), n.getDate())
     // Whole viewed month is before the real current month → everything in it is already paid
     const isPastMonth = year < n.getFullYear() || (year === n.getFullYear() && month < n.getMonth() + 1)
     const isFuture = year > n.getFullYear() || (year === n.getFullYear() && month > n.getMonth() + 1)
     const viewedYM = `${year}-${String(month).padStart(2, '0')}`
-    return allFixedExpenses
+    // The price valid in the month it falls due (a change may start next month)
+    const priceIn = (e: FixedExpense, ym: string) => [...(e.history ?? [])].reverse().find(h => h.from <= ym)?.amount ?? e.amount
+    const ofMonth = allFixedExpenses
       .filter(e => !isFuture || occursInMonth(e, month))
       .map(e => {
         // The real next due date: this month when the day is still ahead, otherwise
@@ -220,16 +220,27 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
           due = dueIn(today.getFullYear(), today.getMonth() + step)
         }
         const dueYM = `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, '0')}`
-        // The price valid in the month it falls due (a change may start next month)
-        const price = [...(e.history ?? [])].reverse().find(h => h.from <= dueYM)?.amount ?? e.amount
-        return { ...e, amount: isPastMonth ? e.amount : price, dueYM, dueDate: toLocalISO(due), daysUntil: Math.round((due.getTime() - today.getTime()) / 86400000), paid: isPastMonth, paidToday: !isPastMonth && due.getTime() === today.getTime() }
+        return { ...e, amount: isPastMonth ? e.amount : priceIn(e, dueYM), dueYM, dueDate: toLocalISO(due), daysUntil: Math.round((due.getTime() - today.getTime()) / 86400000), paid: isPastMonth, paidToday: !isPastMonth && due.getTime() === today.getTime() }
       })
       .filter(e => isPastMonth || !isEndedInMonth(e.endedOn, e.dueYM))
-      // Only payments of the viewed month — next month's never show here
+      // Only payments of the viewed month; the next month's are listed apart
       .filter(e => isPastMonth || e.dueYM === viewedYM)
       .sort((a, b) => isPastMonth ? a.dayOfMonth - b.dayOfMonth : a.daysUntil - b.daysUntil)
+    // Desktop, running month: when it has fewer payments left than fit, the next month's follow
+    const nextY = today.getMonth() === 11 ? today.getFullYear() + 1 : today.getFullYear()
+    const nextM = (today.getMonth() + 1) % 12 + 1
+    const nextYM = `${nextY}-${String(nextM).padStart(2, '0')}`
+    const ofNext = isPastMonth || isFuture ? [] : allFixedExpenses
+      .filter(e => occursInMonth(e, nextM) && !isEndedInMonth(e.endedOn, nextYM))
+      .map(e => {
+        const due = new Date(nextY, nextM - 1, Math.min(e.dayOfMonth, new Date(nextY, nextM, 0).getDate()))
+        return { ...e, amount: priceIn(e, nextYM), dueYM: nextYM, dueDate: toLocalISO(due), daysUntil: Math.round((due.getTime() - today.getTime()) / 86400000), paid: false, paidToday: false }
+      })
+      .sort((a, b) => a.daysUntil - b.daysUntil)
+    return { upcomingAll: ofMonth, upcomingNext: ofNext }
   }, [allFixedExpenses, year, month])
-  const upcomingFixed = upcomingAll.slice(0, 4)
+  const upcomingWide = [...upcomingAll, ...upcomingNext]
+  const [gridRef, paymentsShown] = usePaymentsThatFit(upcomingWide.length)
   // Still to pay in the real current month (all of them, not only the four shown).
   // Today's payment is already in the paid total (isFixedExpenseDue), so it is not
   // waiting any more: this sum equals the forecast's "ešte čaká".
@@ -343,7 +354,7 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
     />
   )
 
-  const upcomingCardOf = (max: number) => (
+  const upcomingCardOf = (upcomingFixed: typeof upcomingAll) => (
       <GlassCard radius={20}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 }}>
           <h3 className="card-title">{t.dashboard.upcomingPayments}</h3>
@@ -359,8 +370,8 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
         {upcomingFixed.length > 0 ? (
           // A flat list (rows split by a hairline) — a glass card per payment
           // nested in the glass panel cost the names their width ("365 inves…")
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            {upcomingFixed.slice(0, max).map((fe, i) => {
+          <div className="pay-list" style={{ display: 'flex', flexDirection: 'column' }}>
+            {upcomingFixed.map((fe, i) => {
               const badge = fe.paid ? { text: t.expenses.paid, color: 'var(--aurora-emerald)', bg: 'rgba(52,211,153,0.15)' }
                 : fe.paidToday ? { text: t.dashboard.paidToday, color: 'var(--aurora-emerald)', bg: 'color-mix(in srgb, var(--aurora-emerald) 15%, transparent)' }
                 : countdownBadge(fe.daysUntil)
@@ -369,7 +380,7 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
               const Icon = CATEGORY_ICON_MAP[cat?.icon ?? ''] ?? Tag
               const owner = familyView ? ownerOf(fe.ownerId) : undefined
               return (
-                <div key={fe.id ?? fe.label} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 0', borderTop: i > 0 ? '1px solid var(--aurora-gline)' : 'none' }}>
+                <div key={`${fe.id ?? fe.label}-${fe.dueYM}`} className="pay-row" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 0', borderTop: i > 0 ? '1px solid var(--aurora-gline)' : 'none' }}>
                   <div style={{ width: 32, height: 32, borderRadius: 10, background: catBg(color), display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     <Icon size={15} color={color} strokeWidth={1.8} />
                   </div>
@@ -481,8 +492,9 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
       : { label: t.dashboard.fcVarAll, amount: minus(isFutureMonth ? totalVariable : variableSoFar) },
     ...(isCurrentMonth ? [{ label: t.dashboard.fcVarRest, sub: t.dashboard.fcVarRestSub, amount: minus(variableRest), tone: 'estimate' as const }] : []),
   ]
-  const forecastCard = (
+  const forecastCardOf = (floating: boolean) => (
       <ForecastCard
+        floating={floating}
         title={isCurrentMonth || isFutureMonth ? t.dashboard.forecastTitle : t.dashboard.monthEnd}
         note={isCurrentMonth ? pluralText(daysInMonth - dayOfMonth, t.dashboard.daysLeft, locale) : undefined}
         rows={forecastRows}
@@ -496,8 +508,8 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
       />
   )
 
-  const savingsCard = user?.savings_enabled && savingsGoals.length > 0 && (
-    <SavingsCard goals={savingsGoals} onShowAll={() => onNavigate('savings')} onChanged={reloadSavings} />
+  const savingsCardOf = (wide: boolean) => user?.savings_enabled && savingsGoals.length > 0 && (
+    <SavingsCard wide={wide} goals={savingsGoals} onShowAll={() => onNavigate('savings')} onChanged={reloadSavings} />
   )
 
   // U11: days 1–7, under the hero, leads to the month close (hidden once opened or closed)
@@ -514,28 +526,35 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
     </GlassCard>
   )
 
-  const available = OVERVIEW_CARDS.filter(c => c !== 'savings' || !!savingsCard)
-  const shownIn = (l: OverviewLayout) => l.order.filter(c => available.includes(c) && !l.hidden.includes(c))
-  const phoneCards = shownIn(layouts.phone)
-  const desktopCards = shownIn(layouts.desktop)
+  const available = OVERVIEW_CARDS.filter(c => c !== 'savings' || !!savingsCardOf(false))
+  const phoneCards = phoneLayout.order.filter(c => available.includes(c) && !phoneLayout.hidden.includes(c))
+  const onDesktop = (c: OverviewCard) => available.includes(c) && !desktopLayout.hidden.includes(c)
   const phoneCard: Record<OverviewCard, React.ReactNode> = {
     balance: <><MonthSwipe>{heroSection}</MonthSwipe>{monthCloseStrip}</>,
     budget: budgetCard,
-    savings: savingsCard,
-    forecast: forecastCard,
-    upcoming: <>{upcomingCardOf(3)}{subscriptionHints}</>,
+    savings: savingsCardOf(false),
+    forecast: forecastCardOf(false),
+    upcoming: <>{upcomingCardOf(upcomingAll.slice(0, 3))}{subscriptionHints}</>,
     categories: mobileDonut,
     heatmap: mobileHeatmap,
   }
   const desktopCard: Record<OverviewCard, React.ReactNode> = {
     ...phoneCard,
     balance: <>{heroSection}{monthCloseStrip}{subscriptionHints}</>,
-    upcoming: upcomingCardOf(4),
+    upcoming: upcomingCardOf(upcomingWide.slice(0, paymentsShown)),
+    forecast: forecastCardOf(true),
+    savings: savingsCardOf(true),
     categories: pieChartCard,
     heatmap: heatmapCardOf(),
   }
-  const { left, right } = desktopColumns(desktopCards)
-  const stack = (cards: OverviewCard[]) => cards.map(c => <Fragment key={c}>{desktopCard[c]}</Fragment>)
+  // Each column is its own stack. Where one is shorter, the chart, the calendar, the
+  // budget tiles and the payments take the difference (index.css, .ov)
+  const [colA, colB, colC] = desktopLayout.columns.map(cards => cards.filter(onDesktop))
+  const stack = (cards: OverviewCard[]) => (
+    <div className="ov-col">{cards.map(c => <div key={c} className={`ov-item ov-${c}`}>{desktopCard[c]}</div>)}</div>
+  )
+  const pair = [colA, colB].filter(cards => cards.length > 0)
+  const wideBudget = onDesktop('budget') && <div className="ov-item ov-budget">{desktopCard.budget}</div>
   const cardNames: Record<OverviewCard, string> = {
     balance: t.dashboard.balance,
     budget: t.dashboard.budget,
@@ -545,10 +564,6 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
     categories: isWide ? t.dashboard.expensesByCategory : topSpendingTitle,
     heatmap: t.dashboard.heatmapTitle,
   }
-  const arranger = (
-    <OverviewArranger layout={layout} available={available} names={cardNames} onChange={changeLayout} onClose={closeArranger} asPanel={hasPanelRoom} />
-  )
-
   return (
     <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
     <PageHead top={0} side={0} summary={dashLoading || dashFailed ? undefined : formatAmount(heroBalance)} />
@@ -591,29 +606,23 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
       {/* ════════════════════════════════════════
           DESKTOP LAYOUT
       ════════════════════════════════════════ */}
-      {/* Three columns, each its own stack, so cards of different heights leave no holes */}
-      <div className="hidden lg:flex items-start w-full" style={{ gap: 16 }}>
-        <div className="grid items-start" style={{ flex: 1, minWidth: 0, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 16 }}>
-          {/* The budget is two columns wide: its tiles need the room */}
-          <div style={{ ...column, gridColumn: 'span 2' }}>
-            {!desktopCards.includes('balance') && <>{monthCloseStrip}{subscriptionHints}</>}
-            {left.map(({ wide, columns: [a, b] }) => (
-              <Fragment key={wide ?? 'top'}>
-                {wide && desktopCard[wide]}
-                {a.length + b.length > 0 && (
-                  <div className="grid items-start" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 16 }}>
-                    <div style={column}>{stack(a)}</div>
-                    <div style={column}>{stack(b)}</div>
-                  </div>
-                )}
-              </Fragment>
-            ))}
-          </div>
-          <div style={column}>{stack(right)}</div>
+      <div ref={gridRef} className="ov hidden lg:flex">
+        {arranging && isWide && <OverviewBoard layout={desktopLayout} available={available} names={cardNames} onChange={changeDesktopLayout} onClose={closeArranger} />}
+        {/* The notices keep a place when the card they follow is hidden */}
+        {!onDesktop('balance') && <>{monthCloseStrip}{subscriptionHints}</>}
+        <div className="ov-main">
+          {(pair.length > 0 || wideBudget) && (
+            <div className={colC.length > 0 ? 'ov-left' : 'ov-left is-alone'}>
+              {desktopLayout.budgetTop && wideBudget}
+              {pair.length > 0 && <div className={pair.length > 1 ? 'ov-pair' : 'ov-pair is-one'}>{pair.map(cards => <Fragment key={cards[0]}>{stack(cards)}</Fragment>)}</div>}
+              {!desktopLayout.budgetTop && wideBudget}
+            </div>
+          )}
+          {colC.length > 0 && stack(colC)}
         </div>
-        {arranging && hasPanelRoom && <div style={{ width: 330, flexShrink: 0, alignSelf: 'stretch' }}>{arranger}</div>}
+        {onDesktop('savings') && desktopCard.savings}
       </div>
-      {arranging && !hasPanelRoom && arranger}
+      {arranging && !isWide && <OverviewArranger layout={phoneLayout} available={available} names={cardNames} onChange={changePhoneLayout} onClose={closeArranger} />}
 
     </div>
     </div>

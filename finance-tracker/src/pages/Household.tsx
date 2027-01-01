@@ -98,7 +98,9 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
   const [leavePending, setLeavePending] = useState(false)
   // Members whose "Rozdelenie výdavkov" shows every category, not only the top four
   const [breakdownOpen, setBreakdownOpen] = useState<Set<string>>(new Set())
+  // Side by side (desktop) all members open and close together, so no card is just stretched
   const toggleBreakdown = (id: string) => setBreakdownOpen(prev => {
+    if (!isPhone) return new Set(prev.has(id) ? [] : householdData?.members.map(m => m.id))
     const next = new Set(prev)
     if (next.has(id)) next.delete(id); else next.add(id)
     return next

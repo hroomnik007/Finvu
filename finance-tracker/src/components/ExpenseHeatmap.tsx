@@ -107,7 +107,7 @@ export function ExpenseHeatmap({ expenses, month, year, categories = [], onNavig
         ))}
       </div>
       {/* Beside a taller donut card the weeks grow (up to 62 px) instead of leaving a hole */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gridAutoRows: 'minmax(34px, 1fr)', gap: 5, flex: '1 1 auto', maxHeight: Math.ceil((leadingBlanks + daysInMonth) / 7) * 67 }}>
+      <div className="heat-weeks" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gridAutoRows: 'minmax(34px, 1fr)', gap: 5, flex: '1 1 auto', maxHeight: Math.ceil((leadingBlanks + daysInMonth) / 7) * 67 }}>
         {Array.from({ length: leadingBlanks }, (_, i) => <div key={`blank-${i}`} />)}
         {Array.from({ length: daysInMonth }, (_, i) => {
           const day = i + 1

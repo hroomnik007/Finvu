@@ -736,6 +736,8 @@ input[type=number] { -moz-appearance: textfield; }
 .card-link { padding: 0; border: none; background: transparent; color: var(--aurora-lo); font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 /* One-line row that unfolds the rest of a card */
 .fold-btn { padding: 0; }
+.bp-tiles { margin-top: 16px; }
+.bp .member-line small { display: none; }
 /* Budget screens (owner, 2026-12-30): one large sum, short category rows, a detail under the tapped one */
 .big-sum { font-family: 'Outfit', sans-serif; font-size: 36px; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--aurora-hi); }
 .quiet-line { font-family: 'Manrope', sans-serif; font-size: 14px; color: var(--aurora-lo); font-variant-numeric: tabular-nums; }
@@ -1604,4 +1606,80 @@ html.has-session .boot-user { display: flex; }
   .hh-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; position: sticky; top: var(--side-top, 20px); }
   .hh-members { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hh-side .split-card { display: flex; align-items: stretch; gap: 14px; }
+}
+
+/* ── Desktop Prehľad (P1, 2027-01-01) ──────────────────────────────────────
+   Two columns with the budget across them + a third one. Columns end level: the
+   difference goes to the bars, the calendar cells, the budget tiles and the
+   payment rows, never to blank space. */
+@media (min-width: 1024px) {
+  .ov { flex-direction: column; gap: 16px; width: 100%; }
+  .ov-main { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .ov-left { grid-column: span 2; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .ov-left.is-alone { grid-column: 1 / -1; }
+  .ov-pair { flex: 1 1 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .ov-pair.is-one { grid-template-columns: minmax(0, 1fr); }
+  /* Own heights, while usePaymentsThatFit counts */
+  .ov.is-measuring .ov-main, .ov.is-measuring .ov-pair { align-items: start; }
+  .ov-col, .ov-item { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .ov-item { flex: 0 0 auto; }
+  .ov-balance, .ov-heatmap, .ov-upcoming, .ov-budget:has(.budget-tile),
+  .ov-col:not(:has(.ov-balance, .ov-heatmap, .ov-upcoming)) > .ov-item:last-child { flex-grow: 1; }
+
+  .ov-balance > .hero-card { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .ov-balance > .hero-card > div, .ov-balance > .hero-card > div > div { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .ov-balance .month-bars { flex: 1 0 auto; }
+  .ov-balance .month-bars-pair { flex: 1 0 auto; height: auto; min-height: var(--bars-h); }
+  .ov-balance .month-bars-axis { height: auto; bottom: 31px; }
+
+  .ov-heatmap > .glass-card, .ov-categories > .glass-card { flex: 1 0 auto; height: auto !important; }
+  .ov-heatmap .heat-weeks { max-height: none !important; }
+
+  .ov-upcoming > .glass-card { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .ov-upcoming .pay-list, .ov-upcoming .pay-row { flex: 1 0 auto; }
+
+  .ov-budget > .glass-card { flex: 1 0 auto; display: flex; flex-direction: column; }
+  /* Every row of tiles takes the same share */
+  .ov-budget .bp { flex: var(--rows) 0 auto; display: flex; flex-direction: column; }
+  .ov-budget .bp-tiles { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .ov-budget .budget-tiles { flex: 1 0 auto; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+  .ov-budget .budget-tile { display: flex; flex-direction: column; justify-content: center; }
+  .ov-budget .budget-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+  .fc-float { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 8px); padding: 10px 16px 16px; border-radius: 20px; background: var(--aurora-panel); box-shadow: 0 0 0 1px var(--aurora-gline), 0 18px 44px rgba(0, 0, 0, .28); }
+
+  /* Usporiadať Prehľad: the same columns in small */
+  .board-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .board-head p { margin: 2px 0 0; font-family: 'Manrope', sans-serif; font-size: 13px; color: var(--aurora-faint); }
+  .board-head .soft-pill { padding: 0 20px; }
+  .board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .board-left { grid-column: span 2; display: flex; flex-direction: column; gap: 10px; }
+  .board-pair { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .board-column { display: flex; flex-direction: column; gap: 8px; min-height: 68px; padding: 10px; border-radius: 18px; box-shadow: inset 0 0 0 1px var(--aurora-gline); }
+  .board-spot { height: 48px; border-radius: 14px; border: 2px dashed var(--aurora-faint); }
+  .board-spot.is-over { border-color: var(--aurora-hi); }
+  .board-place { border-radius: 14px; outline: 2px dashed var(--aurora-hi); outline-offset: -2px; }
+  .board-place > * { opacity: 0; }
+  .board-hidden { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 14px; font-family: 'Manrope', sans-serif; font-size: 13px; color: var(--aurora-faint); }
+  .board-hidden .board-chip { padding-left: 14px; }
+}
+.board-chip { display: flex; align-items: center; height: 48px; border-radius: 14px; background: var(--aurora-soft); color: var(--aurora-hi); font-family: 'Manrope', sans-serif; font-size: 14px; font-weight: 600; }
+.board-chip.is-lifted { background: var(--aurora-card); box-shadow: 0 12px 30px rgba(0, 0, 0, .22); outline: 2px solid var(--aurora-hi); }
+.board-chip > button { height: 100%; display: flex; align-items: center; border: none; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.board-chip > button[role="switch"] { width: 48px; flex: none; justify-content: center; }
+.board-chip > .board-grip { flex: 1; min-width: 0; gap: 10px; padding: 0 0 0 14px; border-radius: 14px; text-align: left; cursor: grab; touch-action: none; }
+.board-grip > svg { flex: none; color: var(--aurora-faint); }
+.board-grip > span, .board-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board-chip > .board-name { flex: 1; min-width: 0; padding-left: 14px; }
+.board-hidden .board-chip > .board-name { padding-left: 0; }
+/* No room for the shared mark beside the name and the sum */
+@media (min-width: 1024px) and (max-width: 1279px) { .ov-budget .cat-row-name > svg { display: none !important; } }
+@media (min-width: 1280px) {
+  /* Two budgets: each sum stands left of its tiles */
+  .ov-budget .is-two .bp { display: grid; grid-template-columns: 178px minmax(0, 1fr); gap: 20px; }
+  .ov-budget .is-two .bp-tiles { margin-top: 0; }
+  .ov-budget .is-two .big-sum { font-size: 32px; }
+  .ov-budget .is-two .member-line { flex-wrap: wrap; gap: 0 7px; padding-top: 7px; font-size: 13px; color: var(--aurora-lo); }
+  .ov-budget .is-two .member-line small { display: inline; }
+  .ov-budget .is-two .member-line > b { flex-basis: 100%; font-family: 'Outfit', sans-serif; font-size: 15px; color: var(--aurora-hi); }
 }

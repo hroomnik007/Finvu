@@ -37,14 +37,20 @@ test('overview cards can be hidden, moved and brought back', async ({ page }) =>
   const open = page.getByRole('button', { name: 'Usporiadať Prehľad' }).locator('visible=true')
   await open.click()
   await page.getByRole('switch', { name: 'Zobraziť: Nadchádzajúce platby' }).click()
-  await page.getByRole('button', { name: 'Nižšie: Zostatok' }).click()
+  // The budget moves above the two columns, by keyboard
+  await page.getByRole('button', { name: 'Zmeniť poradie: Rozpočet' }).focus()
+  await page.keyboard.press('Space')
+  await expect(page.locator('.board-spot')).toHaveCount(1)
+  await page.keyboard.press('ArrowUp')
+  await expect(page.locator('.board-spot.is-over')).toHaveCount(1)
+  await page.keyboard.press('Space')
   await page.getByRole('button', { name: 'Hotovo' }).click()
   await expect(card).toHaveCount(0)
 
   await page.reload()
   await open.click()
   await expect(card).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Vyššie: Zostatok' })).toBeEnabled()
+  await expect(page.locator('.ov-left > :first-child')).toHaveClass(/ov-budget/)
   await page.getByRole('switch', { name: 'Zobraziť: Nadchádzajúce platby' }).click()
   await expect(card).toBeVisible()
 })
@@ -62,6 +68,13 @@ test.describe('phone', () => {
   })
 
   // Only the page body scrolls: a taller document pushed the top bar under the status bar
+  test('the phone arranges its cards with arrows', async ({ page }) => {
+    await login(page)
+    await page.getByRole('button', { name: 'Usporiadať Prehľad' }).locator('visible=true').click()
+    await page.getByRole('button', { name: 'Nižšie: Zostatok' }).click()
+    await expect(page.getByRole('button', { name: 'Vyššie: Zostatok' })).toBeEnabled()
+  })
+
   test('the yearly overview never scrolls the document itself', async ({ page }) => {
     await login(page)
     await page.evaluate("location.hash = 'annual'")

@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { GlassCard } from './GlassCard'
 import { useTranslation } from '../i18n'
+import { useDismiss } from '../hooks/useDismiss'
 
 export interface ForecastRow {
   label: string
@@ -23,6 +24,8 @@ interface ForecastCardProps {
   resultColor: string
   /** Under the result: the expected account balance on the last day. */
   end?: { label: string; text: string }
+  /** Desktop: the calculation opens over the cards below, nothing moves. */
+  floating?: boolean
 }
 
 /**
@@ -30,11 +33,13 @@ interface ForecastCardProps {
  * (income − fixed = left for everyday spending − variable so far − variable
  * still expected = result of the month). Every line follows the data.
  */
-export function ForecastCard({ title, note, rows, resultLabel, resultText, resultColor, end }: ForecastCardProps) {
+export function ForecastCard({ title, note, rows, resultLabel, resultText, resultColor, end, floating }: ForecastCardProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
+  const close = useCallback(() => setOpen(false), [])
+  useDismiss(floating && open ? '.fc-card' : null, close)
   return (
-    <GlassCard radius={20}>
+    <GlassCard radius={20} className="fc-card" style={floating ? { position: 'relative', zIndex: open ? 20 : undefined } : undefined}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
         <h3 className="card-title">{title}</h3>
         {note && <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', whiteSpace: 'nowrap' }}>{note}</span>}
@@ -44,11 +49,11 @@ export function ForecastCard({ title, note, rows, resultLabel, resultText, resul
         <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 28, fontWeight: 600, letterSpacing: '-0.3px', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', color: end ? 'var(--aurora-hi)' : resultColor }}>{end?.text ?? resultText}</span>
         {end && <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', color: resultColor }}>{t.dashboard.fcMonthChange.replace('{amount}', resultText)}</span>}
       </div>
-      <button type="button" className="fold-btn" aria-expanded={open} onClick={() => setOpen(o => !o)} style={{ marginBottom: open ? 0 : -10 }}>
+      <button type="button" className="fold-btn" aria-expanded={open} onClick={() => setOpen(o => !o)} style={{ marginBottom: open && !floating ? 0 : -10 }}>
         <span style={{ fontSize: 13, color: 'var(--aurora-lo)' }}>{t.dashboard.fcHow}</span>
         <ChevronDown size={16} aria-hidden style={{ transform: open ? 'rotate(180deg)' : 'none' }} />
       </button>
-      {open && <>
+      {open && <div className={floating ? 'fc-float' : undefined}>
       {rows.map(r => (
         <div
           key={r.label}
@@ -74,7 +79,7 @@ export function ForecastCard({ title, note, rows, resultLabel, resultText, resul
         <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-hi)' }}>{resultLabel}</span>
         <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 24, fontWeight: 700, color: resultColor, letterSpacing: '-0.3px', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{resultText}</span>
       </div>
-      </>}
+      </div>}
     </GlassCard>
   )
 }

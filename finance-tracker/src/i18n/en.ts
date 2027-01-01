@@ -133,6 +133,10 @@ export const en: Translations = {
       down: 'Move down',
       show: 'Show',
       done: 'Done',
+      hint: 'Drag a card to another column or place. The eye hides it.',
+      reset: 'Default',
+      hiddenCards: 'Hidden',
+      noneHidden: 'no card',
     },
   },
   income: {
