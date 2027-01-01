@@ -108,7 +108,7 @@ export function useIncomes(month?: number, year?: number, scope: DataScope = 'pe
   const qc = useQueryClient()
   const qKey = incomeQueryKey(month, year, trackingStartOf(user), scope)
 
-  const { data: incomesAll, isLoading, isError, refetch } = useQuery({
+  const { data: incomesAll, isLoading, isLoadingError: isError, refetch } = useQuery({
     queryKey: qKey,
     queryFn: () => fetchIncomes(month, year, trackingStartOf(user), scope),
     enabled: !!user,

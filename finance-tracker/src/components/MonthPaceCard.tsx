@@ -5,7 +5,7 @@ import { useTranslation } from '../i18n'
 import { useFormatters } from '../hooks/useFormatters'
 import { fetchVariableExpenses, variableExpenseQueryKey } from '../hooks/useVariableExpenses'
 import { recentMonths } from '../utils/entryDefaults'
-import { monthPace, type PaceMonth } from '../utils/monthPace'
+import { comparedDay, monthPace, type PaceMonth } from '../utils/monthPace'
 import { FOLD_CARD_PADDING } from '../utils/foldCard'
 import type { VariableExpense } from '../types'
 import { FoldHead } from './FoldHead'
@@ -75,8 +75,10 @@ export function MonthPaceCard({ month, year, scope, expenses, loading, match, ch
 
   const pace = monthPace(rows, average ? all : [previous!], day, days)
   const prevIndex = earlier[0][0] - 1
+  // The average has no month of its own, so it keeps today's number
+  const shownDay = average ? day : comparedDay(day, days, previous!.days)
   const fill = (s: string) => s
-    .replace('{day}', String(day))
+    .replace('{day}', String(shownDay))
     .replace('{n}', String(all.length))
     .replace('{monthTo}', p.monthsTo[prevIndex])
     .replace('{monthIn}', t.dashboard.monthsIn[prevIndex])

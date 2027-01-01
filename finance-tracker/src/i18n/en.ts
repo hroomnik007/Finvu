@@ -979,9 +979,9 @@ export const en: Translations = {
   },
   csv: {
     title: 'Import statement',
-    dragHere: 'Drop CSV here',
+    dragHere: 'Drop CSV or XML here',
     dragHerePdf: 'Drop PDF here',
-    dragHereCsvOrPdf: 'Drop CSV or PDF here',
+    dragHereCsvOrPdf: 'Drop CSV, PDF or XML here',
     orClick: 'or click to select file',
     noValidRecords: 'No valid records found. Please check the file format.',
     tooManyRows: 'CSV contains more than 500 rows. First 500 will be imported.',

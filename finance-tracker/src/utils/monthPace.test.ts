@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { averageLine, cumulativeByDay, monthPace } from './monthPace'
+import { averageLine, comparedDay, cumulativeByDay, monthPace } from './monthPace'
 
 const row = (date: string, amount: number) => ({ date, amount })
 
@@ -33,5 +33,16 @@ describe('monthPace', () => {
   })
   it('cent rounding leaves no difference', () => {
     expect(monthPace([row('2026-12-01', 0.1), row('2026-12-01', 0.2)], [{ days: 30, rows: [row('2026-11-01', 0.3)] }], 5, 31).diff).toBe(0)
+  })
+})
+
+describe('comparedDay', () => {
+  it('never names a day the compared month does not have', () => {
+    expect(comparedDay(31, 31, 30)).toBe(30) // 31 December against November
+    expect(comparedDay(29, 31, 28)).toBe(28) // 29 March against February
+    expect(comparedDay(18, 31, 30)).toBe(18)
+  })
+  it('on the last day names the end of a longer month, which the figure includes', () => {
+    expect(comparedDay(28, 28, 31)).toBe(31)
   })
 })
