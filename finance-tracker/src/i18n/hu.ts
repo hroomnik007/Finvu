@@ -979,9 +979,9 @@ export const hu: Translations = {
   },
   csv: {
     title: 'Kivonat importálása',
-    dragHere: 'Húzd ide a CSV-t',
+    dragHere: 'Húzd ide a CSV-t vagy XML-t',
     dragHerePdf: 'Húzd ide a PDF-et',
-    dragHereCsvOrPdf: 'Húzd ide a CSV-t vagy PDF-et',
+    dragHereCsvOrPdf: 'Húzd ide a CSV-t, PDF-et vagy XML-t',
     orClick: 'vagy kattints a fájl kiválasztásához',
     noValidRecords: 'Nem találhatók érvényes rekordok. Ellenőrizd a fájl formátumát.',
     tooManyRows: 'A CSV több mint 500 sort tartalmaz. Az első 500 sor kerül importálásra.',

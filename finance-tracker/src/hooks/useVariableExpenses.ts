@@ -64,7 +64,7 @@ export function useVariableExpenses(month?: number, year?: number, scope: DataSc
   const { user } = useAuth()
   const qc = useQueryClient()
 
-  const { data: variableExpensesAll, isLoading, isError, refetch } = useQuery({
+  const { data: variableExpensesAll, isLoading, isLoadingError: isError, refetch } = useQuery({
     queryKey: variableExpenseQueryKey(month, year, scope),
     queryFn: () => fetchVariableExpenses(month, year, scope),
     enabled: !!user,

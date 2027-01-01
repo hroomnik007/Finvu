@@ -43,6 +43,14 @@ export interface Pace {
   diff: number
 }
 
+/**
+ * The day of the compared month the figure reaches: its last day when the viewed
+ * month is on its last day (fitDays ends there) or when it is the shorter one.
+ */
+export function comparedDay(day: number, days: number, comparedDays: number): number {
+  return day >= days ? comparedDays : Math.min(day, comparedDays)
+}
+
 /** `day` = the last day that counts: today, or the last day of a past month. */
 export function monthPace(rows: DatedAmount[], compared: PaceMonth[], day: number, days: number): Pace {
   const now = cumulativeByDay(rows, days).slice(0, day)

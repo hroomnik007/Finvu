@@ -185,7 +185,7 @@ export function useFixedExpenses(month?: number, year?: number, scope: DataScope
   const qc = useQueryClient()
   const qKey = fixedExpenseQueryKey(month, year, trackingStartOf(user), scope, includeEnded)
 
-  const { data: serverFixed, isLoading, isError, refetch } = useQuery({
+  const { data: serverFixed, isLoading, isLoadingError: isError, refetch } = useQuery({
     queryKey: qKey,
     queryFn: () => fetchFixedExpenses(month, year, trackingStartOf(user), scope, includeEnded),
     enabled: isAuthenticated,

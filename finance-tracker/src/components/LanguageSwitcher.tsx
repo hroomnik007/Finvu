@@ -73,6 +73,7 @@ export function LanguageSwitcher({ onLanguageChange, variant = 'compact' }: Lang
       <button
         ref={btnRef}
         type="button"
+        className={isCompact ? 'hit-44' : undefined}
         onClick={() => (open ? setOpen(false) : openDropdown())}
         style={{
           display: 'flex', alignItems: 'center', gap: 6,
