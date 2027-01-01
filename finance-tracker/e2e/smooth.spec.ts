@@ -123,3 +123,37 @@ test('a recurring income shows at once and comes back whole when the save fails'
   await expect(recurring).toHaveAttribute('aria-pressed', 'true')
   await expect(row).toHaveCount(0)
 })
+
+// The bar answers each tap at once, the page follows: no tap may get lost on the way
+test('two quick taps on the month arrow move two months', async ({ page }) => {
+  await login(page)
+  const month = page.getByRole('button', { name: /^Vybrať mesiac/ }).locator('visible=true').first()
+  const twice = (name: string) => page.evaluate(`{
+    const b = [...document.querySelectorAll('button[aria-label="${name}"]')].find(e => e.getClientRects().length)
+    b.click(); setTimeout(() => b.click(), 20)
+  }`)
+  const start = await month.innerText()
+  await twice('Nasledujúci mesiac')
+  // Two single steps back have to lead to the start, one is not enough
+  const back = page.getByRole('button', { name: 'Predchádzajúci mesiac' }).locator('visible=true').first()
+  await expect(month).not.toHaveText(start)
+  await page.waitForTimeout(500)
+  await back.click()
+  await page.waitForTimeout(500)
+  await expect(month).not.toHaveText(start)
+  await back.click()
+  await expect(month).toHaveText(start)
+})
+
+test('a closed dialog slides away and leaves the page usable', async ({ page }) => {
+  await login(page)
+  const add = page.getByRole('button', { name: 'Pridať záznam', exact: true }).locator('visible=true').first()
+  for (let i = 0; i < 2; i++) {
+    await add.click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.locator('.dlg-overlay')).toHaveCount(0)
+  }
+  await expect(page.locator('main')).not.toHaveAttribute('inert')
+})

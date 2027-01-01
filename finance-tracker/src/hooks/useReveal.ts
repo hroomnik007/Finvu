@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { reducedMotion } from '../utils/slideIn'
 
 /**
  * A card that unfolds near the bottom of the screen: once `open`, the page moves
@@ -12,7 +13,7 @@ export function useReveal<T extends HTMLElement>(open: boolean) {
     if (!open || !el) return
     const margin = getComputedStyle(el)
     const room = window.innerHeight - parseFloat(margin.scrollMarginTop) - parseFloat(margin.scrollMarginBottom)
-    el.scrollIntoView({ block: el.offsetHeight > room ? 'start' : 'nearest', behavior: 'smooth' })
+    el.scrollIntoView({ block: el.offsetHeight > room ? 'start' : 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' })
   }, [open])
   return ref
 }

@@ -184,7 +184,7 @@ export function AnnualPage({ scope, year, onYearChange }: { scope: 'personal' | 
           <Download size={14} /> {t.annual.export} <ChevronDown size={13} />
         </button>
         {exportOpen && (
-          <div role="menu" style={{ position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 30, minWidth: 200, padding: 6, borderRadius: 14, background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', boxShadow: 'var(--aurora-card-shadow)' }}>
+          <div role="menu" className="pop-in" style={{ position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 30, minWidth: 200, padding: 6, borderRadius: 14, background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', boxShadow: 'var(--aurora-card-shadow)' }}>
             {([
               [t.annual.exportPdf, t.annual.exportPdfSub, () => void exportPdf()],
               [t.annual.exportCsv, t.annual.exportCsvSub, exportCsv],

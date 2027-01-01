@@ -1,5 +1,6 @@
 import type { Page } from '../App'
 import { useTranslation } from '../i18n'
+import { useInstant } from '../hooks/useInstant'
 import { EXPENSE_MENU_PAGES } from '../utils/bottomNav'
 
 interface Props {
@@ -9,7 +10,8 @@ interface Props {
 
 // Switch between the three expense pages (Variable · Fixed ·
 // Categories): under the header on phones, next to the title on desktop (S1). The bottom "Výdavky" tab opens the first one directly.
-export function ExpenseTabs({ current, onChange }: Props) {
+export function ExpenseTabs({ current: page, onChange }: Props) {
+  const [current, go] = useInstant(page, onChange)
   const { t } = useTranslation()
   const label: Record<string, string> = {
     'variable-expenses': t.nav.variable,
@@ -26,7 +28,7 @@ export function ExpenseTabs({ current, onChange }: Props) {
             type="button"
             aria-current={on ? 'page' : undefined}
             className={on ? 'nav-pill is-active' : 'nav-pill'}
-            onClick={() => { if (!on) onChange(page) }}
+            onClick={() => { if (!on) go(page) }}
           >
             {label[page]}
           </button>

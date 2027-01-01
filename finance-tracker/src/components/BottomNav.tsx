@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Home, TrendingUp, Settings, Search, PiggyBank, MoreHorizontal, CalendarRange, Plus, Users } from 'lucide-react'
 import type { Page } from '../App'
 import { useTranslation } from '../i18n'
+import { useInstant } from '../hooks/useInstant'
 import { useAuth } from '../context/AuthContext'
 import { useScrollCollapse } from '../hooks/useScrollCollapse'
 import { activeBottomTab, BOTTOM_TABS, moreMenuPages, type BottomTabId } from '../utils/bottomNav'
@@ -20,7 +21,8 @@ const CardIcon = () => (
   </svg>
 )
 
-export function BottomNav({ current, onChange, onAdd }: BottomNavProps) {
+export function BottomNav({ current: page, onChange, onAdd }: BottomNavProps) {
+  const [current, show] = useInstant(page, onChange)
   const { t } = useTranslation()
   const { user } = useAuth()
   const householdEnabled = user?.household_enabled ?? false
@@ -98,7 +100,7 @@ export function BottomNav({ current, onChange, onAdd }: BottomNavProps) {
 
   function go(page: Page) {
     setOpenMenu(null)
-    onChange(page)
+    show(page)
   }
 
   const menu = openMenu && (
@@ -107,6 +109,7 @@ export function BottomNav({ current, onChange, onAdd }: BottomNavProps) {
       <div
         id="bottom-nav-menu-more"
         role="menu"
+        className="menu-in"
         aria-label={t.nav.more}
         style={submenuCardStyle}
       >

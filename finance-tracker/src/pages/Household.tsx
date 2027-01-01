@@ -7,6 +7,7 @@ import { usePersonColors } from '../hooks/usePersonColors'
 import { MemberAvatar } from '../components/MemberAvatar'
 import { BottomSheet } from '../components/BottomSheet'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { Reveal } from '../components/Reveal'
 import { GlassCard } from '../components/GlassCard'
 import { CategoryRings } from '../components/CategoryTiles'
 import { shareFigure } from '../utils/categoryFigure'
@@ -475,7 +476,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
                       <ChevronDown size={16} aria-hidden style={{ transform: open ? 'rotate(180deg)' : 'none' }} />
                     </button>
                   )}
-                  {exp > 0 && open && <CategoryRings items={ringsOf(catBreakdown, total)} />}
+                  {exp > 0 && open && <Reveal><CategoryRings items={ringsOf(catBreakdown, total)} /></Reveal>}
                 </div>
               )
             }
@@ -526,7 +527,7 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
                   return (
                     <>
                       <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-faint)', marginBottom: 8 }}>{ht.expenseBreakdown}</p>
-                      <CategoryRings items={ringsOf(open || catBreakdown.length <= 4 ? catBreakdown : catBreakdown.slice(0, 4), catTotal)} />
+                      <Reveal when={open}><CategoryRings items={ringsOf(open || catBreakdown.length <= 4 ? catBreakdown : catBreakdown.slice(0, 4), catTotal)} /></Reveal>
                       {catBreakdown.length > 4 && (
                         // Opens the rest of the categories in place
                         <button

@@ -13,6 +13,7 @@ import { clickable } from '../a11y/clickable'
 import { useFormatters } from '../hooks/useFormatters'
 import { useSettingsContext } from '../context/SettingsContext'
 import { EXPENSE_MENU_PAGES } from '../utils/bottomNav'
+import { useInstant } from '../hooks/useInstant'
 import { ExpenseTabs } from './ExpenseTabs'
 import { requestArrange } from '../utils/addFormEvents'
 import { firstMonthOf, monthIndex, stepMonth } from '../utils/monthRange'
@@ -44,7 +45,11 @@ interface TopbarProps {
   slotRef: (el: HTMLElement | null) => void
 }
 
-export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewChange, onOpenProfile, onOpenAdd, onNavigate, onToggleTheme, isDesktop, slotRef }: TopbarProps) {
+export function Topbar({ page, month: pageMonth, year: pageYear, onMonthChange, dashView: pageView, onDashViewChange, onOpenProfile, onOpenAdd, onNavigate, onToggleTheme, isDesktop, slotRef }: TopbarProps) {
+  // The bar answers the tap at once, the page under it follows
+  const [{ month, year }, goMonth] = useInstant({ month: pageMonth, year: pageYear }, next => onMonthChange(next.month, next.year))
+  const [dashView, goView] = useInstant(pageView, onDashViewChange)
+  const [lit, goPage] = useInstant(page, onNavigate)
   const { t } = useTranslation()
   const { user } = useAuth()
   const { formatLongDate } = useFormatters()
@@ -77,8 +82,7 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
   const canGoPrev = monthIndex(month, year) > monthIndex(minDate.month, minDate.year)
   const step = (dir: -1 | 1) => {
     if (dir < 0 && !canGoPrev) return
-    const next = stepMonth(month, year, dir)
-    onMonthChange(next.month, next.year)
+    goMonth(stepMonth(month, year, dir))
   }
 
   const logoMark = (size: number) => (
@@ -138,7 +142,7 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
       </button>
       {stepBtn(1)}
       {pickerOpen && (
-        <div role="dialog" className="on-panel" aria-label={t.common.chooseMonth} style={{
+        <div role="dialog" className="on-panel pop-in" aria-label={t.common.chooseMonth} style={{
           position: 'absolute', top: 'calc(100% + 6px)', ...(showToggle ? { left: 0 } : { right: 0 }), zIndex: 60, width: 264, padding: 12,
           borderRadius: 16, background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', boxShadow: 'var(--aurora-card-shadow)',
         }}>
@@ -163,7 +167,7 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
                   type="button"
                   disabled={off}
                   aria-current={on ? 'date' : undefined}
-                  onClick={() => { setPickerOpen(false); onMonthChange(i + 1, pickerYear) }}
+                  onClick={() => { setPickerOpen(false); goMonth({ month: i + 1, year: pickerYear }) }}
                   style={{
                     height: 36, borderRadius: 10, border: 'none', cursor: off ? 'default' : 'pointer',
                     fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: on ? 700 : 500,
@@ -189,7 +193,7 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
           type="button"
           className="hit-44"
           aria-pressed={dashView === v}
-          onClick={() => onDashViewChange(v)}
+          onClick={() => goView(v)}
           style={{
             height: 38, padding: '0 13px', borderRadius: 99, fontSize: 14, fontWeight: 700, border: 'none', cursor: 'pointer',
             background: dashView === v ? 'var(--aurora-fill)' : 'transparent',
@@ -272,12 +276,12 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
   // three expense pages share one pill, ExpenseTabs under the bar switch them
   const inExpenses = EXPENSE_MENU_PAGES.includes(page)
   const navItems: { page: Page; label: string; on: boolean }[] = [
-    { page: 'dashboard', label: t.nav.overview, on: page === 'dashboard' || page === 'month-close' },
-    { page: 'income', label: t.nav.income, on: page === 'income' },
-    { page: 'variable-expenses', label: t.nav.expenses, on: inExpenses },
-    ...(user?.savings_enabled ? [{ page: 'savings' as const, label: t.nav.savings, on: page === 'savings' }] : []),
-    { page: 'annual', label: t.nav.annual, on: page === 'annual' },
-    ...(householdEnabled ? [{ page: 'household' as const, label: t.nav.household, on: page === 'household' }] : []),
+    { page: 'dashboard', label: t.nav.overview, on: lit === 'dashboard' || lit === 'month-close' },
+    { page: 'income', label: t.nav.income, on: lit === 'income' },
+    { page: 'variable-expenses', label: t.nav.expenses, on: EXPENSE_MENU_PAGES.includes(lit) },
+    ...(user?.savings_enabled ? [{ page: 'savings' as const, label: t.nav.savings, on: lit === 'savings' }] : []),
+    { page: 'annual', label: t.nav.annual, on: lit === 'annual' },
+    ...(householdEnabled ? [{ page: 'household' as const, label: t.nav.household, on: lit === 'household' }] : []),
   ]
 
   const title: Partial<Record<Page, string>> = {
@@ -310,7 +314,7 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
               type="button"
               className={item.on ? 'nav-pill is-active' : 'nav-pill'}
               aria-current={item.on ? 'page' : undefined}
-              onClick={() => onNavigate(item.page)}
+              onClick={() => goPage(item.page)}
             >
               {item.label}
             </button>

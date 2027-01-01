@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronDown, Plus } from 'lucide-react'
 import { GlassCard } from './GlassCard'
+import { Reveal } from './Reveal'
 import { CategoryTiles, type CategoryFigure } from './CategoryTiles'
 import { memberFigure } from '../utils/categoryFigure'
 import { useFormatters } from '../hooks/useFormatters'
@@ -142,14 +143,14 @@ export function SharedCategoriesCard({ tiles, onShare, onUnshare }: Props) {
                 <ChevronDown size={16} aria-hidden style={{ transform: adding ? 'rotate(180deg)' : 'none' }} />
               </button>
               {adding && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 8 }}>
+                <Reveal><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 8 }}>
                   {others.map(x => (
                     <button key={x.id} type="button" className="soft-pill" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '0 14px', maxWidth: '100%' }} onClick={() => onShare(x.id)}>
                       <Plus size={15} aria-hidden style={{ flexShrink: 0 }} />
                       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.name}</span>
                     </button>
                   ))}
-                </div>
+                </div></Reveal>
               )}
             </>
           )}

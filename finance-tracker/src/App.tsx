@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef, lazy, Suspense } from 'react'
+import { useState, useEffect, useRef, useCallback, startTransition, lazy, Suspense } from 'react'
+import { smoothFolds } from './utils/smoothFold'
 import { PersonColorsProvider } from './components/PersonColorsProvider'
 import { modalStack } from './utils/modalA11y'
 import { useQueryClient } from '@tanstack/react-query'
@@ -120,6 +121,8 @@ function App() {
   // Fixed payments due today as a number on the installed app's icon
   useAppBadge()
   const [page, setPage] = useState<Page>(getPageFromHash)
+  // A tap: the page on screen stays (and the screen answers) until the new one is drawn
+  const navigate = useCallback((next: Page) => startTransition(() => setPage(next)), [])
   const [headSlot, setHeadSlot] = useState<HTMLElement | null>(null)
   type AuthPage = 'login' | 'register' | 'forgot-password' | 'reset-password' | 'verify-email' | 'privacy-policy'
 
@@ -291,6 +294,8 @@ function App() {
     return () => window.removeEventListener('hashchange', handler)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated])
+
+  useEffect(smoothFolds, [])
 
   // Keyboard shortcuts (listed in the command palette): N new expense,
   // P new income, / opens Hľadať (Topbar).
@@ -505,7 +510,7 @@ function App() {
       onDashViewChange={handleDashViewChange}
       onOpenProfile={origin => { setProfileOrigin(origin ?? null); setIsProfileOpen(true) }}
       onOpenAdd={addHere}
-      onNavigate={setPage}
+      onNavigate={navigate}
       onToggleTheme={handleToggleTheme}
       isDesktop={isDesktop}
       slotRef={setHeadSlot}
@@ -515,7 +520,7 @@ function App() {
     <>
       {topbar}
       <OfflineStatus />
-      {!isDesktop && EXPENSE_MENU_PAGES.includes(page) && <ExpenseTabs current={page} onChange={setPage} />}
+      {!isDesktop && EXPENSE_MENU_PAGES.includes(page) && <ExpenseTabs current={page} onChange={navigate} />}
     </>
   )
   const shell: Shell = {
@@ -567,7 +572,7 @@ function App() {
       <CommandPalette
         open={cmdPaletteOpen}
         onClose={() => setCmdPaletteOpen(false)}
-        onNavigate={(p) => { setPage(p); setCmdPaletteOpen(false) }}
+        onNavigate={(p) => { navigate(p); setCmdPaletteOpen(false) }}
         onAdd={(type) => { setPage(type === 'income' ? 'income' : 'variable-expenses'); setCmdPaletteOpen(false) }}
         onToggleTheme={() => { handleToggleTheme(); setCmdPaletteOpen(false) }}
         transactions={[
@@ -593,7 +598,7 @@ function App() {
           <Suspense fallback={<div style={{ flex: 1, overflowY: 'auto' }}><PageHead top={0} side={0} /></div>}>
           {page === 'dashboard' && (
             <Dashboard
-              month={month} year={year} onNavigate={setPage} dashView={dashView}
+              month={month} year={year} onNavigate={navigate} dashView={dashView}
               onMonthChange={(m, y) => handleMonthChange(m, y, 'dashboard')}
               budgetTemplateOffer={budgetTemplateOffered ? {
                 onOpen: () => setShowBudgetTemplate(true),
@@ -610,11 +615,11 @@ function App() {
           {page === 'fixed-expenses' && (
             <FixedExpensesPage month={month} year={year} />
           )}
-          {page === 'categories' && <CategoriesPage showToast={showToast} onNavigate={setPage} />}
+          {page === 'categories' && <CategoriesPage showToast={showToast} onNavigate={navigate} />}
           {/* Search always offers the household's members as a filter (no Moje / Rodinné switch here) */}
           {page === 'search' && <SearchPage scope={householdEnabled ? 'family' : 'personal'} />}
           {page === 'annual' && <AnnualPage scope={dashView} year={yearPick ?? now.getFullYear()} onYearChange={setYearPick} />}
-          {page === 'month-close' && <MonthClosePage onNavigate={setPage} onMonthChange={handleMonthChange} />}
+          {page === 'month-close' && <MonthClosePage onNavigate={navigate} onMonthChange={handleMonthChange} />}
           {(page === 'settings' || page === 'household') && (
             <div style={{ flex: 1, overflowY: 'auto' }}>
               {page === 'settings' && <PageHead top={0} side={0} />}
@@ -648,7 +653,7 @@ function App() {
       )}
 
       {/* Mobile bottom nav */}
-      {!isDesktop && <BottomNav current={page} onChange={setPage} onAdd={addHere} />}
+      {!isDesktop && <BottomNav current={page} onChange={navigate} onAdd={addHere} />}
 
       {showBudgetTemplate && (
         <Suspense fallback={null}>

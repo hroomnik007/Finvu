@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef } from 'react'
 import type { RefObject } from 'react'
 import { FIELD, FOCUSABLE, KEEP_SELECTOR, inertOutside, lockBodyScroll, modalStack, touchMayScroll, trapTarget } from '../utils/modalA11y'
 import type { InertNode, ScrollBox } from '../utils/modalA11y'
 import { modalHistory } from '../utils/modalHistory'
 import { sheetSwipe } from '../utils/sheetSwipe'
+import { dialogExit } from '../utils/dialogExit'
 
 export interface ModalA11yOptions {
   open: boolean
@@ -31,6 +32,10 @@ export function useModalA11y({ open, onClose, initialFocus = 'heading', role = '
   const titleId = useId()
   const latest = useRef({ onClose, initialFocus })
   useEffect(() => { latest.current = { onClose, initialFocus } })
+
+  useLayoutEffect(() => {
+    if (open && panelRef.current) return dialogExit(panelRef.current)
+  }, [open, resetKey])
 
   // Back closes the dialog, not the page behind it. A dialog that cannot be
   // dismissed (the PIN lock) stays out of the history.

@@ -68,6 +68,7 @@ test('the chosen month and year survive a reload, not a change of page', async (
   await page.reload()
   await expect(month).toHaveText(picked)
   await openFromMenu(page, 'Prehľad')
+  await expect(page.locator('main').getByText(/Celkový zostatok/).locator('visible=true').first()).toBeVisible()
   await openFromMenu(page, 'Príjmy')
   await expect(month).toHaveText(now)
 
