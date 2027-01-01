@@ -297,7 +297,7 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
                 // Search spans months/years, so the header also names the month.
                 const monthYear = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(new Date(group.date + 'T12:00:00'))
                 return (
-                    <DayCard key={group.date} dayNum={dayNum} weekday={`${weekday} · ${monthYear}`} full={full} summary={daySummary(group.items.filter(r => !r.isTransfer).length, signedAmount(group.total, formatAmount))}>
+                    <DayCard key={group.date} dayNum={dayNum} weekday={`${weekday} · ${monthYear}`} full={full} longDay summary={daySummary(group.items.filter(r => !r.isTransfer).length, signedAmount(group.total, formatAmount))}>
                       {group.items.map(r => {
                         const label = r.isFixed ? parseDescription(r.description, 1).label : r.description ?? ''
                         const income = r.type === 'income'
@@ -316,12 +316,12 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
                               const color = cat?.color ?? (income ? 'var(--aurora-emerald)' : '#9D84D4')
                               const Icon = cat ? (CATEGORY_ICON_MAP[cat.icon] ?? Tag) : income ? ArrowUp : Tag
                               return (
-                                <div style={{ width: 38, height: 38, borderRadius: 12, background: cat ? cat.color + '25' : 'color-mix(in srgb, ' + color + ' 15%, transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                <div className="row-icon" style={{ width: 38, height: 38, borderRadius: 12, background: cat ? cat.color + '25' : 'color-mix(in srgb, ' + color + ' 15%, transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                   <Icon size={17} color={color} strokeWidth={1.8} />
                                 </div>
                               )
                             })()}
-                            <div style={{ flex: 1, minWidth: 0 }}>
+                            <div className="row-text" style={{ flex: 1, minWidth: 0 }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)' }}>
                                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label || (r.isTransfer ? t.household.transfer : '—')}</span>
                                 {r.isFixed && <Repeat size={11} color="var(--aurora-faint)" aria-label={t.search.fixed} />}
@@ -330,7 +330,7 @@ export function SearchPage({ scope }: { scope: 'personal' | 'family' }) {
                                 <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.isTransfer ? transferNote(r.type, r.userId) : r.categoryName}</div>
                               )}
                             </div>
-                            <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 15, fontWeight: 700, color: r.isTransfer ? 'var(--aurora-lo)' : income ? 'var(--aurora-emerald)' : 'var(--aurora-expense)', whiteSpace: 'nowrap' }}>
+                            <div className="row-amount" style={{ fontFamily: "'Outfit', sans-serif", fontSize: 15, fontWeight: 700, color: r.isTransfer ? 'var(--aurora-lo)' : income ? 'var(--aurora-emerald)' : 'var(--aurora-expense)', whiteSpace: 'nowrap' }}>
                               {r.isTransfer ? '' : income ? '+' : '\u2212'}{formatAmount(r.amount)}
                             </div>
                           </DenseRow>

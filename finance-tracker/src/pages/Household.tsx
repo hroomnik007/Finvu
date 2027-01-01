@@ -34,6 +34,7 @@ import { parseDescription } from '../hooks/useFixedExpenses'
 import { DenseRow } from '../components/DenseList'
 import { limitIsFixedOnly } from '../utils/budgetLevel'
 import { useTransfers } from '../hooks/useTransfers'
+import { useStickySide } from '../hooks/useStickySide'
 import { chipColors } from '../utils/chip'
 
 const CAT_COLORS = ['#10B981', '#3B82F6', '#F59E0B', '#EC4899', '#A78BFA', '#F97316']
@@ -279,6 +280,8 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
     const withPct = rows.map(r => ({ ...r, sharedPct: pct(r.shared, sharedTotal), incomePct: pct(r.income, incomeTotal) }))
     return { rows: withPct, sharedTotal, incomeTotal }
   }, [householdData, stats, categoryTiles, memberColorOf])
+  const hasSide = !!whoPays || (householdData?.members.length ?? 0) > 1
+  const sideRef = useStickySide<HTMLDivElement>()
 
   if (!householdEnabled) {
     return (
@@ -399,9 +402,13 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
         )}
       </div>
 
+      {/* ── Desktop (D1): members and activity on the left, the household's figures beside them.
+          Phones: one column in the order of the cards' classes ── */}
+      <div className={hasSide ? 'hh-layout has-side' : 'hh-layout'}>
+      <div className="hh-main">
       {/* ── Member cards grid ── */}
       {householdData && (
-        <div className="grid grid-cols-1 lg:grid-cols-3" style={{ gap: 14 }}>
+        <div className="hh-members">
           {householdData.members.map(m => {
             const memberStats = stats?.per_member.find(p => p.user_id === m.id)
             const inc = memberStats?.income ?? 0
@@ -501,47 +508,12 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
               </GlassCard>
             )
           })}
-          {whoPays && (
-            // Own height in the grid row (stretched to the member cards it was half empty)
-            <GlassCard radius={22} style={{ alignSelf: 'start' }}>
-              <h3 className="card-title" style={{ marginBottom: 12 }}>{ht.whoPaysTitle}</h3>
-              {([['shared', ht.sharedSpend, whoPays.sharedTotal], ['income', ht.incomeShare, whoPays.incomeTotal]] as const).map(([kind, label, total]) => (
-                <div key={kind} style={{ marginBottom: kind === 'shared' ? 14 : 0 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', marginBottom: 6 }}>
-                    <span>{label}</span><span style={{ fontFamily: "'Outfit', sans-serif", color: 'var(--aurora-lo)' }}>{formatAmount(total)}</span>
-                  </div>
-                  <div style={{ display: 'flex', height: 10, borderRadius: 6, overflow: 'hidden', background: 'var(--aurora-gline)', opacity: kind === 'income' ? 0.75 : 1 }}>
-                    {whoPays.rows.map(r => <div key={r.id} style={{ width: `${kind === 'shared' ? r.sharedPct : r.incomePct}%`, background: r.color }} />)}
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', marginTop: 6, fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }}>
-                    {whoPays.rows.map(r => (
-                      <span key={r.id} style={{ whiteSpace: 'nowrap' }}>
-                        <b style={{ color: r.color }}>{r.name}</b> {formatAmount(kind === 'shared' ? r.shared : r.income)} · {formatPercent(kind === 'shared' ? r.sharedPct : r.incomePct)}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </GlassCard>
-          )}
         </div>
       )}
 
-      {/* ── Shared categories: family spend vs. the common limit, one row each ── */}
-      {householdData && householdData.members.length > 1 && (
-        <SharedCategoriesCard
-          tiles={categoryTiles}
-          onShare={id => setShareConfirmId(id)}
-          onUnshare={id => setUnshareId(id)}
-        />
-      )}
-
-      {/* ── N5: shared savings goals, only when one exists ── */}
-      <SharedGoalsCard goals={savingsGoals} colorOf={memberColorOf} />
-
       {/* ── Activity: one timeline by payment date (U9) + member filter (V4) ── */}
       {activityFeed.length > 0 && (
-        <div style={{ minWidth: 0 }}>
+        <div className="hh-activity">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
               <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 16, fontWeight: 600, color: 'var(--aurora-hi)', margin: 0 }}>{ht.activityLabel}</p>
             </div>
@@ -563,8 +535,8 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
               const counted = group.items.filter(x => !x.is_transfer)
               const net = counted.reduce((n, x) => n + (x.type === 'income' ? x.amount : -x.amount), 0)
               return (
-                <section key={group.date} className="dense-card is-day" style={{ marginBottom: 12 }}>
-                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, padding: '10px 14px 6px' }}>
+                <section key={group.date} className="dense-card is-day day-card">
+                  <div className="day-head">
                     <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 700, color: 'var(--aurora-hi)' }}>{dayTitle(group.date)}</span>
                     <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', whiteSpace: 'nowrap' }}>{counted.length > 1 ? `${net >= 0 ? '+' : '−'}${formatAmount(Math.abs(net))}` : ''}</span>
                   </div>
@@ -580,11 +552,11 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
                       return (
                         <DenseRow key={a.id}>
                           <MemberAvatar userId={a.created_by ?? 'unknown'} userName={name} size={34} avatarUrl={member?.avatar_url ?? null} />
-                          <div style={{ flex: 1, minWidth: 0 }}>
+                          <div className="row-text" style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{description}</div>
                             <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{meta}</div>
                           </div>
-                          <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 15, fontWeight: 700, color: a.is_transfer ? 'var(--aurora-lo)' : isIncome ? 'var(--aurora-emerald)' : 'var(--aurora-expense)', flexShrink: 0 }}>
+                          <span className="row-amount" style={{ fontFamily: "'Outfit', sans-serif", fontSize: 15, fontWeight: 700, color: a.is_transfer ? 'var(--aurora-lo)' : isIncome ? 'var(--aurora-emerald)' : 'var(--aurora-expense)', flexShrink: 0 }}>
                             {a.is_transfer ? '' : isIncome ? '+' : '−'}{formatAmount(a.amount)}
                           </span>
                         </DenseRow>
@@ -610,6 +582,46 @@ export function HouseholdPage({ month, year, showToast }: HouseholdPageProps) {
             )}
         </div>
       )}
+      </div>
+
+      {/* Desktop: the short card first, the shared categories can be many (owner, 2027-01-01) */}
+      <div className="hh-side" ref={sideRef}>
+        {whoPays && (
+          <GlassCard radius={22} className="hh-who">
+            <h3 className="card-title" style={{ marginBottom: 12 }}>{ht.whoPaysTitle}</h3>
+            {([['shared', ht.sharedSpend, whoPays.sharedTotal], ['income', ht.incomeShare, whoPays.incomeTotal]] as const).map(([kind, label, total]) => (
+              <div key={kind} style={{ marginBottom: kind === 'shared' ? 14 : 0 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', marginBottom: 6 }}>
+                  <span>{label}</span><span style={{ fontFamily: "'Outfit', sans-serif", color: 'var(--aurora-lo)' }}>{formatAmount(total)}</span>
+                </div>
+                <div style={{ display: 'flex', height: 10, borderRadius: 6, overflow: 'hidden', background: 'var(--aurora-gline)', opacity: kind === 'income' ? 0.75 : 1 }}>
+                  {whoPays.rows.map(r => <div key={r.id} style={{ width: `${kind === 'shared' ? r.sharedPct : r.incomePct}%`, background: r.color }} />)}
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', marginTop: 6, fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }}>
+                  {whoPays.rows.map(r => (
+                    <span key={r.id} style={{ whiteSpace: 'nowrap' }}>
+                      <b style={{ color: r.color }}>{r.name}</b> {formatAmount(kind === 'shared' ? r.shared : r.income)} · {formatPercent(kind === 'shared' ? r.sharedPct : r.incomePct)}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </GlassCard>
+        )}
+
+      {/* ── Shared categories: family spend vs. the common limit, one row each ── */}
+      {householdData && householdData.members.length > 1 && (
+        <div className="hh-shared"><SharedCategoriesCard
+          tiles={categoryTiles}
+          onShare={id => setShareConfirmId(id)}
+          onUnshare={id => setUnshareId(id)}
+        /></div>
+      )}
+
+      {/* ── N5: shared savings goals, only when one exists ── */}
+      <div className="hh-goals"><SharedGoalsCard goals={savingsGoals} colorOf={memberColorOf} /></div>
+      </div>
+      </div>
 
       <ConfirmDialog
         open={unshareId !== null}

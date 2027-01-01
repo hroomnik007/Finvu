@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { showErrorToast } from '../lib/toastStore'
+import { createPortal } from 'react-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronDown, ChevronLeft, ChevronRight, Download } from 'lucide-react'
 import { PageHead } from '../components/PageHead'
+import { useShell } from '../context/ShellContext'
 import { GlassCard } from '../components/GlassCard'
 import { QueryError, Skeleton } from '../components/QueryState'
 import { getMonthlySeries } from '../api/transactions'
@@ -35,6 +37,7 @@ function downloadCsv(content: string, filename: string) {
 
 export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
   const { t, locale } = useTranslation()
+  const shell = useShell()
   const { formatAmount, formatAmountWhole, formatPercent, currency } = useFormatters()
   const nowDate = new Date()
   const currentYear = nowDate.getFullYear()
@@ -149,49 +152,54 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
 
   const yearBtn = (color: string, enabled: boolean): React.CSSProperties => ({ width: 38, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', cursor: enabled ? 'pointer' : 'default', color, borderRadius: 99 })
 
+  // Next to the page title on desktop (R1), the first row of the page on phones
+  const controls = (
+    <div className="annual-controls">
+      <div className="top-pill">
+        <button type="button" className="hit-44" aria-label={t.common.prevYear} title={t.common.prevYear} onClick={() => setYear(y => y - 1)}
+          style={yearBtn('var(--aurora-lo)', true)}
+        ><ChevronLeft size={18} /></button>
+        <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", whiteSpace: 'nowrap', padding: '0 4px', minWidth: 52, textAlign: 'center' }}>{year}</span>
+        <button type="button" className="hit-44" aria-label={t.common.nextYear} title={t.common.nextYear} onClick={() => setYear(y => y + 1)} disabled={year >= currentYear}
+          style={yearBtn(year >= currentYear ? 'var(--aurora-faint)' : 'var(--aurora-lo)', year < currentYear)}
+        ><ChevronRight size={18} /></button>
+      </div>
+      {/* The year on the left, its export on the right edge (like the month on Prehľad); V1: PDF report or CSV table */}
+      <div ref={exportRef} style={{ position: 'relative' }}>
+        <button
+          type="button"
+          onClick={() => setExportOpen(v => !v)}
+          disabled={months.length === 0 || pdfBusy}
+          aria-haspopup="menu"
+          aria-expanded={exportOpen}
+          style={{ opacity: months.length === 0 ? 0.45 : 1, display: 'inline-flex', alignItems: 'center', gap: 6, height: 44, padding: '0 16px', borderRadius: 99, border: 'none', background: 'var(--aurora-card)', boxShadow: 'var(--aurora-card-shadow)', color: 'var(--aurora-hi)', fontWeight: 700, fontSize: 14, cursor: months.length === 0 ? 'default' : 'pointer', fontFamily: "'Manrope', sans-serif", whiteSpace: 'nowrap' }}
+        >
+          <Download size={14} /> {t.annual.export} <ChevronDown size={13} />
+        </button>
+        {exportOpen && (
+          <div role="menu" style={{ position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 30, minWidth: 200, padding: 6, borderRadius: 14, background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', boxShadow: 'var(--aurora-card-shadow)' }}>
+            {([
+              [t.annual.exportPdf, t.annual.exportPdfSub, () => void exportPdf()],
+              [t.annual.exportCsv, t.annual.exportCsvSub, exportCsv],
+            ] as const).map(([title, sub, run]) => (
+              <button key={title} type="button" role="menuitem" className="annual-export-item"
+                onClick={() => { setExportOpen(false); run() }}
+                style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', borderRadius: 10, border: 'none', background: 'transparent', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}>
+                <span style={{ display: 'block', fontSize: 13, fontWeight: 700, color: 'var(--aurora-hi)' }}>{title}</span>
+                <span style={{ display: 'block', fontSize: 13, color: 'var(--aurora-faint)' }}>{sub}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+
   return (
     <div style={{ position: 'relative', flex: 1, overflowY: 'auto', padding: '14px 20px var(--page-pad-bottom-nofab)' }}>
       <PageHead top={14} summary={isLoading || isError ? undefined : year} />
       <div style={{ maxWidth: 1292, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <div className="top-pill">
-            <button type="button" className="hit-44" aria-label={t.common.prevYear} title={t.common.prevYear} onClick={() => setYear(y => y - 1)}
-              style={yearBtn('var(--aurora-lo)', true)}
-            ><ChevronLeft size={18} /></button>
-            <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", whiteSpace: 'nowrap', padding: '0 4px', minWidth: 52, textAlign: 'center' }}>{year}</span>
-            <button type="button" className="hit-44" aria-label={t.common.nextYear} title={t.common.nextYear} onClick={() => setYear(y => y + 1)} disabled={year >= currentYear}
-              style={yearBtn(year >= currentYear ? 'var(--aurora-faint)' : 'var(--aurora-lo)', year < currentYear)}
-            ><ChevronRight size={18} /></button>
-          </div>
-          {/* The year on the left, its export on the right edge (like the month on Prehľad); V1: PDF report or CSV table */}
-          <div ref={exportRef} style={{ position: 'relative' }}>
-            <button
-              type="button"
-              onClick={() => setExportOpen(v => !v)}
-              disabled={months.length === 0 || pdfBusy}
-              aria-haspopup="menu"
-              aria-expanded={exportOpen}
-              style={{ opacity: months.length === 0 ? 0.45 : 1, display: 'inline-flex', alignItems: 'center', gap: 6, height: 44, padding: '0 16px', borderRadius: 99, border: 'none', background: 'var(--aurora-card)', boxShadow: 'var(--aurora-card-shadow)', color: 'var(--aurora-hi)', fontWeight: 700, fontSize: 14, cursor: months.length === 0 ? 'default' : 'pointer', fontFamily: "'Manrope', sans-serif", whiteSpace: 'nowrap' }}
-            >
-              <Download size={14} /> {t.annual.export} <ChevronDown size={13} />
-            </button>
-            {exportOpen && (
-              <div role="menu" style={{ position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 30, minWidth: 200, padding: 6, borderRadius: 14, background: 'var(--aurora-panel)', border: '1px solid var(--aurora-gline)', boxShadow: 'var(--aurora-card-shadow)' }}>
-                {([
-                  [t.annual.exportPdf, t.annual.exportPdfSub, () => void exportPdf()],
-                  [t.annual.exportCsv, t.annual.exportCsvSub, exportCsv],
-                ] as const).map(([title, sub, run]) => (
-                  <button key={title} type="button" role="menuitem" className="annual-export-item"
-                    onClick={() => { setExportOpen(false); run() }}
-                    style={{ display: 'block', width: '100%', textAlign: 'left', padding: '9px 12px', borderRadius: 10, border: 'none', background: 'transparent', cursor: 'pointer', fontFamily: "'Manrope', sans-serif" }}>
-                    <span style={{ display: 'block', fontSize: 13, fontWeight: 700, color: 'var(--aurora-hi)' }}>{title}</span>
-                    <span style={{ display: 'block', fontSize: 13, color: 'var(--aurora-faint)' }}>{sub}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+        {shell?.headSlot ? createPortal(controls, shell.headSlot) : controls}
 
         {isLoading ? (
           <div role="status" aria-busy="true" aria-label={t.common.loading} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>

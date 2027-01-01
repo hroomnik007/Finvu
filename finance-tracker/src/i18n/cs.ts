@@ -159,6 +159,8 @@ export const cs: Translations = {
     monthly: 'Měsíčně',
     recurringLabel: 'Opakující se',
     oneTimeLabel: 'Jednou',
+    oneTimeTitle: 'Jednorázové',
+    countForms: { one: 'příjem', few: 'příjmy', many: 'příjmů' },
   },
   expenses: {
     variable: {

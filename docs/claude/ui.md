@@ -24,7 +24,7 @@ Detail k `finance-tracker/CLAUDE.md`. Čítaj pri zmene UI alebo vzhľadu.
 - Prehľad má na desktope (lg+) tri stĺpce kariet (každý je vlastný stĺpec, bez dier; Rozpočet je cez prvé dva), na mobile jeden
 
 ### Hlavné menu
-- Desktop (lg+): pilulky hore v `Topbar` (NV 2026-12-30, majiteľ vybral menu hore; bočný panel `AppNav` zrušený). „Výdavky“ sú aktívne na Variabilné / Fixné / Kategórie, medzi nimi prepína `ExpenseTabs` pod nadpisom (všetky šírky). Nastavenia a Hľadať sú ikony vpravo
+- Desktop (lg+): pilulky hore v `Topbar` (NV 2026-12-30, majiteľ vybral menu hore; bočný panel `AppNav` zrušený). „Výdavky“ sú aktívne na Variabilné / Fixné / Kategórie, medzi nimi prepína `ExpenseTabs`: na desktope vedľa nadpisu v `Topbar` (S1, 2027-01-01), na mobile pod ním. Nastavenia a Hľadať sú ikony vpravo
 - Mobile: spodná plávajúca lišta (`BottomNav`), pri skrolovaní nadol sa zmenší (majiteľ to chce zachovať)
 
 ### Veľkosť písma
@@ -52,7 +52,7 @@ Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj prav
 
 ### Topbar
 - Riadok 1: logo, menu (lg+), vpravo Nastavenia (lg+), Hľadať, téma, notifikácie, avatar
-- Riadok 2: jediný `h1` stránky (Prehľad: pozdrav a dátum), mesiac (ťuknutie otvorí mriežku), Moje / Rodinné (Prehľad, Ročný; na Prehľade je mesiac vľavo a prepínač na pravom okraji, nikdy nie tesne vedľa seba, majiteľ 2026-12-30) a Pridať (lg+, na stránke s vlastným formulárom pridáva len jej typ). Stránky vlastný `h1` nemajú; výnimka sú podstránky Nastavení na mobile a Uzávierka
+- Riadok 2: jediný `h1` stránky (Prehľad: pozdrav a dátum), mesiac (ťuknutie otvorí mriežku), Moje / Rodinné (Prehľad, Ročný; na Prehľade je mesiac vľavo a prepínač na pravom okraji, nikdy nie tesne vedľa seba, majiteľ 2026-12-30) a Pridať (lg+; na stránke s vlastným formulárom pridáva len jej typ, `addHere` v `App.tsx` je spoločné s „+“ na mobile). Stránky vlastný `h1` nemajú; výnimka sú podstránky Nastavení na mobile a Uzávierka
 - Theme toggle: ☀️/🌙 button v Topbar (desktop aj mobile) — mení `data-theme` na `<html>` + localStorage
 
 ### Plynulosť (2026-12-30, schválil Peťo podľa mockupov)
@@ -72,6 +72,7 @@ Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj prav
 - Language switcher (compact): `position: fixed, top: 16, left: 16` — vlajka + kód + chevron, dropdown `position: fixed`
 
 ### Zoznamy a formuláre transakcií
+- **Desktopové rozloženie (2027-01-01, schválené podľa mockupov)**: od 1200 px má deň dátum a súčet vľavo a platbu v jednom riadku (`day-card`, `day-head`, `row-text`; L1: Variabilné, Hľadať, aktivita Domácnosti). Bočný stĺpec má všade 340 px (S1). Fixné: najbližšie platby a zaplatené vedľa seba (`pair-grid`, F1). Príjmy: karty Opakujúce a Jednorazové vedľa seba (I1), na mobile ostávajú dni pod nadpisom „Transakcie“
 - **Deň ako jedna karta (NV, 2026-12-30)**: `DayCard` (`components/DenseList.tsx`), dátum hore v karte, riadky pod ním bez čiar. Príjmy (pod nadpisom „Transakcie“) a Variabilné; skupina s nadpisom je `SectionCard` (Fixné: zaplatené / čaká). Filtre kategórií sú vždy všetky viditeľné a zalamujú sa, bez „Ďalšie N“ aj bez posúvania do strany (majiteľ 2026-12-30: žiadne podčiarknuté odkazy); hero Príjmov je bez pásu, len čísla
 - Riadky Príjmov / Variabilných / Fixných na desktope: suma pri pravom okraji (`.row-end` > `.row-amount`), úprava a zmazanie ju pri hover nahradia (`index.css`, `@media (hover: hover)`); avatar člena je pred sumou. `DayHeader` má rovnaký bočný padding ako riadky
 - Formulár výdavku aj príjmu: suma → názov (`NameField`, „Za čo?“ / „Názov“, celá šírka) → návrh kategórie → kategórie → dátum. Rýchly zápis (N5) bol 2026-12-09 odstránený
@@ -83,6 +84,7 @@ Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj prav
 - Kategórie: súhrn navrchu počíta spoločné kategórie za celú rodinu (rovnako ako karty), vlastné len tebe
 
 ### Ročný prehľad
+- Desktop (R1, 2027-01-01): rok a export sú v riadku s nadpisom (portál do `shell.headSlot`), tabuľka sa natiahne po spodok pravého stĺpca
 - Jedna karta „Rok 2026“ (R1, 2026-12-09): 4 čísla (Príjmy, Výdavky, Rozdiel, Úspora) a v decembri a januári pod čiarou zaujímavosti roka (`YearRecapTiles`, úspora sa neopakuje); vpravo hore rozsah mesiacov, ak nie je celý rok
 - Graf začína prvým sledovaným mesiacom a ide do decembra (12, 2026-12-30): stĺpce mesiacov sú tlačidlá (R2), klik vyberie mesiac (ostatné stlmené, súhrn nad grafom, zvýraznený riadok tabuľky), druhý klik alebo Esc výber zruší. Mesiac aplikácie sa nemení. Na desktope stačí prejsť myšou (rovnaké zvýraznenie, po odchode zmizne), klik ho podrží
 
@@ -101,14 +103,15 @@ Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj prav
 - `auto_limit` kategórie: budget limit sa auto-prepočíta keď sa zmení fixný výdavok s touto kategóriou
 
 ### Domácnosť
+- Desktop (D1, 2027-01-01): vľavo členovia a aktivita, vpravo lepkavý stĺpec (`hh-side`, `useStickySide`): najprv Podiel členov, pod ním Spoločné kategórie (majiteľ: kategórií môže byť veľa)
 - Názov domácnosti sa zobrazuje s prefixom `"Rodina "` — napr. `"Rodina Bližňákovcov"`
 - Hero: „Rodina X · Zmena v decembri“, čísla Príjmy / Výdavky / Členovia; riadok „Od začiatku sledovania“ odstránený (2026-12-09, bol to Celkový zostatok pod iným názvom)
 - Default dashboard view: `family` keď `householdEnabled === true` a nie je uložená preferencia
-- Spoločné kategórie (`SharedCategoriesCard`, mockup „Vylepšenia“ 2026-12-30): jedna karta namiesto veľkých dlaždíc. Hore koľko ostáva zo spoločných limitov a kto koľko minul, pod tým kategórie ako krúžky / dlaždice (`CategoryTiles`) delené farbami členov. Ťuknutie otvorí sumy členov a „Zrušiť zdieľanie“ (potvrdzuje sa), ďalšie sa pridávajú z rozbaľovacieho „Pridať ďalšiu spoločnú“. Desktop: súhrn vľavo, dlaždice vpravo
+- Spoločné kategórie (`SharedCategoriesCard`, mockup „Vylepšenia“ 2026-12-30): jedna karta namiesto veľkých dlaždíc. Hore koľko ostáva zo spoločných limitov a kto koľko minul, pod tým kategórie ako krúžky / dlaždice (`CategoryTiles`) delené farbami členov. Ťuknutie otvorí sumy členov a „Zrušiť zdieľanie“ (potvrdzuje sa), ďalšie sa pridávajú z rozbaľovacieho „Pridať ďalšiu spoločnú“. Desktop: karta stojí v bočnom stĺpci, súhrn nad dlaždicami
 - Aktivita: celý zvolený mesiac podľa dátumu platby (nie času zápisu), jeden stĺpec, ďalších 50 položiek sa načíta pri posune (`GET /api/households/:id/activity?limit&offset`, max 50); čas zápisu („pred 3 h“) len pri položkách zapísaných dnes. Čipy Všetci · člen filtrujú len zoznam, súčty nie. Desktop má vpravo lepkavú kartu mesiaca s výdavkami každého člena
 
 ### Uzávierka mesiaca
-- `pages/MonthClose.tsx` + `hooks/useMonthClose.ts` (vlastné čísla): na desktope dva stĺpce (výsledok + nad limitom | bez kategórie + porovnanie s mesiacom predtým)
+- `pages/MonthClose.tsx` + `hooks/useMonthClose.ts` (vlastné čísla): na desktope dva stĺpce (výsledok + porovnanie s mesiacom predtým + bez kategórie | nad limitom; U1, 2027-01-01)
 - Prehľad 1.–7. dňa: pás pod hero (`components/MonthCloseStrip.tsx`) „Uzavri november · +29,10 € · 1 kategória nad limitom“; otvorenie alebo ✕ ho skryje do ďalšieho mesiaca (`localStorage` `finvu_month_close_seen`)
 
 ## Known patterns & conventions

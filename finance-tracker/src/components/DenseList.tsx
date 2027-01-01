@@ -5,7 +5,7 @@ import { useLongPress } from '../hooks/useLongPress'
 /** Day header for grouped lists: "18 Nedeľa" left, "2 transakcie · −35,60 €" right (from two transactions on: with one it would repeat the row under it); the same side padding as the rows, so the day total lines up with the amounts. */
 export function DayHeader({ dayNum, weekday, full, summary, action }: { dayNum: number; weekday: string; full: string; summary?: string; action?: ReactNode }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, padding: '10px 14px 8px' }}>
+    <div className="day-head">
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, position: 'relative' }} title={full}>
         <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 17, fontWeight: 700, color: 'var(--aurora-hi)' }}>{dayNum}</span>
         <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)' }}>{weekday}</span>
@@ -24,10 +24,11 @@ export function DenseCard({ children, style }: { children: ReactNode; style?: CS
   return <div className="dense-card" role="list" style={style}>{children}</div>
 }
 
-/** One day of a list as one card: the day on top, its rows under it without a line in between (NV). */
-export function DayCard({ children, ...header }: Parameters<typeof DayHeader>[0] & { children: ReactNode }) {
+/** One day of a list as one card: the day on top, its rows under it without a line in between (NV). On a wide
+    screen the day stands left of its one-line rows (L1, .day-card in index.css); `longDay` for a header with the month. */
+export function DayCard({ children, longDay, ...header }: Parameters<typeof DayHeader>[0] & { children: ReactNode; longDay?: boolean }) {
   return (
-    <section className="dense-card is-day" style={{ marginBottom: 12 }}>
+    <section className={longDay ? 'dense-card is-day day-card is-long' : 'dense-card is-day day-card'}>
       <DayHeader {...header} />
       <div role="list">{children}</div>
     </section>

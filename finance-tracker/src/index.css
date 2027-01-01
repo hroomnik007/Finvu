@@ -1056,6 +1056,8 @@ html.compact .card { padding: var(--card-padding); }
   .topbar-title.hidden, .top-icon.hidden { display: flex; }
   .topbar-h1 { font-size: 30px; }
   .topbar-tools.is-split { flex: 1 1 auto; margin-left: 12px; }
+  .topbar-title > .expense-tabs { padding: 0; margin: 0 auto 0 20px; }
+  .topbar-slot { flex: 1 1 auto; margin-left: 12px; }
   .topbar-add { display: inline-flex; }
   .top-pill.topbar-arrange { display: inline-flex; width: 44px; height: 44px; }
   .topbar-arrange > span { display: none; }
@@ -1322,11 +1324,31 @@ html.compact .card { padding: var(--card-padding); }
 .dense-card:not(.is-day) > * + * { border-top: 1px solid var(--aurora-gline); }
 .dense-card.is-day { padding: 4px 4px 6px; }
 .dense-card.is-day .dense-row { border-radius: 16px; }
+.day-card { margin-bottom: 12px; }
+.day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 10px 14px 8px; }
+/* Wide screens (L1, owner 2027-01-01): the day on the left, its payments as one-line rows with the category in a column */
+@media (min-width: 1200px) {
+  .dense-card.day-card { display: grid; grid-template-columns: 190px minmax(0, 1fr); margin-bottom: 8px; padding: 2px 4px; }
+  .dense-card.day-card.is-long { grid-template-columns: 250px minmax(0, 1fr); }
+  .day-head { flex-direction: column; justify-content: flex-start; gap: 2px; padding: 13px 14px; }
+  .day-card .dense-row { padding: 7px 14px !important; }
+  .day-card .row-icon { width: 32px !important; height: 32px !important; border-radius: 10px !important; }
+  .day-card .row-text { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; column-gap: 12px; }
+  .day-card .row-text > * { margin-top: 0 !important; }
+  .day-card .row-amount { min-width: 96px; text-align: right; }
+}
+/* Fixné: the side panel leaves the 31-day strip its width in a narrower window */
+.fixed-side { width: 280px; }
+@media (min-width: 1200px) { .fixed-side { width: 360px; } }
+/* Two cards side by side, each as tall as its content (F1 Fixné, I1 Príjmy) */
+@media (min-width: 1200px) { .pair-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px !important; align-items: start; } }
+@media (max-width: 1199px) { .pair-grid > * + * { margin-top: 12px; } .pair-grid[style] > * + * { margin-top: 0; } }
 .dense-row { background: transparent; transition: background 0.12s; }
 @media (hover: hover) { .dense-row:hover { background: var(--aurora-hover); } }
 
 /* Annual overview: stats row, then chart + table side by side on desktop. */
 .annual-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.annual-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .annual-table { min-width: 400px; }
 /* Phones: the table fits the card (tighter cells) instead of scrolling sideways */
 @media (max-width: 480px) {
@@ -1341,7 +1363,10 @@ html.compact .card { padding: var(--card-padding); }
 @media (max-width: 599px) { .annual-bar-balance { display: none; } }
 @media (min-width: 1024px) {
   .annual-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-  .annual-grid.has-categories { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: start; }
+  .annual-grid.has-categories { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: stretch; }
+  /* Both columns end together (R1); the rows stretch only so far */
+  .annual-grid.has-categories .annual-table-card { flex: 1 1 auto; max-height: 660px; }
+  .annual-grid.has-categories .annual-table { height: 100%; }
 }
 
 /* Touch-target expander: grows the clickable area to at least 44x44 with an
@@ -1406,7 +1431,7 @@ html.has-session .boot-user { display: flex; }
 .hero-card [style*="var(--aurora-glass)"] { background: transparent !important; border-color: transparent !important; }
 /* S1 (2026-12-09): Sporenie — hero + goals left, suggested deposit and latest deposits right on desktop */
 .savings-layout { display: flex; flex-direction: column; gap: 16px; }
-@media (min-width: 1024px) { .savings-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; } }
+@media (min-width: 1024px) { .savings-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; } }
 /* S2: the goal detail is a sheet from the bottom on phones, a window on desktop */
 /* H1 (2026-12-09): on desktop the hero's numbers sit right of the big amount,
    on its line (the card is lower and uses its width); phones keep the row under it */
@@ -1459,6 +1484,8 @@ html.has-session .boot-user { display: flex; }
 /* Uzávierka (U10): two columns on desktop, one on the phone */
 .month-close-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
 .month-close-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+/* Phones: one column, over the limit right after the result; desktop: figures left, over the limit right (U1) */
+@media (max-width: 1023px) { .month-close-col { display: contents; } .mc-over { order: 1; } .mc-uncategorized { order: 2; } .mc-compare { order: 3; } }
 @media (min-width: 1024px) { .month-close-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; } }
 
 /* Hľadať: filters and results stacked on phones; side by side from lg on */
@@ -1534,3 +1561,23 @@ html.has-session .boot-user { display: flex; }
   .hero-stats > * > :first-child { font-size: 13px !important; }
 }
 .hero-bar-gap { height: 14px; }
+
+/* Domácnosť (D1, owner 2027-01-01) */
+.hh-layout { display: flex; flex-direction: column; gap: 20px; }
+.hh-members { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.hh-activity { min-width: 0; }
+.hh-goals:empty { display: none; }
+@media (max-width: 1023px) {
+  .hh-main, .hh-side { display: contents; }
+  .hh-who { order: 1; margin-top: -6px; }
+  .hh-shared { order: 2; }
+  .hh-goals { order: 3; }
+  .hh-activity { order: 4; }
+}
+@media (min-width: 1024px) {
+  .hh-layout.has-side { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+  .hh-main { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  .hh-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; position: sticky; top: var(--side-top, 20px); }
+  .hh-members { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hh-side .split-card { display: flex; align-items: stretch; gap: 14px; }
+}

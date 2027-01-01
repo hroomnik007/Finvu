@@ -22,7 +22,7 @@ import { useIsDesktop } from '../hooks/useIsDesktop'
 import { useTranslation, getLocalizedMonthNames } from '../i18n'
 import { dayHeaderParts, signFor } from '../utils/format'
 import { pluralCount } from '../utils/plural'
-import { DayCard, DenseRow } from '../components/DenseList'
+import { DayCard, DenseRow, SectionCard } from '../components/DenseList'
 import type { Translations } from '../i18n'
 import { todayISO } from '../utils/format'
 import { dateForRecurringToggle, defaultEntryDate } from '../utils/entryDefaults'
@@ -239,7 +239,7 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
     return acc
   }, [])
   // One row, shared by the phone and the desktop list
-  const rowMain = (income: Income) => (
+  const rowMain = (income: Income, note?: string) => (
     <>
       {income.transfer ? <TransferIcon /> : <div style={{ width: 40, height: 40, borderRadius: 13, background: 'color-mix(in srgb, var(--aurora-in) 14%, transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
         {income.recurring ? <Repeat size={17} color="var(--aurora-in)" aria-hidden /> : <Calendar size={17} color="var(--aurora-in)" aria-hidden />}
@@ -248,7 +248,7 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
         <span style={{ minWidth: 0 }}>
           <span style={{ display: 'block', fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{income.label}</span>
           <span style={{ display: 'block', fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', marginTop: 2 }}>
-            {income.transfer ? transferNote('income', income.created_by) : income.recurring ? t.income.recurringBadge : t.income.oneTimeLabel}
+            {note ?? (income.transfer ? transferNote('income', income.created_by) : income.recurring ? t.income.recurringBadge : t.income.oneTimeLabel)}
           </span>
         </span>
         {income.recurring && income.date > todayISO() && (
@@ -268,6 +268,20 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
     const owner = ownerOf(income.created_by)
     return owner && <span title={owner.name} style={{ display: 'flex', flexShrink: 0 }}><MemberAvatar userId={owner.id} userName={owner.name} size={22} avatarUrl={owner.avatar_url} /></span>
   }
+  // Desktop (I1): the same two groups as the figures in the hero. Transfers are
+  // one-off rows, in no count and no sum
+  const groups = [
+    { key: 'rec', title: t.income.recurringLabel, total: recurringTotal, items: listed.filter(i => i.recurring) },
+    { key: 'one', title: t.income.oneTimeTitle, total: oneTimeTotal, items: listed.filter(i => !i.recurring) },
+  ].filter(g => g.items.length > 0)
+  const groupNote = (items: Income[], total: number) => {
+    const n = items.filter(i => !i.transfer).length
+    return n > 0 ? `${pluralCount(n, t.income.countForms, locale)} · ${formatAmount(total)}` : undefined
+  }
+  const dateNote = (income: Income) => [
+    formatLongDate(income.date, { day: 'numeric', month: 'long' }),
+    income.transfer ? transferNote('income', income.created_by) : '',
+  ].filter(Boolean).join(' · ')
   const daySummary = (n: number, total: number) => (n > 1 ? `${pluralCount(n, t.common.txCount, locale)} · +${formatAmount(total)}` : undefined)
 
   return (
@@ -316,7 +330,7 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
             </GlassCard>
           ) : (
             <>
-              <h2 className="card-title" style={{ padding: '0 4px' }}>{t.income.records}</h2>
+              {!isDesktop && <h2 className="card-title" style={{ padding: '0 4px' }}>{t.income.records}</h2>}
               {/* Mobile: swipe to delete; desktop: actions on hover. Only one of them is rendered */}
               {!isDesktop && <div onClick={() => setOpenSwipeId(null)}>
                 {dayGroups.map(({ date, dayNum, weekday, full, items, dayTotal, dayCount }) => (
@@ -334,14 +348,14 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
                 ))}
               </div>}
 
-              {isDesktop && <div>
-                {dayGroups.map(({ date, dayNum, weekday, full, items, dayTotal, dayCount }) => (
-                  <DayCard key={date} dayNum={dayNum} weekday={weekday} full={full} summary={daySummary(dayCount, dayTotal)}>
+              {isDesktop && <div className={groups.length > 1 ? 'pair-grid' : undefined}>
+                {groups.map(({ key, title, total, items }) => (
+                  <SectionCard key={key} title={title} note={groupNote(items, total)}>
                     {items.map(income => {
                       const actions = rowActions(income, offline, isMine(income.created_by))
                       return (
                         <DenseRow className="expense-row" key={income.id} rowId={income.id} onClick={() => openEdit(income)}>
-                          {rowMain(income)}
+                          {rowMain(income, dateNote(income))}
                           <div className="row-end" style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }} onClick={e => e.stopPropagation()}>
                             {rowOwner(income)}
                             {rowAmount(income)}
@@ -353,7 +367,7 @@ export function IncomePage({ month, year, scope = 'personal' }: IncomePageProps)
                         </DenseRow>
                       )
                     })}
-                  </DayCard>
+                  </SectionCard>
                 ))}
               </div>}
             </>

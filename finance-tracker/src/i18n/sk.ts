@@ -157,6 +157,8 @@ export const sk = {
     monthly: 'Mesačne',
     recurringLabel: 'Opakujúce',
     oneTimeLabel: 'Raz',
+    oneTimeTitle: 'Jednorazové',
+    countForms: { one: 'príjem', few: 'príjmy', many: 'príjmov' },
   },
   expenses: {
     variable: {

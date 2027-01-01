@@ -8,6 +8,8 @@ export interface Shell {
   year: number
   /** Phones: the header, shown on top of the page so it scrolls away with it. */
   head: ReactNode
+  /** Desktop: a place in the title row for the page's own controls (the year and export of Ročný). */
+  headSlot?: HTMLElement | null
   /** The way this page came in: 1 from the right, -1 from the left, 0 no slide. */
   slide: -1 | 0 | 1
   canPrev: boolean

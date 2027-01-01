@@ -8,7 +8,7 @@ interface Props {
 }
 
 // Switch between the three expense pages (Variable · Fixed ·
-// Categories). The bottom "Výdavky" tab opens the first one directly.
+// Categories): under the header on phones, next to the title on desktop (S1). The bottom "Výdavky" tab opens the first one directly.
 export function ExpenseTabs({ current, onChange }: Props) {
   const { t } = useTranslation()
   const label: Record<string, string> = {

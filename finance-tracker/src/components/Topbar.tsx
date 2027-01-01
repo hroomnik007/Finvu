@@ -13,6 +13,7 @@ import { clickable } from '../a11y/clickable'
 import { useFormatters } from '../hooks/useFormatters'
 import { useSettingsContext } from '../context/SettingsContext'
 import { EXPENSE_MENU_PAGES } from '../utils/bottomNav'
+import { ExpenseTabs } from './ExpenseTabs'
 import { requestArrange } from '../utils/addFormEvents'
 import { firstMonthOf, monthIndex, stepMonth } from '../utils/monthRange'
 import type { Translations } from '../i18n/sk'
@@ -38,9 +39,12 @@ interface TopbarProps {
   onOpenAdd: () => void
   onNavigate: (page: Page) => void
   onToggleTheme: () => void
+  /** Desktop: the expense tabs stand next to the title, and so does what a page puts into `slotRef`. */
+  isDesktop: boolean
+  slotRef: (el: HTMLElement | null) => void
 }
 
-export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewChange, onOpenProfile, onOpenAdd, onNavigate, onToggleTheme }: TopbarProps) {
+export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewChange, onOpenProfile, onOpenAdd, onNavigate, onToggleTheme, isDesktop, slotRef }: TopbarProps) {
   const { t } = useTranslation()
   const { user } = useAuth()
   const { formatLongDate } = useFormatters()
@@ -336,6 +340,8 @@ export function Topbar({ page, month, year, onMonthChange, dashView, onDashViewC
           ) : (
             <h1 className="topbar-h1">{title[page]}</h1>
           )}
+          {isDesktop && inExpenses && <ExpenseTabs current={page} onChange={onNavigate} />}
+          {isDesktop && page === 'annual' && <div ref={slotRef} className="topbar-slot" />}
           <div className={showToggle && showMonth ? 'topbar-tools is-split' : 'topbar-tools'}>
             {showMonth && monthNav}
             {showToggle && familyToggle}

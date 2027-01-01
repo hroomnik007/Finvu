@@ -159,6 +159,8 @@ export const hu: Translations = {
     monthly: 'Havonta',
     recurringLabel: 'Ismétlődő',
     oneTimeLabel: 'Egyszeri',
+    oneTimeTitle: 'Egyszeri',
+    countForms: { one: 'bevétel', few: 'bevétel', many: 'bevétel' },
   },
   expenses: {
     variable: {

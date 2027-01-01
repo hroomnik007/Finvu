@@ -73,26 +73,30 @@ export function MonthClosePage({ onNavigate, onMonthChange }: {
           </GlassCard>
         )}
 
-        <GlassCard radius={18}>
-          <h2 style={cardTitle}>{t.notifications.mcOverLimit}</h2>
-          {over.length === 0 ? (
-            <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-emerald)', margin: 0 }}>{t.dashboard.budgetAllOk}</p>
-          ) : (
-            <CategoryTiles items={over.map(s => {
-              const cat = categories.find(c => c.id === s.categoryId)
-              const text = t.dashboard.budgetOverBy.replace('{amount}', formatAmount(s.spent - s.limit))
-              return {
-                id: s.categoryId, name: s.categoryName, icon: cat?.icon ?? s.categoryIcon, color: cat?.color ?? s.categoryColor,
-                ...limitFigure(s.spent, s.limit, BUDGET_LEVEL_COLOR.over), tone: BUDGET_LEVEL_COLOR.over,
-                short: formatAmountWhole(Math.round(s.limit - s.spent)), text, label: text, title: formatPair(s.spent, s.limit),
-              }
-            })} />
-          )}
-        </GlassCard>
+        {/* Only here, not in the Prehľad hero: the closed month against the one before */}
+        {prev && (
+          <GlassCard radius={18} className="mc-compare">
+            <h2 style={cardTitle}>{t.notifications.mcCompare}</h2>
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto auto', columnGap: 16, rowGap: 8, alignItems: 'baseline', fontFamily: "'Manrope', sans-serif", fontSize: 13 }}>
+              <span />
+              <span style={{ fontSize: 13, color: 'var(--aurora-faint)', textAlign: 'right' }}>{t.notifications.mcPrevMonth}</span>
+              <span style={{ fontSize: 13, color: 'var(--aurora-faint)', textAlign: 'right' }}>{t.months[month - 1]}</span>
+              {([
+                [t.dashboard.income, prev.income, income],
+                [t.dashboard.expenses, prev.expense, expense],
+                [t.dashboard.monthResult, prev.result, result],
+              ] as const).map(([label, a, b]) => (
+                <div key={label} style={{ display: 'contents' }}>
+                  <span style={{ color: 'var(--aurora-lo)' }}>{label}</span>
+                  <span style={{ color: 'var(--aurora-faint)', textAlign: 'right', whiteSpace: 'nowrap' }}>{a < 0 ? '−' : ''}{formatAmount(Math.abs(a))}</span>
+                  <span style={{ color: 'var(--aurora-hi)', fontWeight: 700, textAlign: 'right', whiteSpace: 'nowrap' }}>{b < 0 ? '−' : ''}{formatAmount(Math.abs(b))}</span>
+                </div>
+              ))}
+            </div>
+          </GlassCard>
+        )}
 
-        </div>
-        <div className="month-close-col">
-        <GlassCard radius={18}>
+        <GlassCard radius={18} className="mc-uncategorized">
           <h2 style={cardTitle}>{t.notifications.mcUncategorized}</h2>
           {uncategorized.length === 0 ? (
             <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-emerald)', margin: 0 }}>{t.notifications.mcAllCategorized}</p>
@@ -118,29 +122,24 @@ export function MonthClosePage({ onNavigate, onMonthChange }: {
             </div>
           )}
         </GlassCard>
-
-        {/* Only here, not in the Prehľad hero: the closed month against the one before */}
-        {prev && (
-          <GlassCard radius={18}>
-            <h2 style={cardTitle}>{t.notifications.mcCompare}</h2>
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto auto', columnGap: 16, rowGap: 8, alignItems: 'baseline', fontFamily: "'Manrope', sans-serif", fontSize: 13 }}>
-              <span />
-              <span style={{ fontSize: 13, color: 'var(--aurora-faint)', textAlign: 'right' }}>{t.notifications.mcPrevMonth}</span>
-              <span style={{ fontSize: 13, color: 'var(--aurora-faint)', textAlign: 'right' }}>{t.months[month - 1]}</span>
-              {([
-                [t.dashboard.income, prev.income, income],
-                [t.dashboard.expenses, prev.expense, expense],
-                [t.dashboard.monthResult, prev.result, result],
-              ] as const).map(([label, a, b]) => (
-                <div key={label} style={{ display: 'contents' }}>
-                  <span style={{ color: 'var(--aurora-lo)' }}>{label}</span>
-                  <span style={{ color: 'var(--aurora-faint)', textAlign: 'right', whiteSpace: 'nowrap' }}>{a < 0 ? '−' : ''}{formatAmount(Math.abs(a))}</span>
-                  <span style={{ color: 'var(--aurora-hi)', fontWeight: 700, textAlign: 'right', whiteSpace: 'nowrap' }}>{b < 0 ? '−' : ''}{formatAmount(Math.abs(b))}</span>
-                </div>
-              ))}
-            </div>
-          </GlassCard>
-        )}
+        </div>
+        <div className="month-close-col">
+        <GlassCard radius={18} className="mc-over">
+          <h2 style={cardTitle}>{t.notifications.mcOverLimit}</h2>
+          {over.length === 0 ? (
+            <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-emerald)', margin: 0 }}>{t.dashboard.budgetAllOk}</p>
+          ) : (
+            <CategoryTiles items={over.map(s => {
+              const cat = categories.find(c => c.id === s.categoryId)
+              const text = t.dashboard.budgetOverBy.replace('{amount}', formatAmount(s.spent - s.limit))
+              return {
+                id: s.categoryId, name: s.categoryName, icon: cat?.icon ?? s.categoryIcon, color: cat?.color ?? s.categoryColor,
+                ...limitFigure(s.spent, s.limit, BUDGET_LEVEL_COLOR.over), tone: BUDGET_LEVEL_COLOR.over,
+                short: formatAmountWhole(Math.round(s.limit - s.spent)), text, label: text, title: formatPair(s.spent, s.limit),
+              }
+            })} />
+          )}
+        </GlassCard>
         </div>
         </div>
       </div>

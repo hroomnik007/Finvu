@@ -390,10 +390,10 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
     const subtitle = e.transfer ? transferNote('expense', e.created_by) : e.note ? (cat?.name ?? '—') : ''
     return (
       <>
-        {e.transfer ? <TransferIcon /> : <div style={{ width: 40, height: 40, borderRadius: 13, background: (cat?.color ?? '#9D84D4') + '25', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+        {e.transfer ? <TransferIcon /> : <div className="row-icon" style={{ width: 40, height: 40, borderRadius: 13, background: (cat?.color ?? '#9D84D4') + '25', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
           <Icon size={17} color={cat?.color ?? '#9D84D4'} strokeWidth={1.8} />
         </div>}
-        <div style={{ flex: 1, minWidth: 0 }}>
+        <div className="row-text" style={{ flex: 1, minWidth: 0 }}>
           <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>{e.note || cat?.name || (e.transfer ? t.household.transfer : t.expenses.variable.defaultExpense)}</span>
           {metaLine(e, subtitle)}
           <PendingBadge state={e.pending} />

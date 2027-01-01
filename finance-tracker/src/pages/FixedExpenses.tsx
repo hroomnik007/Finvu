@@ -720,6 +720,8 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
             const groupNote = (list: FixedExpense[]) => `${pluralText(list.length, t.tags.payments, locale)} · ${formatAmount(list.reduce((sum, e) => sum + e.amount, 0))}`
             return (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }} onClick={() => setOpenSwipeId(null)}>
+                {/* Wide screens: what is still to come and what is paid side by side (F1) */}
+                <div className={upcomingList.length > 0 && pastList.length > 0 ? 'pair-grid' : undefined} style={{ display: 'grid', gap: 12 }}>
                 {upcomingList.length > 0 && (
                   calendarToday > 0
                     ? <SectionCard title={t.expenses.fixed.upcoming} note={groupNote(upcomingList)}>{upcomingList.map(e => renderCard(e, false))}</SectionCard>
@@ -728,6 +730,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
                 {pastList.length > 0 && (
                   <SectionCard title={t.expenses.paidThisMonth.replace('{month}', t.dashboard.monthsIn[month - 1])} note={groupNote(pastList)}>{pastList.map(e => renderCard(e, true))}</SectionCard>
                 )}
+                </div>
                 {otherMonths.length > 0 && (
                   <>
                     <div style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: 'var(--aurora-hi)', marginBottom: 2, marginTop: 8 }}>
@@ -787,7 +790,7 @@ export function FixedExpensesPage({ month, year, scope = 'personal' }: FixedExpe
         </div>
 
         {/* Right panel — desktop only */}
-        <div className="hidden lg:flex" style={{ width: 280, flexShrink: 0, padding: '20px 20px 20px 0', flexDirection: 'column', gap: 16 }}>
+        <div className="hidden lg:flex fixed-side" style={{ flexShrink: 0, padding: '20px 20px 20px 0', flexDirection: 'column', gap: 16 }}>
           {/* Quarterly / yearly bills: how much to put aside a month, and the next three */}
           {(() => {
             const reserve = monthlyReserve(fixedExpenses)

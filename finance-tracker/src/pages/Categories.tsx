@@ -305,7 +305,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
     setSheetOpen(true)
   }
   // The bottom nav's "+" opens this page's own form (it replaced the floating button)
-  usePageAdd(() => { if (!sheetOpen && deleteId === null && !selectMode) openAdd() })
+  usePageAdd(() => { if (sheetOpen || deleteId !== null) return; if (selectMode) exitSelectMode(); openAdd() })
 
   function openEdit(cat: Category) {
     setEditing(cat); setName(cat.name); setColor(cat.color); setIcon(cat.icon)

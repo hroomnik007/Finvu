@@ -119,6 +119,7 @@ function App() {
   // Fixed payments due today as a number on the installed app's icon
   useAppBadge()
   const [page, setPage] = useState<Page>(getPageFromHash)
+  const [headSlot, setHeadSlot] = useState<HTMLElement | null>(null)
   type AuthPage = 'login' | 'register' | 'forgot-password' | 'reset-password' | 'verify-email' | 'privacy-policy'
 
   function getAuthPageFromHash(): AuthPage {
@@ -479,6 +480,15 @@ function App() {
     )
   }
 
+  // "Pridať" in the top bar and "+" in the phone's nav do the same: a page with its
+  // own add form opens it (only its type, with the CSV import); elsewhere the
+  // shared form with the type switch opens, a one-off expense by default
+  const addHere = () => {
+    if (page === 'savings') setSavingsFabTrigger(v => v + 1)
+    else if (PAGE_OWN_ADD_FORM.includes(page)) requestPageAdd()
+    else setFabTrigger(v => v + 1)
+  }
+
   const topbar = (
     <Topbar
       page={page}
@@ -488,22 +498,25 @@ function App() {
       dashView={dashView}
       onDashViewChange={handleDashViewChange}
       onOpenProfile={origin => { setProfileOrigin(origin ?? null); setIsProfileOpen(true) }}
-      onOpenAdd={() => { if (page === 'savings') setSavingsFabTrigger(v => v + 1); else setFabTrigger(v => v + 1) }}
+      onOpenAdd={addHere}
       onNavigate={setPage}
       onToggleTheme={handleToggleTheme}
+      isDesktop={isDesktop}
+      slotRef={setHeadSlot}
     />
   )
   const head = (
     <>
       {topbar}
       <OfflineStatus />
-      {EXPENSE_MENU_PAGES.includes(page) && <ExpenseTabs current={page} onChange={setPage} />}
+      {!isDesktop && EXPENSE_MENU_PAGES.includes(page) && <ExpenseTabs current={page} onChange={setPage} />}
     </>
   )
   const shell: Shell = {
     page, month, year, slide, canPrev,
     // Phones: every page shows the header itself, on top of what it scrolls (PageHead)
     head: isDesktop ? null : head,
+    headSlot: isDesktop ? headSlot : null,
     onStep: step => { const next = stepMonth(month, year, step); handleMonthChange(next.month, next.year) },
     onAim: prefetchMonth,
   }
@@ -629,13 +642,7 @@ function App() {
       )}
 
       {/* Mobile bottom nav */}
-      {!isDesktop && <BottomNav current={page} onChange={setPage} onAdd={() => {
-        // Pages with their own add form open it (it carries the CSV import);
-        // elsewhere the shared form opens, a one-off expense by default
-        if (page === 'savings') setSavingsFabTrigger(v => v + 1)
-        else if (PAGE_OWN_ADD_FORM.includes(page)) requestPageAdd()
-        else setFabTrigger(v => v + 1)
-      }} />}
+      {!isDesktop && <BottomNav current={page} onChange={setPage} onAdd={addHere} />}
 
       {showBudgetTemplate && (
         <Suspense fallback={null}>
