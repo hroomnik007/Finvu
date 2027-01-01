@@ -8,7 +8,7 @@ import { useModalA11y } from '../hooks/useModalA11y'
 import { Check, Pencil, Trash2, Tag, Users } from 'lucide-react'
 import { EmptyStateAction } from '../components/EmptyStateAction'
 import { DndContext, closestCenter, MouseSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
-import { SortableContext, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable'
+import { SortableContext, rectSortingStrategy, arrayMove } from '@dnd-kit/sortable'
 import { useSaveFeedback } from '../hooks/useSaveFeedback'
 import { useSubmitGuard } from '../hooks/useSubmitGuard'
 import { CompactModal } from '../components/CompactModal'
@@ -480,7 +480,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
               {tab !== 'tags' && (selectMode ? (
                 <div className="cat-board is-arranging">
                   <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-                    <SortableContext items={tabCategories.map(c => c.id!)} strategy={verticalListSortingStrategy}>
+                    <SortableContext items={tabCategories.map(c => c.id!)} strategy={rectSortingStrategy}>
                       {tabCategories.map(cat => <ArrangeCategoryRow key={cat.id} cat={cat} selected={selectedIds.has(cat.id!)} onToggle={() => toggleSelected(cat)} />)}
                     </SortableContext>
                   </DndContext>

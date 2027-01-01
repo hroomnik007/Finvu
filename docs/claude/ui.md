@@ -99,7 +99,7 @@ Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj prav
 ### Kategórie
 - Desktop header button: `Pridať kategóriu` (BEZ leading `+` — `Plus` ikona ho už zobrazuje)
 - Vzhľad z mockupu „Vylepšenia“ (2026-12-30): hero má sumu, „z limitu · ostáva“ a pás delený farbami kategórií. Prepínač Kategórie / Štítky (príjmy kategórie nemajú, staré príjmové sa len nezobrazujú), výdavky v dvoch skupinách (nad limitom alebo tesne pod ním, v limite), na mobile krúžky, na desktope dlaždice `CategoryRow` so stavom v eurách (`CategoryGroup`). Ťuknutie rozbalí detail (členovia, podiel, suma na deň) s „Transakcie“ (Hľadať podľa názvu kategórie, `SEARCH_TEXT_KEY`) a „Upraviť“. Desktop: detail pláva nad dlaždicami a nesmie ich posunúť (`placeDetail`, `useDismiss`), dlaždice v mriežke, nad limitom / tesne pod ním zafarbené
-- Ceruzka vedľa prepínača = usporiadanie: označenie viacerých (`BulkBar`) a presúvanie za úchytku (`ArrangeCategoryRow`). Prepínač Mriežka / Zoznam a mazanie potiahnutím zanikli, maže sa vo formulári alebo hromadne
+- Ceruzka vedľa prepínača = usporiadanie: označenie viacerých (`BulkBar`) a presúvanie za úchytku (`ArrangeCategoryRow`), na desktope v rovnakej mriežke ako kategórie (K1, 2027-01-01). Prepínač Mriežka / Zoznam a mazanie potiahnutím zanikli, maže sa vo formulári alebo hromadne
 - `auto_limit` kategórie: budget limit sa auto-prepočíta keď sa zmení fixný výdavok s touto kategóriou
 
 ### Domácnosť
@@ -135,4 +135,5 @@ Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj prav
 ## Modules
 - **BottomSheet** (`components/BottomSheet.tsx`): props `open`, `onClose`, `title`, `children`; na mobile sa dá stiahnuť nadol, na desktope okno v strede
 
+- Panel notifikácií (N1, 2027-01-01, `.bell-*`): neprečítané majú podklad, prečítané nie; bez farebných čiar, bodiek a deliacich liniek, číslo na zvončeku nebliká
 - Topbar má `NotificationCenter` ako self-contained komponent (vlastný state, vlastné API volania)

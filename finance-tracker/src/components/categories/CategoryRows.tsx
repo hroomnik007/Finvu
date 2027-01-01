@@ -172,7 +172,7 @@ export function ArrangeCategoryRow({ cat, selected, onToggle }: { cat: Category;
   const { t } = useTranslation()
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: cat.id! })
   return (
-    <div ref={setNodeRef} style={{ display: 'flex', alignItems: 'center', gap: 4, transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.85 : 1, position: 'relative', zIndex: isDragging ? 2 : undefined, background: 'var(--aurora-card)' }}>
+    <div ref={setNodeRef} className={isDragging ? 'arrange-cat is-dragging' : 'arrange-cat'} style={{ transform: CSS.Transform.toString(transform), transition }}>
       <button type="button" className="cat-row" role="checkbox" aria-checked={selected} onClick={onToggle} style={{ flex: 1, minWidth: 0, margin: '0 0 0 -8px' }}>
         <span aria-hidden className={selected ? 'pick-dot is-on' : 'pick-dot'}>{selected && <Check size={14} strokeWidth={3} />}</span>
         <CategoryIconTile icon={cat.icon} color={cat.color} size={34} />

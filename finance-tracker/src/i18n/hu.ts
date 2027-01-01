@@ -966,7 +966,6 @@ export const hu: Translations = {
     clear: 'Törlés',
     loading: 'Betöltés...',
     emptyTitle: 'Nincsenek új értesítések',
-    newBadge: { one: '{n} új', few: '{n} új', many: '{n} új' },
     incomeReceived: 'Bevétel jóváírva',
     today: 'ma',
     yesterday: 'tegnap',

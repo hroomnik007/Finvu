@@ -966,7 +966,6 @@ export const cs: Translations = {
     clear: 'Vyčistit',
     loading: 'Načítám...',
     emptyTitle: 'Žádné nové notifikace',
-    newBadge: { one: '{n} nová', few: '{n} nové', many: '{n} nových' },
     incomeReceived: 'Příjem připsán',
     today: 'dnes',
     yesterday: 'včera',

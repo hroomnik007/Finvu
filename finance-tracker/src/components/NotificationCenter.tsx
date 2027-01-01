@@ -6,7 +6,6 @@ import { getNotificationFeed, dismissNotification as dismissNotifApi, type Notif
 import { useFormatters } from '../hooks/useFormatters'
 import { useAuth } from '../context/AuthContext'
 import { useTranslation } from '../i18n'
-import { pluralText } from '../utils/plural'
 import type { Translations } from '../i18n/sk'
 import { subscribeAchievementUnlocks } from '../utils/achievementEvents'
 import { subscribeNotificationsRefresh } from '../utils/notificationEvents'
@@ -73,7 +72,7 @@ export function NotificationCenter({ onNavigate }: NotificationCenterProps) {
   function openDropdown() {
     if (btnRef.current) {
       const r = btnRef.current.getBoundingClientRect()
-      const width = Math.min(360, window.innerWidth - 24)
+      const width = Math.min(400, window.innerWidth - 24)
       const left = Math.max(12, Math.min(r.right - width, window.innerWidth - width - 12))
       setDropPos({ top: r.bottom + 8, left, width })
     }
@@ -214,17 +213,7 @@ export function NotificationCenter({ onNavigate }: NotificationCenterProps) {
           <path d="M13.73 21a2 2 0 01-3.46 0"/>
         </svg>
         {unreadCount > 0 && (
-          <span style={{
-            position: 'absolute', top: -2, right: -2,
-            minWidth: 16, height: 16, borderRadius: 99,
-            background: '#DC2626', border: '2px solid var(--aurora-bg)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 13, fontWeight: 700, color: 'white',
-            fontFamily: "'DM Mono', monospace",
-            animation: 'pulseRing 2s ease-in-out infinite',
-          }}>
-            {unreadCount}
-          </span>
+          <span className="bell-count">{unreadCount}</span>
         )}
       </button>
 
@@ -232,33 +221,16 @@ export function NotificationCenter({ onNavigate }: NotificationCenterProps) {
           so it's anchored to the viewport (and clamped within it) rather than
           to the trigger's narrow wrapper box. */}
       {open && dropPos && createPortal(
-        <div ref={dropdownRef} style={{
-          position: 'fixed', top: dropPos.top, left: dropPos.left,
-          width: dropPos.width,
+        <div ref={dropdownRef} className="bell-panel" role="dialog" aria-label={t.notifications.title} style={{
+          top: dropPos.top, left: dropPos.left, width: dropPos.width,
           // Fits between the trigger and the bottom nav; the list scrolls.
-          maxHeight: `min(520px, calc(100svh - ${dropPos.top}px - var(--nav-clearance, 0px) - 12px))`,
-          display: 'flex', flexDirection: 'column',
-          // Opaque surface (was translucent glass, content bled through).
-          background: 'var(--aurora-panel)',
-          border: '1px solid var(--aurora-gline)', borderRadius: 20,
-          boxShadow: '0 18px 48px rgba(0,0,0,0.45), 0 2px 8px rgba(0,0,0,0.25)', zIndex: 9000,
-          animation: 'fadeUp 0.18s ease both', overflow: 'hidden',
+          maxHeight: `min(640px, calc(100svh - ${dropPos.top}px - var(--nav-clearance, 0px) - 12px))`,
         }}>
-          {/* Header */}
-          <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px 10px', borderBottom: '1px solid var(--aurora-gline)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: 700, color: 'var(--aurora-hi)' }}>{t.notifications.title}</span>
-              {unreadCount > 0 && (
-                <span style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 700, padding: '2px 7px', borderRadius: 99, background: 'color-mix(in srgb, var(--aurora-violet) 16%, transparent)', color: 'var(--aurora-violet-text)' }}>
-                  {pluralText(unreadCount, t.notifications.newBadge, locale)}
-                </span>
-              )}
-            </div>
-            {notifications.length > 0 && (
-              unreadCount > 0
-                ? <button onClick={markAllRead} style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-violet-text)', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600 }}>{t.notifications.markAll}</button>
-                : <button onClick={clearAll} style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 500 }}>{t.notifications.clear}</button>
-            )}
+          <div className="bell-head">
+            <h2 className="card-title">{t.notifications.title}</h2>
+            {notifications.length > 0 && (unreadCount > 0
+              ? <button type="button" onClick={markAllRead}>{t.notifications.markAll}</button>
+              : <button type="button" onClick={clearAll}>{t.notifications.clear}</button>)}
           </div>
 
           {/* List */}
@@ -279,57 +251,26 @@ export function NotificationCenter({ onNavigate }: NotificationCenterProps) {
               <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 600, color: 'var(--aurora-hi)' }}>{t.notifications.emptyTitle}</div>
             </div>
           ) : (
-            <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}>
-              {notifications.map((n, i) => (
+            <div className="bell-list">
+              {notifications.map(n => (
                 <div
                   key={n.id}
+                  className={n.read ? 'bell-item' : 'bell-item is-unread'}
                   onClick={() => handleItemClick(n)}
                   role={n.target ? 'button' : undefined}
                   tabIndex={n.target ? 0 : undefined}
                   onKeyDown={e => { if (n.target && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); handleItemClick(n) } }}
-                  style={{
-                    display: 'flex', alignItems: 'flex-start', gap: 11,
-                    padding: '13px 16px',
-                    borderBottom: i < notifications.length - 1 ? '1px solid var(--aurora-gline)' : 'none',
-                    background: n.read ? 'transparent' : 'color-mix(in srgb, var(--aurora-violet) 5%, transparent)',
-                    cursor: n.target ? 'pointer' : 'default',
-                    transition: 'background 0.1s',
-                    position: 'relative',
-                    opacity: n.read ? 0.75 : 1,
-                  }}
-                  onMouseEnter={e => { if (n.target) (e.currentTarget as HTMLDivElement).style.background = 'var(--aurora-hover)' }}
-                  onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.background = n.read ? 'transparent' : 'color-mix(in srgb, var(--aurora-violet) 5%, transparent)' }}
                 >
-                  {/* 3px left accent bar for unread */}
-                  {!n.read && (
-                    <div style={{ position: 'absolute', left: 0, top: 10, bottom: 10, width: 3, borderRadius: '0 3px 3px 0', background: n.color }} />
-                  )}
-                  {/* Icon tile — same color-mix() circular tile pattern as the empty state */}
-                  <div style={{
-                    width: 44, height: 44, borderRadius: 14, flexShrink: 0,
-                    background: `color-mix(in srgb, ${n.color} 15%, var(--aurora-glass))`,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  }}>
-                    <n.icon size={20} color={n.color} strokeWidth={1.8} />
-                  </div>
-                  {/* Text */}
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginBottom: 2 }}>
-                      <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 13, fontWeight: n.read ? 500 : 700, color: 'var(--aurora-hi)', letterSpacing: '-0.1px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{n.title}</p>
-                      <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-faint)', flexShrink: 0, whiteSpace: 'nowrap' }}>{n.time}</p>
+                  <span className="bell-icon" style={{ background: `color-mix(in srgb, ${n.color} 15%, var(--aurora-glass))` }}>
+                    <n.icon size={20} color={n.color} strokeWidth={1.8} aria-hidden />
+                  </span>
+                  <div className="bell-text">
+                    <div className="bell-top">
+                      <p className="bell-title">{n.title}</p>
+                      <p className="bell-time">{n.time}</p>
                     </div>
-                    {(n.amount || n.desc) && (
-                      <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 13, color: 'var(--aurora-lo)', lineHeight: 1.45, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {n.amount && <span style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 700, color: n.color }}>{n.amount}</span>}
-                        {n.amount && n.desc && ' · '}
-                        {n.desc}
-                      </p>
-                    )}
+                    {(n.amount || n.desc) && <p>{n.amount && <b>{n.amount}</b>}{n.amount && n.desc && ' · '}{n.desc}</p>}
                   </div>
-                  {/* Unread dot */}
-                  {!n.read && (
-                    <div style={{ width: 7, height: 7, borderRadius: '50%', background: n.color, flexShrink: 0, marginTop: 6, boxShadow: `0 0 0 3px ${n.color}26` }} />
-                  )}
                 </div>
               ))}
             </div>

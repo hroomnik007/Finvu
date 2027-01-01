@@ -964,7 +964,6 @@ export const sk = {
     clear: 'Vyčistiť',
     loading: 'Načítavam...',
     emptyTitle: 'Žiadne nové notifikácie',
-    newBadge: { one: '{n} nová', few: '{n} nové', many: '{n} nových' },
     incomeReceived: 'Príjem pripísaný',
     today: 'dnes',
     yesterday: 'včera',

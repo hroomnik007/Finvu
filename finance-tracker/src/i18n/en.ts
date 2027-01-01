@@ -966,7 +966,6 @@ export const en: Translations = {
     clear: 'Clear',
     loading: 'Loading...',
     emptyTitle: 'No new notifications',
-    newBadge: { one: '{n} new', few: '{n} new', many: '{n} new' },
     incomeReceived: 'Income received',
     today: 'today',
     yesterday: 'yesterday',
