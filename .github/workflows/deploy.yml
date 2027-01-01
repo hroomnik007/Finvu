@@ -47,47 +47,131 @@ jobs:
   # Same checks as on pull requests (ci.yml); nothing deploys unless they pass
   lint:
     uses: ./.github/workflows/ci.yml
-  deploy-frontend:
+  # The builds run npm packages, so these jobs get no secrets and no signing permission.
+  build-frontend:
     needs: [detect-changes, lint]
     if: needs.lint.result == 'success' && needs.detect-changes.outputs.changed_frontend == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - name: Deploy frontend via SSH
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1 (v1.2.5)
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          host: ${{ secrets.SERVER_HOST }}
-          username: ${{ secrets.SERVER_USER }}
-          key: ${{ secrets.SERVER_SSH_KEY }}
-          port: 22
-          # SHA256 of the server's ECDSA host key: drone-ssh (Go x/crypto) prefers
-          # ecdsa-sha2-nistp256 over ssh-ed25519, so ECDSA is the key it is shown.
-          fingerprint: ${{ secrets.SERVER_HOST_FINGERPRINT }}
-          # The key accepts only fixed words: the server runs its own script (see scripts/ci-gate.sh).
-          script: deploy-frontend
+          # changelog.json lists the last 50 commits
+          fetch-depth: 50
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 26.15.1
+      - name: Build
+        working-directory: finance-tracker
+        env:
+          VITE_API_URL: https://api.pedani.eu
+          VITE_BASE_URL: /
+          # Public values: both end up in the bundle
+          VITE_VAPID_PUBLIC_KEY: ${{ vars.VITE_VAPID_PUBLIC_KEY }}
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
+        run: |
+          set -euo pipefail
+          : "${VITE_VAPID_PUBLIC_KEY:?repository variable missing}" "${VITE_GOOGLE_CLIENT_ID:?repository variable missing}"
+          npm ci --legacy-peer-deps --ignore-scripts
+          git log --pretty=format:'{"hash":"%h","date":"%ad","message":"%s"}' --date=short -50 2>/dev/null | grep -v '^$' | awk 'NR==1{print "["} NR>1{print ","} {print} END{print "]"}' > public/changelog.json || echo "[]" > public/changelog.json
+          VITE_BUILD_DATE=$(date +'%Y.%m.%d') npm run build
+          tar -C dist -czf "$RUNNER_TEMP/frontend.tgz" .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend
+          path: ${{ runner.temp }}/frontend.tgz
+          if-no-files-found: error
+          retention-days: 1
+  build-backend:
+    needs: [detect-changes, lint]
+    if: needs.lint.result == 'success' && needs.detect-changes.outputs.changed_backend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Build the image
+        run: |
+          set -euo pipefail
+          docker build -t finance-tracker-repo-backend:latest backend
+          docker save finance-tracker-repo-backend:latest | zstd -T0 -q -o "$RUNNER_TEMP/backend.tar.zst"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend
+          path: ${{ runner.temp }}/backend.tar.zst
+          if-no-files-found: error
+          retention-days: 1
+  # Sign the build and hand it to the server. The server (scripts/ci-gate.sh) accepts only
+  # what this workflow signed on main, so the SSH key alone cannot deploy anything else.
+  deploy-frontend:
+    needs: [build-frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: frontend
+          path: build
+      - name: Sign
+        id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: build/frontend.tgz
+      - name: Send to the server
+        env:
+          SSH_HOST: ${{ secrets.SERVER_HOST }}
+          SSH_USER: ${{ secrets.SERVER_USER }}
+          SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          SSH_FINGERPRINT: ${{ secrets.SERVER_HOST_FINGERPRINT }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: .github/scripts/send-to-server.sh install-frontend build/frontend.tgz "$BUNDLE"
   deploy-backend:
-    needs: [detect-changes, lint, deploy-frontend]
+    needs: [detect-changes, lint, build-frontend, build-backend, deploy-frontend]
     # NOTE: an `if:` that doesn't call always()/success()/failure() gets an
     # implicit `&& success()` appended by GitHub Actions, which requires
     # ALL `needs` jobs (including deploy-frontend) to have literally
     # succeeded — but deploy-frontend is *expected* to be `skipped` on a
     # backend-only push. Without always() here, this job silently skips
     # on every backend-only commit despite the explicit skipped-check below.
+    # build-frontend is checked too: when it fails, deploy-frontend is only `skipped`.
     if: |
       always() &&
-      needs.lint.result == 'success' &&
-      (needs.deploy-frontend.result == 'success' || needs.deploy-frontend.result == 'skipped') &&
-      needs.detect-changes.outputs.changed_backend == 'true'
+      needs.build-backend.result == 'success' &&
+      (needs.build-frontend.result == 'success' || needs.build-frontend.result == 'skipped') &&
+      (needs.deploy-frontend.result == 'success' || (needs.deploy-frontend.result == 'skipped' && needs.build-frontend.result == 'skipped'))
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     steps:
-      - name: Deploy backend via SSH
-        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1 (v1.2.5)
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          host: ${{ secrets.SERVER_HOST }}
-          username: ${{ secrets.SERVER_USER }}
-          key: ${{ secrets.SERVER_SSH_KEY }}
-          port: 22
-          # SHA256 of the server's ECDSA host key: drone-ssh (Go x/crypto) prefers
-          # ecdsa-sha2-nistp256 over ssh-ed25519, so ECDSA is the key it is shown.
-          fingerprint: ${{ secrets.SERVER_HOST_FINGERPRINT }}
-          # The key accepts only fixed words: the server runs its own script (see scripts/ci-gate.sh).
-          script: deploy-backend
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: backend
+          path: build
+      - name: Sign
+        id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: build/backend.tar.zst
+      - name: Send to the server
+        env:
+          SSH_HOST: ${{ secrets.SERVER_HOST }}
+          SSH_USER: ${{ secrets.SERVER_USER }}
+          SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          SSH_FINGERPRINT: ${{ secrets.SERVER_HOST_FINGERPRINT }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: .github/scripts/send-to-server.sh install-backend build/backend.tar.zst "$BUNDLE"

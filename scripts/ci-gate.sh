@@ -2,66 +2,86 @@
 # The only thing the GitHub Actions SSH key may run on the server (forced command, 2027-01-01).
 # Installed by hand as /usr/local/bin/ci-gate-finvu (root:root 755); CI does not update it.
 # ~deploy/.ssh/authorized_keys: restrict,command="/usr/local/bin/ci-gate-finvu" ssh-ed25519 ...
-# The client's command is compared with fixed words and never executed, so a leaked key
-# can only deploy what is already on origin/main.
+# The client's command is compared with fixed words and never executed. The build arrives on
+# stdin with its GitHub attestation (Sigstore) and is installed only when deploy.yml of this
+# repository signed it on main, for a commit that is on origin/main and not older than the one
+# already installed. So a leaked key alone cannot deploy anything else.
+# Needs the GitHub CLI (`gh attestation verify`); no GitHub login.
 set -euo pipefail
 export PATH=/usr/local/bin:/usr/bin:/bin
 
 REPO=/var/www/finance-tracker-repo
 LIVE=/var/www/finance-tracker/finance-tracker/dist
+GITHUB_REPO=hroomnik007/Finvu
+STATE="$HOME/.local/state/ci-gate-finvu"
+MAX_BYTES=1073741824
 
-update_repo() {
-  exec 9> "$HOME/.ci-gate-finvu.lock"
+fail() { echo "ci-gate: $*" >&2; exit 1; }
+
+# Reads the build from stdin, verifies it, moves the checkout to its commit. Sets TMP and SHA.
+receive() { # <part>
+  TMP=$(mktemp -d /var/tmp/ci-gate-finvu.XXXXXX)
+  trap 'rm -rf "$TMP"' EXIT
+  head -c "$MAX_BYTES" > "$TMP/in.tar"
+  # To stdout: nothing in the archive can choose where it is written.
+  tar -xOf "$TMP/in.tar" payload > "$TMP/payload"
+  tar -xOf "$TMP/in.tar" bundle.json > "$TMP/bundle.json"
+  rm "$TMP/in.tar"
+  SHA=$(gh attestation verify "$TMP/payload" --bundle "$TMP/bundle.json" --repo "$GITHUB_REPO" \
+    --signer-workflow "$GITHUB_REPO/.github/workflows/deploy.yml" --source-ref refs/heads/main \
+    --deny-self-hosted-runners --format json \
+    --jq '.[0].verificationResult.signature.certificate.sourceRepositoryDigest') || fail "attestation not valid"
+  [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || fail "no commit in the attestation"
+
+  mkdir -p "$STATE"
+  exec 9> "$STATE/lock"
   flock -w 900 9
   cd "$REPO"
-  git fetch origin main
-  git reset --hard origin/main
+  git fetch -q origin main
+  git merge-base --is-ancestor "$SHA" origin/main || fail "$SHA is not on origin/main"
+  # A replayed older build is refused. To go back, revert the commit (or delete this file).
+  if [ -s "$STATE/$1" ]; then
+    git merge-base --is-ancestor "$(cat "$STATE/$1")" "$SHA" || fail "$SHA is older than the installed build"
+  fi
+  git reset -q --hard "$SHA"
+  echo "ci-gate: verified $1 build of $SHA"
 }
 
-deploy_frontend() {
-  update_repo
-  cd "$REPO/finance-tracker"
-  rm -rf ~/.npm/_cacache || true
-  rm -rf node_modules && npm cache clean --force
-  npm ci --legacy-peer-deps --ignore-scripts
-  export PATH="$PATH:$PWD/node_modules/.bin"
-  git log --pretty=format:'{"hash":"%h","date":"%ad","message":"%s"}' --date=short -50 2>/dev/null | grep -v '^$' | awk 'NR==1{print "["} NR>1{print ","} {print} END{print "]"}' > public/changelog.json || echo "[]" > public/changelog.json
-  VITE_API_URL=https://api.pedani.eu VITE_BASE_URL=/ VITE_BUILD_DATE=$(date +'%Y.%m.%d') npm run build
-  sudo mkdir -p "$LIVE"
-  sudo chown -R deploy:deploy "$LIVE"
-  cp -r dist/* "$LIVE/"
+install_frontend() {
+  receive frontend
+  local new="$TMP/dist"
+  mkdir "$new"
+  tar -xzf "$TMP/payload" -C "$new" --no-same-owner --no-same-permissions
+  [ -z "$(find "$new" ! -type f ! -type d -print -quit)" ] || fail "unexpected file type in the build"
+  [ -s "$new/index.html" ] && [ -d "$new/assets" ] || fail "the build has no index.html or assets"
+  cp -r "$new"/. "$LIVE/"
   # cp never removes the previous builds' hashed files, so they piled up (5,500 files / 425 MB by 2026-12).
   # Drop the ones this build no longer has once they are 14 days old: an open tab or a cached index.html
   # from a recent deploy can still load its chunks.
   find "$LIVE/assets" -type f -mtime +14 -printf '%f\n' \
-    | while read -r f; do [ -e "dist/assets/$f" ] || rm -f -- "$LIVE/assets/$f"; done
+    | while read -r f; do [ -e "$new/assets/$f" ] || rm -f -- "$LIVE/assets/$f"; done
   sudo systemctl reload nginx
+  echo "$SHA" > "$STATE/frontend"
 }
 
-deploy_backend() {
-  update_repo
-  cd "$REPO/backend"
-  rm -rf ~/.npm/_cacache || true
-  rm -rf node_modules && npm cache clean --force
-  npm ci --prefer-offline --ignore-scripts
-  # Same role as the running backend; only the host differs outside Docker.
-  local url
-  url=$(sed -n 's/^DATABASE_URL=//p' .env | sed 's/@postgres:5432/@127.0.0.1:5432/')
-  [[ "$url" == *@127.0.0.1:5432/* ]] || { echo "ci-gate: unexpected DATABASE_URL in backend/.env" >&2; exit 1; }
-  DATABASE_URL="$url" npm run db:migrate
+install_backend() {
+  receive backend
+  zstd -dcq "$TMP/payload" | docker load
   cd "$REPO"
-  # Build first, then replace only the backend container and wait until its
-  # healthcheck passes; the old container keeps serving during the build.
-  docker compose build backend
-  docker compose up -d --no-deps --remove-orphans --wait --wait-timeout 90 backend || {
+  # Migrations run from the new image, as the role in backend/.env, before the switch;
+  # the old container keeps serving until then.
+  docker compose run --rm --no-deps -T backend node dist/scripts/migrate.js < /dev/null
+  # Replace only the backend container and wait until its healthcheck passes.
+  docker compose up -d --no-deps --no-build --wait --wait-timeout 90 backend || {
     docker compose logs backend --tail=50
     exit 1
   }
+  echo "$SHA" > "$STATE/backend"
 }
 
 case "${SSH_ORIGINAL_COMMAND:-}" in
-  deploy-frontend) deploy_frontend ;;
-  deploy-backend) deploy_backend ;;
+  install-frontend) install_frontend ;;
+  install-backend) install_backend ;;
   *)
     cmd=${SSH_ORIGINAL_COMMAND:-}
     logger -p auth.warning -t ci-gate-finvu "rejected from ${SSH_CLIENT%% *}: $(printf %q "${cmd:0:80}")"
