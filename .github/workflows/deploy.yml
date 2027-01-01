@@ -1,6 +1,11 @@
 name: Deploy to Hetzner
 on:
   workflow_dispatch:
+    inputs:
+      force:
+        description: Deploy both parts even if nothing changed
+        type: boolean
+        default: false
   push:
     branches:
       - main
@@ -32,7 +37,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-        run: .github/scripts/undeployed-changes.sh >> "$GITHUB_OUTPUT"
+          FORCE: ${{ inputs.force }}
+        run: |
+          if [ "$FORCE" = true ]; then
+            printf 'frontend=true\nbackend=true\n' >> "$GITHUB_OUTPUT"
+          else
+            .github/scripts/undeployed-changes.sh >> "$GITHUB_OUTPUT"
+          fi
   # Same checks as on pull requests (ci.yml); nothing deploys unless they pass
   lint:
     uses: ./.github/workflows/ci.yml
