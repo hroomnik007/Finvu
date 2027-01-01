@@ -137,7 +137,8 @@ async function main(): Promise<void> {
     add("Bývanie", "expense", "650", JSON.stringify({ l: "Nájom", n: "", d: 1 }), d(y, mo, 1), true);
     add("Plat", "income", "1500", "Výplata", d(y, mo, 1), true);
     // A few ordinary transactions
-    add("Potraviny",   "expense", "42.30", "Kaufland", d(y, mo, 3));
+    // On the 1st, so the running month always has a variable expense (e2e/expenses.spec.ts)
+    add("Potraviny",   "expense", "42.30", "Kaufland", d(y, mo, 1));
     add("Tankovanie",  "expense", "58.00", "Shell",    d(y, mo, 5));
     add("Reštaurácie", "expense", "38.50", "Reštaurácia", d(y, mo, 13));
     add("Zábava",      "expense", "18.00", "Kino",     d(y, mo, 23));

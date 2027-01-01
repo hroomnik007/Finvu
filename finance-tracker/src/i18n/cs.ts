@@ -979,9 +979,9 @@ export const cs: Translations = {
   },
   csv: {
     title: 'Import výpisu',
-    dragHere: 'Přesuň CSV sem',
+    dragHere: 'Přesuň CSV nebo XML sem',
     dragHerePdf: 'Přesuň PDF sem',
-    dragHereCsvOrPdf: 'Přesuň CSV nebo PDF sem',
+    dragHereCsvOrPdf: 'Přesuň CSV, PDF nebo XML sem',
     orClick: 'nebo klikni pro výběr souboru',
     noValidRecords: 'Nenalezeny žádné platné záznamy. Zkontroluj formát souboru.',
     tooManyRows: 'CSV obsahuje více než 500 řádků. Importuje se prvních 500.',

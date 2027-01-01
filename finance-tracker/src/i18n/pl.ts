@@ -979,9 +979,9 @@ export const pl: Translations = {
   },
   csv: {
     title: 'Import wyciągu',
-    dragHere: 'Przeciągnij CSV tutaj',
+    dragHere: 'Przeciągnij CSV lub XML tutaj',
     dragHerePdf: 'Przeciągnij PDF tutaj',
-    dragHereCsvOrPdf: 'Przeciągnij CSV lub PDF tutaj',
+    dragHereCsvOrPdf: 'Przeciągnij CSV, PDF lub XML tutaj',
     orClick: 'lub kliknij, aby wybrać plik',
     noValidRecords: 'Nie znaleziono prawidłowych rekordów. Sprawdź format pliku.',
     tooManyRows: 'CSV zawiera więcej niż 500 wierszy. Zostanie zaimportowanych pierwsze 500.',

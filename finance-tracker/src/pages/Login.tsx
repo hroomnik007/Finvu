@@ -257,6 +257,7 @@ export function LoginPage({ onNavigateRegister, onNavigateForgotPassword }: Logi
             <button
               type="button"
               onClick={onNavigateForgotPassword}
+              className="hit-44 hit-up"
               style={{ fontSize: 13, color: 'var(--aurora-violet-text)', background: 'none', border: 'none', cursor: 'pointer', fontFamily: "'Manrope', sans-serif", padding: 0 }}
             >
               {t.auth.forgotPasswordLink}
@@ -280,6 +281,7 @@ export function LoginPage({ onNavigateRegister, onNavigateForgotPassword }: Logi
               onClick={() => setShowPassword(v => !v)}
               tabIndex={-1}
               aria-label={showPassword ? t.auth.hidePasswordLabel : t.auth.showPasswordLabel}
+              className="hit-44"
               style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--aurora-lo)', display: 'flex', alignItems: 'center', padding: 2 }}
             >
               {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -365,6 +367,7 @@ export function LoginPage({ onNavigateRegister, onNavigateForgotPassword }: Logi
           <button
             type="button"
             onClick={onNavigateRegister}
+            className="hit-44"
             style={authLinkButtonStyle}
           >
             {t.auth.registerLink}

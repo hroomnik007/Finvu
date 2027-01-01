@@ -59,7 +59,7 @@ export function RegisterPage({ onNavigateLogin, onNavigatePrivacyPolicy }: Regis
       <AuthShell title={t.auth.verifyEmailTitle}>
         <p style={{ fontFamily: "'Manrope', sans-serif", fontSize: 14, color: 'var(--aurora-lo)', lineHeight: 1.6, margin: 0 }}>{t.auth.verificationSent}</p>
         <p style={{ ...authFooterStyle, textAlign: 'left', marginTop: 20 }}>
-          <button type="button" onClick={onNavigateLogin} style={authLinkButtonStyle}>{t.auth.backToLogin}</button>
+          <button type="button" className="hit-44" onClick={onNavigateLogin} style={authLinkButtonStyle}>{t.auth.backToLogin}</button>
         </p>
       </AuthShell>
     )
@@ -108,7 +108,7 @@ export function RegisterPage({ onNavigateLogin, onNavigatePrivacyPolicy }: Regis
           <button
             type="button" tabIndex={-1} onClick={() => setShowPassword(v => !v)}
             aria-label={showPassword ? t.auth.hidePasswordLabel : t.auth.showPasswordLabel}
-            style={eyeStyle}
+            className="hit-44" style={eyeStyle}
           >
             {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>
@@ -129,7 +129,7 @@ export function RegisterPage({ onNavigateLogin, onNavigatePrivacyPolicy }: Regis
           <button
             type="button" tabIndex={-1} onClick={() => setShowConfirm(v => !v)}
             aria-label={showConfirm ? t.auth.hidePasswordLabel : t.auth.showPasswordLabel}
-            style={eyeStyle}
+            className="hit-44" style={eyeStyle}
           >
             {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>
@@ -162,7 +162,7 @@ export function RegisterPage({ onNavigateLogin, onNavigatePrivacyPolicy }: Regis
 
       <p style={authFooterStyle}>
         {t.auth.hasAccount}{' '}
-        <button type="button" onClick={onNavigateLogin} style={authLinkButtonStyle}>{t.auth.login}</button>
+        <button type="button" className="hit-44" onClick={onNavigateLogin} style={authLinkButtonStyle}>{t.auth.login}</button>
       </p>
     </AuthShell>
   )

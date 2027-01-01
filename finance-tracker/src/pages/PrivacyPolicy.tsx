@@ -10,7 +10,7 @@ const SECTIONS = [
     title: '2. Aké údaje zbierame',
     body: (
       <ul style={{ listStyle: 'disc', paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <li>Meno a emailová adresa (pri registrácii)</li>
+        <li>Meno a e-mailová adresa (pri registrácii)</li>
         <li>Finančné záznamy, ktoré zadáš (príjmy, výdavky, kategórie)</li>
         <li>Technické údaje potrebné pre fungovanie aplikácie (IP adresa, čas prihlásenia)</li>
       </ul>
@@ -41,7 +41,7 @@ const SECTIONS = [
   },
   {
     title: '7. Kontakt',
-    body: <p>V prípade otázok týkajúcich sa ochrany súkromia nás kontaktuj na emailovej adrese dostupnej cez aplikáciu.</p>,
+    body: <p>V prípade otázok týkajúcich sa ochrany súkromia nás kontaktuj na e-mailovej adrese dostupnej cez aplikáciu.</p>,
   },
 ]
 
