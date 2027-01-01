@@ -254,7 +254,7 @@ certbot --nginx -d api.yourdomain.com -d yourdomain.com
 
 ### Automated deployment (CI/CD)
 
-`.github/workflows/deploy.yml` runs the checks and deploys to the original server on every push to `main` that changes `finance-tracker/` or `backend/`. In a fork it needs the secrets `SERVER_HOST`, `SERVER_HOST_FINGERPRINT` (the pinned SSH host key), `SERVER_USER`, `SERVER_SSH_KEY` and `DATABASE_URL`, and the paths and API URL in the workflow changed to yours. See [DEPLOYMENT.md](DEPLOYMENT.md).
+`.github/workflows/deploy.yml` runs the checks and deploys to the original server on every push to `main` that changes `finance-tracker/` or `backend/`. In a fork it needs the secrets `SERVER_HOST`, `SERVER_HOST_FINGERPRINT` (the pinned SSH host key), `SERVER_USER` and `SERVER_SSH_KEY`, and `scripts/ci-gate.sh` installed on your server with the paths and API URL changed to yours. See [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ---
 

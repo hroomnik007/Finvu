@@ -51,27 +51,8 @@ jobs:
           # SHA256 of the server's ECDSA host key: drone-ssh (Go x/crypto) prefers
           # ecdsa-sha2-nistp256 over ssh-ed25519, so ECDSA is the key it is shown.
           fingerprint: ${{ secrets.SERVER_HOST_FINGERPRINT }}
-          script: |
-            set -euo pipefail
-            cd /var/www/finance-tracker-repo
-            git fetch origin main
-            git reset --hard origin/main
-            cd /var/www/finance-tracker-repo/finance-tracker
-            rm -rf ~/.npm/_cacache || true
-            rm -rf node_modules && npm cache clean --force
-            npm ci --legacy-peer-deps --ignore-scripts
-            export PATH="$PATH:$(pwd)/node_modules/.bin"
-            git log --pretty=format:'{"hash":"%h","date":"%ad","message":"%s"}' --date=short -50 2>/dev/null | grep -v '^$' | awk 'NR==1{print "["} NR>1{print ","} {print} END{print "]"}' > public/changelog.json || echo "[]" > public/changelog.json
-            VITE_API_URL=https://api.pedani.eu VITE_BASE_URL=/ VITE_BUILD_DATE=$(date +'%Y.%m.%d') npm run build
-            sudo mkdir -p /var/www/finance-tracker/finance-tracker/dist
-            sudo chown -R deploy:deploy /var/www/finance-tracker/finance-tracker/dist
-            cp -r dist/* /var/www/finance-tracker/finance-tracker/dist/
-            # cp never removes the previous builds' hashed files, so they piled up (5,500 files / 425 MB by 2026-12).
-            # Drop the ones this build no longer has once they are 14 days old: an open tab or a cached index.html
-            # from a recent deploy can still load its chunks.
-            find /var/www/finance-tracker/finance-tracker/dist/assets -type f -mtime +14 -printf '%f\n' \
-              | while read -r f; do [ -e "dist/assets/$f" ] || rm -f -- "/var/www/finance-tracker/finance-tracker/dist/assets/$f"; done
-            sudo systemctl reload nginx
+          # The key accepts only fixed words: the server runs its own script (see scripts/ci-gate.sh).
+          script: deploy-frontend
   deploy-backend:
     needs: [detect-changes, lint, deploy-frontend]
     # NOTE: an `if:` that doesn't call always()/success()/failure() gets an
@@ -97,22 +78,5 @@ jobs:
           # SHA256 of the server's ECDSA host key: drone-ssh (Go x/crypto) prefers
           # ecdsa-sha2-nistp256 over ssh-ed25519, so ECDSA is the key it is shown.
           fingerprint: ${{ secrets.SERVER_HOST_FINGERPRINT }}
-          script: |
-            set -euo pipefail
-            cd /var/www/finance-tracker-repo
-            git fetch origin main
-            git reset --hard origin/main
-            cd /var/www/finance-tracker-repo/backend
-            rm -rf ~/.npm/_cacache || true
-            rm -rf node_modules && npm cache clean --force
-            npm ci --prefer-offline --ignore-scripts
-            # Add DATABASE_URL to GitHub repo Settings → Secrets and variables → Actions
-            DATABASE_URL=${{ secrets.DATABASE_URL }} npm run db:migrate
-            cd /var/www/finance-tracker-repo
-            # Build first, then replace only the backend container and wait until its
-            # healthcheck passes; the old container keeps serving during the build.
-            docker compose build backend
-            docker compose up -d --no-deps --remove-orphans --wait --wait-timeout 90 backend || {
-              docker compose logs backend --tail=50
-              exit 1
-            }
+          # The key accepts only fixed words: the server runs its own script (see scripts/ci-gate.sh).
+          script: deploy-backend

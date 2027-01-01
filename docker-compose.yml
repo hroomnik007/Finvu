@@ -4,6 +4,10 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     restart: unless-stopped
+    # A runaway process is restarted alone instead of taking down the other apps on the server.
+    # Measured peak: 115 MB. Equal memswap_limit = no swap.
+    mem_limit: 512m
+    memswap_limit: 512m
     # The backend drains requests on SIGTERM (src/lib/shutdown.ts, 20 s cap);
     # give it that long before Docker falls back to SIGKILL (default 10 s).
     stop_grace_period: 30s

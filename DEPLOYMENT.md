@@ -17,13 +17,18 @@ Every push to `main` runs `.github/workflows/deploy.yml`:
 2. **deploy-frontend** (when `finance-tracker/**` changed since its last successful deploy) — SSH to the server, `git reset --hard origin/main`,
    `npm ci`, `npm run build`, copy `dist/` to `/var/www/finance-tracker/finance-tracker/dist`, reload nginx.
 3. **deploy-backend** (when `backend/**` changed since its last successful deploy) — SSH to the server, `git reset --hard origin/main`,
-   `npm run db:migrate` (role from the `DATABASE_URL` secret), `docker compose build backend`, then
+   `npm run db:migrate` (role from `DATABASE_URL` in the server's `backend/.env`), `docker compose build backend`, then
    `docker compose up -d --no-deps --wait backend` — the container is replaced and the step waits for its healthcheck.
 
 "Changed" is decided by `.github/scripts/undeployed-changes.sh`: it compares with the last run whose deploy
 job of that part succeeded, so changes from a failed or cancelled run deploy with the next one.
 
-GitHub secrets used: `SERVER_HOST`, `SERVER_HOST_FINGERPRINT`, `SERVER_USER`, `SERVER_SSH_KEY`, `DATABASE_URL`.
+GitHub secrets used: `SERVER_HOST`, `SERVER_HOST_FINGERPRINT`, `SERVER_USER`, `SERVER_SSH_KEY`.
+
+The CI key cannot open a shell: `authorized_keys` ties it to a forced command that accepts only
+`deploy-frontend` and `deploy-backend`. The steps themselves are in `scripts/ci-gate.sh`, installed by
+hand as `/usr/local/bin/ci-gate-finvu` (`sudo install -o root -g root -m 755`). Changing the steps means
+changing that file and installing it again; a push alone does not update it.
 
 **nginx configuration is not deployed by CI.** After changing `nginx/*.conf`, copy the file to
 `/etc/nginx/sites-enabled/` (and `nginx/snippets/*.conf` to `/etc/nginx/snippets/`) on the server
