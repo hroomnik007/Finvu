@@ -5,7 +5,7 @@ import { lookupLocation } from "../lib/geoip";
 import { isIP } from "net";
 import { Request, Response } from "express";
 import bcrypt from "bcrypt";
-import { eq, and, gt, sql, or } from "drizzle-orm";
+import { eq, and, gt, isNull, sql, or } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../db";
 import { users, refreshTokens, userSessions, pinDeviceTokens } from "../db/schema";
@@ -132,6 +132,24 @@ export async function verifyAndSlidePinDeviceToken(res: Response, userId: string
     .where(eq(pinDeviceTokens.id, matched.id));
   res.cookie(PIN_DEVICE_COOKIE, token, PIN_DEVICE_COOKIE_OPTIONS);
   return true;
+}
+
+// Whether this browser is signed in to this account right now: a live (not
+// rotated, not expired) refresh token of the same user. Read-only, no rotation.
+export async function hasLiveSession(userId: string, req: Request): Promise<boolean> {
+  const token: string | undefined = req.cookies?.[REFRESH_COOKIE];
+  if (!token) return false;
+  const [row] = await db
+    .select({ id: refreshTokens.id })
+    .from(refreshTokens)
+    .where(and(
+      eq(refreshTokens.userId, userId),
+      eq(refreshTokens.tokenHash, await hashToken(token)),
+      isNull(refreshTokens.revokedAt),
+      gt(refreshTokens.expiresAt, new Date()),
+    ))
+    .limit(1);
+  return !!row;
 }
 
 export function parseUA(ua: string): { deviceName: string; browser: string } {

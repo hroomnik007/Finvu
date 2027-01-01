@@ -121,9 +121,9 @@ export const ADMIN_CSRF_COOKIE_OPTIONS = cookieOptions("/api/admin", 4 * 60 * 60
 // ── PIN device binding ──────────────────────────────────────────────────────
 // PIN login is a full-strength remote credential (same privilege as password
 // login), so a bare email+PIN must not be enough from an arbitrary browser —
-// it must also present a token proving it's a device the PIN was actually set
-// up on. Issued by updatePin, verified (and slid forward) by pinLogin, wiped
-// by updatePin/removePin/changePassword/resetPassword. Same opaque-token +
+// it must also present a token proving the PIN was set up there or already used
+// there while signed in. Issued by updatePin and pinLogin, verified (and slid
+// forward) by pinLogin, wiped by updatePin/removePin/changePassword/resetPassword. Same opaque-token +
 // SHA-256-hash-at-rest pattern as REFRESH_COOKIE (see hashToken/compareToken
 // above) — never stored or logged in plaintext.
 export const PIN_DEVICE_COOKIE = "pinDevice";

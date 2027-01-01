@@ -20,6 +20,7 @@ import {
   issuePinDeviceToken,
   revokePinDeviceTokens,
   verifyAndSlidePinDeviceToken,
+  hasLiveSession,
   UUID_RE,
 } from "./authShared";
 
@@ -66,15 +67,17 @@ export async function pinLogin(req: Request, res: Response): Promise<void> {
     return;
   }
 
-  // Device binding: a correct PIN from a browser that never completed PIN
-  // setup (no valid pinDevice cookie) is rejected outright, before the PIN is
-  // even compared — this is what turns "email + 4 digits from anywhere" into
-  // "email + 4 digits from a device that was already trusted". Deliberately
+  // Device binding: the PIN set on one device works on every device that is
+  // signed in to the account — a live session stands in for a missing pinDevice
+  // cookie, and the right PIN then binds the browser (below). A PIN from any
+  // other browser is rejected outright, before the PIN is even compared — this
+  // is what turns "email + 4 digits from anywhere" into "email + 4 digits from
+  // a device that was already trusted". Deliberately
   // does NOT count towards the PIN lockout: it reveals nothing about the
   // PIN itself, so penalizing it would let an attacker lock a legitimate user
   // out just by omitting the cookie.
-  const deviceOk = await verifyAndSlidePinDeviceToken(res, user.id, req);
-  if (!deviceOk) {
+  const bound = await verifyAndSlidePinDeviceToken(res, user.id, req);
+  if (!bound && !(await hasLiveSession(user.id, req))) {
     res.status(401).json(GENERIC_FAIL);
     return;
   }
@@ -108,6 +111,7 @@ export async function pinLogin(req: Request, res: Response): Promise<void> {
     res.status(401).json(GENERIC_FAIL);
     return;
   }
+  if (!bound) await issuePinDeviceToken(res, user.id, req);
   res.json({ user: userPublic(user), ...issued });
 }
 
@@ -190,7 +194,8 @@ export async function updatePin(req: AuthRequest, res: Response): Promise<void> 
     await clearFailures(pinKey(userId));
 
     // A changed PIN invalidates every device previously bound to the old one —
-    // this browser/device gets a fresh token, everyone else must re-set-up.
+    // this browser gets a fresh token, the others are bound again when they
+    // enter the new PIN while signed in (see pinLogin).
     await revokePinDeviceTokens(res, userId);
     await issuePinDeviceToken(res, userId, req);
   }
