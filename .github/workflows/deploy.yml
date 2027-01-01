@@ -67,12 +67,11 @@ jobs:
         env:
           VITE_API_URL: https://api.pedani.eu
           VITE_BASE_URL: /
-          # Public values: both end up in the bundle
-          VITE_VAPID_PUBLIC_KEY: ${{ vars.VITE_VAPID_PUBLIC_KEY }}
+          # Public value: it ends up in the bundle
           VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
         run: |
           set -euo pipefail
-          : "${VITE_VAPID_PUBLIC_KEY:?repository variable missing}" "${VITE_GOOGLE_CLIENT_ID:?repository variable missing}"
+          : "${VITE_GOOGLE_CLIENT_ID:?repository variable missing}"
           npm ci --legacy-peer-deps --ignore-scripts
           git log --pretty=format:'{"hash":"%h","date":"%ad","message":"%s"}' --date=short -50 2>/dev/null | grep -v '^$' | awk 'NR==1{print "["} NR>1{print ","} {print} END{print "]"}' > public/changelog.json || echo "[]" > public/changelog.json
           VITE_BUILD_DATE=$(date +'%Y.%m.%d') npm run build

@@ -14,21 +14,30 @@ Every push to `main` runs `.github/workflows/deploy.yml`:
    backend; a throw-away Postgres on which `npm run db:setup` builds the schema from scratch,
    `npm run db:check-schema` proves it matches `backend/src/db/schema.ts` and the integration tests
    run; `npm audit` of production dependencies.
-2. **deploy-frontend** (when `finance-tracker/**` changed since its last successful deploy) — SSH to the server, `git reset --hard origin/main`,
-   `npm ci`, `npm run build`, copy `dist/` to `/var/www/finance-tracker/finance-tracker/dist`, reload nginx.
-3. **deploy-backend** (when `backend/**` changed since its last successful deploy) — SSH to the server, `git reset --hard origin/main`,
-   `npm run db:migrate` (role from `DATABASE_URL` in the server's `backend/.env`), `docker compose build backend`, then
-   `docker compose up -d --no-deps --wait backend` — the container is replaced and the step waits for its healthcheck.
+2. **build-frontend** / **build-backend** (each when its folder changed since its last successful deploy) —
+   build `dist/` and the backend Docker image on the runner. These jobs run npm packages, so they get no
+   secrets and no signing permission.
+3. **deploy-frontend** / **deploy-backend** — sign the build with a GitHub attestation and stream it to the
+   server, where `scripts/ci-gate.sh` verifies it and installs it: the frontend is copied to
+   `/var/www/finance-tracker/finance-tracker/dist`; the backend image is loaded, the migrations run from it
+   (role from `DATABASE_URL` in the server's `backend/.env`), then the container is replaced and the step
+   waits for its healthcheck. No npm runs on the server.
 
 "Changed" is decided by `.github/scripts/undeployed-changes.sh`: it compares with the last run whose deploy
 job of that part succeeded, so changes from a failed or cancelled run deploy with the next one.
 
 GitHub secrets used: `SERVER_HOST`, `SERVER_HOST_FINGERPRINT`, `SERVER_USER`, `SERVER_SSH_KEY`.
 
+Repository variable: `VITE_GOOGLE_CLIENT_ID` (public, it ends up in the bundle).
+
 The CI key cannot open a shell: `authorized_keys` ties it to a forced command that accepts only
-`deploy-frontend` and `deploy-backend`. The steps themselves are in `scripts/ci-gate.sh`, installed by
-hand as `/usr/local/bin/ci-gate-finvu` (`sudo install -o root -g root -m 755`). Changing the steps means
-changing that file and installing it again; a push alone does not update it.
+`install-frontend` and `install-backend`, and installs only a build that `deploy.yml` of this repository
+signed on `main`, for a commit on `origin/main` that is not older than the installed one
+(`~/.local/state/ci-gate-finvu/`). To go back to an older version, revert the commit.
+The script is `scripts/ci-gate.sh`, installed by hand as `/usr/local/bin/ci-gate-finvu`
+(`sudo install -o root -g root -m 755`, needs the `gh` package); a push does not update it.
+
+To deploy without a change: run the workflow by hand with `force`.
 
 **nginx configuration is not deployed by CI.** After changing `nginx/*.conf`, copy the file to
 `/etc/nginx/sites-enabled/` (and `nginx/snippets/*.conf` to `/etc/nginx/snippets/`) on the server
