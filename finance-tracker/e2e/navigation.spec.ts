@@ -55,6 +55,34 @@ test('overview cards can be hidden, moved and brought back', async ({ page }) =>
   await expect(card).toBeVisible()
 })
 
+// A reload keeps the month on the page it was picked on; another page starts with the current one
+test('the chosen month and year survive a reload, not a change of page', async ({ page }) => {
+  await login(page)
+  await openFromMenu(page, 'Príjmy')
+  const month = page.locator('.top-pill').filter({ has: page.getByRole('button', { name: 'Nasledujúci mesiac' }) }).locator('visible=true').first()
+  const now = await month.innerText()
+  // Forward: an account made today has no earlier month
+  await page.getByRole('button', { name: 'Nasledujúci mesiac' }).locator('visible=true').first().click()
+  await expect(month).not.toHaveText(now)
+  const picked = await month.innerText()
+  await page.reload()
+  await expect(month).toHaveText(picked)
+  await openFromMenu(page, 'Prehľad')
+  await openFromMenu(page, 'Príjmy')
+  await expect(month).toHaveText(now)
+
+  await openFromMenu(page, 'Ročný prehľad')
+  const year = new Date().getFullYear()
+  await page.getByRole('button', { name: 'Predchádzajúci rok' }).click()
+  await expect(page.getByText(`Rok ${year - 1}`)).toBeVisible()
+  await page.reload()
+  await expect(page.getByText(`Rok ${year - 1}`)).toBeVisible()
+  await openFromMenu(page, 'Príjmy')
+  await expect(month).toHaveText(now)
+  await openFromMenu(page, 'Ročný prehľad')
+  await expect(page.getByText(`Rok ${year}`)).toBeVisible()
+})
+
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 

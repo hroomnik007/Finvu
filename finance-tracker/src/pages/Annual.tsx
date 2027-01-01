@@ -36,14 +36,13 @@ function downloadCsv(content: string, filename: string) {
   URL.revokeObjectURL(url)
 }
 
-export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
+export function AnnualPage({ scope, year, onYearChange }: { scope: 'personal' | 'family'; year: number; onYearChange: (year: number) => void }) {
   const { t, locale } = useTranslation()
   const shell = useShell()
   const { formatAmount, formatAmountWhole, formatPercent, currency } = useFormatters()
   const nowDate = new Date()
   const currentYear = nowDate.getFullYear()
   const currentMonthKey = `${currentYear}-${String(nowDate.getMonth() + 1).padStart(2, '0')}`
-  const [year, setYear] = useState(currentYear)
   const { categories: userCategories } = useCategories()
   const { user } = useAuth()
   // December and January: the year's recap above the figures
@@ -164,11 +163,11 @@ export function AnnualPage({ scope }: { scope: 'personal' | 'family' }) {
   const controls = (
     <div className="annual-controls">
       <div className="top-pill">
-        <button type="button" className="hit-44" aria-label={t.common.prevYear} title={t.common.prevYear} onClick={() => setYear(y => y - 1)}
+        <button type="button" className="hit-44" aria-label={t.common.prevYear} title={t.common.prevYear} onClick={() => onYearChange(year - 1)}
           style={yearBtn('var(--aurora-lo)', true)}
         ><ChevronLeft size={18} /></button>
         <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--aurora-hi)', fontFamily: "'Manrope', sans-serif", whiteSpace: 'nowrap', padding: '0 4px', minWidth: 52, textAlign: 'center' }}>{year}</span>
-        <button type="button" className="hit-44" aria-label={t.common.nextYear} title={t.common.nextYear} onClick={() => setYear(y => y + 1)} disabled={year >= currentYear}
+        <button type="button" className="hit-44" aria-label={t.common.nextYear} title={t.common.nextYear} onClick={() => onYearChange(year + 1)} disabled={year >= currentYear}
           style={yearBtn(year >= currentYear ? 'var(--aurora-faint)' : 'var(--aurora-lo)', year < currentYear)}
         ><ChevronRight size={18} /></button>
       </div>

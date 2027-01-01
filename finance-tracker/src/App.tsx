@@ -9,6 +9,7 @@ import { requestPageAdd } from './utils/addFormEvents'
 import { ExpenseTabs } from './components/ExpenseTabs'
 import { EXPENSE_MENU_PAGES } from './utils/bottomNav'
 import { takePendingIntent, takeSharedFile } from './utils/shareIntent'
+import { loadMonthPick, loadYearPick, saveMonthPick, saveYearPick } from './utils/viewPick'
 import { PullToRefresh } from './components/PullToRefresh'
 import { ToastContainer } from './components/ToastContainer'
 import { OfflineStatus, OfflineSync } from './components/OfflineStatus'
@@ -329,13 +330,18 @@ function App() {
   // it was picked on: any move to another page (and back) shows the current
   // month again (owner, 2026-12-09). `onPage` lets the month close open a past
   // month on Prehľad.
-  const [monthPick, setMonthPick] = useState<{ page: Page; month: number; year: number } | null>(null)
+  const [monthPick, setMonthPick] = useState(() => loadMonthPick(page))
+  useEffect(() => { saveMonthPick(monthPick) }, [monthPick])
+  // The year of Ročný prehľad follows the same rule
+  const [yearPick, setYearPick] = useState(() => page === 'annual' ? loadYearPick(now.getFullYear()) : null)
+  useEffect(() => { saveYearPick(yearPick) }, [yearPick])
   const [pickPage, setPickPage] = useState<Page>(page)
   const [slide, setSlide] = useState<Shell['slide']>(0)
   if (pickPage !== page) {
     setPickPage(page)
     setSlide(slideDirection(pickPage, page))
     if (monthPick && monthPick.page !== page) setMonthPick(null)
+    if (page !== 'annual') setYearPick(null)
   }
   const pick = monthPick && monthPick.page === page ? monthPick : null
   const month = pick?.month ?? now.getMonth() + 1
@@ -607,7 +613,7 @@ function App() {
           {page === 'categories' && <CategoriesPage showToast={showToast} onNavigate={setPage} />}
           {/* Search always offers the household's members as a filter (no Moje / Rodinné switch here) */}
           {page === 'search' && <SearchPage scope={householdEnabled ? 'family' : 'personal'} />}
-          {page === 'annual' && <AnnualPage scope={dashView} />}
+          {page === 'annual' && <AnnualPage scope={dashView} year={yearPick ?? now.getFullYear()} onYearChange={setYearPick} />}
           {page === 'month-close' && <MonthClosePage onNavigate={setPage} onMonthChange={handleMonthChange} />}
           {(page === 'settings' || page === 'household') && (
             <div style={{ flex: 1, overflowY: 'auto' }}>
