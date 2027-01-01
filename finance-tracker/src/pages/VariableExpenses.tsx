@@ -3,7 +3,7 @@ import { usePageAdd } from '../hooks/usePageAdd'
 import { AddedSoFar, ExpenseFields, type AddedExpense } from '../components/ExpenseFields'
 import { emptyExpense, missingHint, missingIn, nextExpense, toExpense, type ExpenseForm } from '../utils/expenseForm'
 import { EmptyStateAction } from '../components/EmptyStateAction'
-import { Edit2, Trash2, Receipt, ArrowDown, Tag } from 'lucide-react'
+import { Check, Edit2, Pencil, Trash2, Receipt, ArrowDown, Tag } from 'lucide-react'
 
 import { useInstantSave } from '../hooks/useInstantSave'
 import { useSaveFeedback } from '../hooks/useSaveFeedback'
@@ -443,8 +443,8 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
 
           <div className="lg:hidden">{paceCard(110)}</div>
 
-          {/* Category filter pills (all of them, wrapping) + "Označiť viac" on desktop; on the phone "Označiť" sits in the list's first day header */}
-          {(categoriesWithExpenses.length > 0 || (!selectMode && listed.length > 0)) && (
+          {/* Category filter pills (all of them, wrapping) + the pencil on desktop, as in Kategórie; on the phone "Označiť" sits in the list's first day header */}
+          {(categoriesWithExpenses.length > 0 || (isDesktop && listed.length > 0)) && (
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, minWidth: 0 }}>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', flex: 1, minWidth: 0 }}>
                 {categoriesWithExpenses.length > 0 && (
@@ -462,9 +462,10 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
                   )
                 })}
               </div>
-              {!selectMode && listed.length > 0 && (
-                <button type="button" className="hidden lg:inline-flex" onClick={() => setSelectMode(true)} style={{ padding: '8px 14px', borderRadius: 14, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: "'Manrope', sans-serif", background: 'var(--aurora-glass)', color: 'var(--aurora-lo)', border: '1px solid transparent', whiteSpace: 'nowrap', flexShrink: 0 }}>
-                  {t.expenses.variable.selectMode}
+              {isDesktop && listed.length > 0 && (
+                <button type="button" className={selectMode ? 'round-btn is-on' : 'round-btn'} aria-pressed={selectMode} aria-label={t.expenses.variable.selectMode} title={t.expenses.variable.selectMode}
+                  onClick={() => { if (selectMode) exitSelectMode(); else setSelectMode(true) }}>
+                  {selectMode ? <Check size={18} aria-hidden /> : <Pencil size={16} aria-hidden />}
                 </button>
               )}
             </div>
