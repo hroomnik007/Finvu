@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react'
 import { GlassCard } from './GlassCard'
 import { useTranslation } from '../i18n'
 import { useDismiss } from '../hooks/useDismiss'
+import { useReveal } from '../hooks/useReveal'
 
 export interface ForecastRow {
   label: string
@@ -37,8 +38,11 @@ export function ForecastCard({ title, note, rows, resultLabel, resultText, resul
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
+  // The phone shows the whole card, the desktop the calculation that floats under it
+  const reveal = useReveal<HTMLDivElement>(open)
   useDismiss(floating && open ? '.fc-card' : null, close)
   return (
+    <div ref={floating ? undefined : reveal} className={floating ? undefined : 'reveal'} style={floating ? { display: 'contents' } : undefined}>
     <GlassCard radius={20} className="fc-card" style={floating ? { position: 'relative', zIndex: open ? 20 : undefined } : undefined}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
         <h3 className="card-title">{title}</h3>
@@ -53,7 +57,7 @@ export function ForecastCard({ title, note, rows, resultLabel, resultText, resul
         <span style={{ fontSize: 13, color: 'var(--aurora-lo)' }}>{t.dashboard.fcHow}</span>
         <ChevronDown size={16} aria-hidden style={{ transform: open ? 'rotate(180deg)' : 'none' }} />
       </button>
-      {open && <div className={floating ? 'fc-float' : undefined}>
+      {open && <div ref={floating ? reveal : undefined} className={floating ? 'fc-float reveal' : undefined}>
       {rows.map(r => (
         <div
           key={r.label}
@@ -81,5 +85,6 @@ export function ForecastCard({ title, note, rows, resultLabel, resultText, resul
       </div>
       </div>}
     </GlassCard>
+    </div>
   )
 }

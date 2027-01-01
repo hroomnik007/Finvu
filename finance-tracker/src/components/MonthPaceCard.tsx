@@ -3,6 +3,7 @@ import { useQueries } from '@tanstack/react-query'
 import { useAuth } from '../context/AuthContext'
 import { useTranslation } from '../i18n'
 import { useFormatters } from '../hooks/useFormatters'
+import { useReveal } from '../hooks/useReveal'
 import { fetchVariableExpenses, variableExpenseQueryKey } from '../hooks/useVariableExpenses'
 import { recentMonths } from '../utils/entryDefaults'
 import { comparedDay, monthPace, type PaceMonth } from '../utils/monthPace'
@@ -40,6 +41,9 @@ export function MonthPaceCard({ month, year, scope, expenses, loading, match, ch
   const { formatAmount } = useFormatters()
   const [mode, setMode] = useState<'previous' | 'average'>('previous')
   const [folded, setFolded] = useState(() => readFolded(phone))
+  // Only after a tap: a card that was left open must not move the page on its own
+  const [tapped, setTapped] = useState(false)
+  const reveal = useReveal<HTMLDivElement>(phone && tapped && !folded)
   const p = t.expenses.variable.pace
 
   const now = new Date()
@@ -100,10 +104,13 @@ export function MonthPaceCard({ month, year, scope, expenses, loading, match, ch
     position: 'absolute', left: `${at}%`, top: `${y(v)}%`, width: size, height: size, borderRadius: '50%', transform: 'translate(-50%, -50%)', ...style,
   })
 
-  const toggleFold = () => setFolded(f => {
-    try { localStorage.setItem(FOLDED_KEY, f ? '0' : '1') } catch { /* private mode */ }
-    return !f
-  })
+  const toggleFold = () => {
+    setTapped(true)
+    setFolded(f => {
+      try { localStorage.setItem(FOLDED_KEY, f ? '0' : '1') } catch { /* private mode */ }
+      return !f
+    })
+  }
   const legend = (name: string, value: number, color: string) => (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>
       <i aria-hidden style={{ width: 16, height: 4, borderRadius: 9, background: color }} />
@@ -112,6 +119,7 @@ export function MonthPaceCard({ month, year, scope, expenses, loading, match, ch
   )
 
   return (
+    <div ref={reveal} className="reveal">
     <GlassCard radius={20} className="pace-card" style={{ padding: FOLD_CARD_PADDING }}>
       <FoldHead title={p.title} open={!folded} onToggle={toggleFold} />
       {!folded && canPrevious && canAverage && (
@@ -159,5 +167,6 @@ export function MonthPaceCard({ month, year, scope, expenses, loading, match, ch
         </>
       )}
     </GlassCard>
+    </div>
   )
 }

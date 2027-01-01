@@ -1,4 +1,5 @@
 import { Fragment, useState, useMemo, useCallback, useEffect } from 'react'
+import { Reveal } from '../components/Reveal'
 import { PageHead } from '../components/PageHead'
 import { MonthSwipe } from '../components/MonthSwipe'
 import { CompactModal } from '../components/CompactModal'
@@ -513,9 +514,9 @@ export function Dashboard({ month, year, onNavigate, dashView, onMonthChange, bu
   // Phone: every card is short, the detail opens in place (audit 2026-12-28)
   const topSpendingTitle = familyView ? t.dashboard.topSpendingFamily : t.dashboard.topSpending
   const mobileDonut = dashLoading || dashFailed || pieData.length === 0 ? pieChartCard
-    : donutOpen ? <CategoryDonutCard data={pieData} title={topSpendingTitle} total={totalExpenses} onFold={() => setDonutOpen(false)} />
+    : donutOpen ? <Reveal><CategoryDonutCard data={pieData} title={topSpendingTitle} total={totalExpenses} onFold={() => setDonutOpen(false)} /></Reveal>
     : <CategorySummaryCard data={pieData} title={topSpendingTitle} onOpen={() => setDonutOpen(true)} />
-  const mobileHeatmap = heatmapOpen ? heatmapCardOf(() => setHeatmapOpen(false)) : (
+  const mobileHeatmap = heatmapOpen ? <Reveal>{heatmapCardOf(() => setHeatmapOpen(false))}</Reveal> : (
     <GlassCard radius={20} style={{ padding: '4px 16px' }}>
       <FoldHead title={t.dashboard.heatmapTitle} open={false} onToggle={() => setHeatmapOpen(true)} />
     </GlassCard>
