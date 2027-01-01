@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { budgetLevel, limitIsFixedOnly, compareBudget } from './budgetLevel'
+import { budgetLevel, isPastLimit, limitIsFixedOnly, compareBudget } from './budgetLevel'
 
 describe('budgetLevel', () => {
   it('is over at and past the limit', () => {
@@ -52,5 +52,14 @@ describe('compareBudget', () => {
     ]
     const sorted = [...rows].sort(compareBudget(r => budgetLevel(r.spent, r.limit, r.fixed)))
     expect(sorted.map(r => r.name)).toEqual(['Zdravie', 'Jedlo', 'Doprava', 'Poistenie'])
+  })
+})
+
+describe('isPastLimit', () => {
+  it('a limit spent exactly is not exceeded, one cent more is', () => {
+    expect(isPastLimit(300, 300)).toBe(false)
+    expect(isPastLimit(0.1 + 0.2, 0.3)).toBe(false)
+    expect(isPastLimit(300.01, 300)).toBe(true)
+    expect(isPastLimit(50, 0)).toBe(false)
   })
 })

@@ -5,7 +5,7 @@ import { useVariableExpenses } from './useVariableExpenses'
 import { useFixedExpenses } from './useFixedExpenses'
 import { useBudgetStatus } from './useBudgetStatus'
 import { useSharedBudgets } from './useSharedBudgets'
-import { budgetLevel, limitIsFixedOnly } from '../utils/budgetLevel'
+import { isPastLimit } from '../utils/budgetLevel'
 
 const ymOf = (y: number, m: number) => `${y}-${String(m).padStart(2, '0')}`
 
@@ -54,7 +54,7 @@ export function useMonthClose(month: number, year: number) {
   const income = cur?.income ?? 0
   const expense = cur?.expense ?? 0
   const over = statuses
-    .filter(s => s.limit > 0 && budgetLevel(s.spent, s.limit, limitIsFixedOnly(categories.find(c => c.id === s.categoryId))) === 'over')
+    .filter(s => isPastLimit(s.spent, s.limit))
     .sort((a, b) => (b.spent - b.limit) - (a.spent - a.limit))
   const uncategorized = variableExpenses.filter(e => !e.categoryId).sort((a, b) => a.date.localeCompare(b.date))
   return {

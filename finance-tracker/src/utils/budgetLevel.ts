@@ -32,6 +32,11 @@ export function budgetLevel(spent: number, limit: number, fixedOnly = false): Bu
   return 'ok'
 }
 
+/** Really past the limit, to the cent: a limit spent exactly was kept. */
+export function isPastLimit(spent: number, limit: number): boolean {
+  return limit > 0 && cents(spent) > cents(limit)
+}
+
 export const BUDGET_LEVEL_COLOR: Record<BudgetLevel, string> = {
   ok: 'var(--aurora-emerald)',
   near: 'var(--aurora-amber)',

@@ -112,6 +112,7 @@ Pevné detaily jednotlivých sekcií sa tu nevedú (zastarávali) — zdroj prav
 - Aktivita: celý zvolený mesiac podľa dátumu platby (nie času zápisu), jeden stĺpec, ďalších 50 položiek sa načíta pri posune (`GET /api/households/:id/activity?limit&offset`, max 50); čas zápisu („pred 3 h“) len pri položkách zapísaných dnes. Čipy Všetci · člen filtrujú len zoznam, súčty nie. Desktop má vpravo lepkavú kartu mesiaca s výdavkami každého člena
 
 ### Uzávierka mesiaca
+- „Nad limitom“ je tu (aj v páse na Prehľade) len kategória, ktorá limit naozaj prekročila (`isPastLimit`); presne minutý limit sa neráta (majiteľ 2027-01-01)
 - `pages/MonthClose.tsx` + `hooks/useMonthClose.ts` (vlastné čísla): na desktope dva stĺpce (výsledok + porovnanie s mesiacom predtým + bez kategórie | nad limitom; U1, 2027-01-01)
 - Prehľad 1.–7. dňa: pás pod hero (`components/MonthCloseStrip.tsx`) „Uzavri november · +29,10 € · 1 kategória nad limitom“; otvorenie alebo ✕ ho skryje do ďalšieho mesiaca (`localStorage` `finvu_month_close_seen`)
 
