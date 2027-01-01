@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { budgetLevel, isPastLimit, limitIsFixedOnly, compareBudget } from './budgetLevel'
+import { budgetLevel, isPastLimit, leftOf, limitIsFixedOnly, compareBudget } from './budgetLevel'
 
 describe('budgetLevel', () => {
-  it('is over at and past the limit', () => {
-    expect(budgetLevel(300, 300)).toBe('over')
+  it('is over only past the limit, a limit spent exactly is near', () => {
+    expect(budgetLevel(300, 300)).toBe('near')
+    expect(budgetLevel(0.1 + 0.2, 0.3)).toBe('near')
+    expect(budgetLevel(300.01, 300)).toBe('over')
     expect(budgetLevel(570.68, 300)).toBe('over')
   })
 
@@ -61,5 +63,7 @@ describe('isPastLimit', () => {
     expect(isPastLimit(0.1 + 0.2, 0.3)).toBe(false)
     expect(isPastLimit(300.01, 300)).toBe(true)
     expect(isPastLimit(50, 0)).toBe(false)
+    expect(leftOf(0.3, 0.1 + 0.2)).toBe(0)
+    expect(leftOf(300, 300.01)).toBe(-0.01)
   })
 })

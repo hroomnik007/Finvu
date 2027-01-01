@@ -6,7 +6,7 @@ import { SplitBar, type MemberShare } from './CategoryBudget'
 import { useFormatters } from '../hooks/useFormatters'
 import { useTranslation } from '../i18n'
 import { limitFigure } from '../utils/categoryFigure'
-import { budgetLevel, limitIsFixedOnly, BUDGET_LEVEL_COLOR } from '../utils/budgetLevel'
+import { budgetLevel, limitIsFixedOnly, BUDGET_LEVEL_COLOR, leftOf } from '../utils/budgetLevel'
 
 export interface BudgetAttentionItem {
   categoryId: string
@@ -93,19 +93,19 @@ export function BudgetAttentionCard({ title, parts, categories, empty, daysLeft,
     const { split } = p
     const spent = spentOf(p)
     const limit = limitOf(p)
-    const left = limit - spent
+    const left = leftOf(limit, spent)
     // What can be spent a day: fixed payments still to come are not free money (on the last day it is just the sum above)
     const perDay = daysLeft && daysLeft > 1 ? (left - (p.fixedToCome ?? 0)) / daysLeft : null
     const label = split ? (left < 0 ? t.dashboard.budgetFamilyOver : t.dashboard.budgetFamilyLeft)
       : shown.length > 1 ? (left < 0 ? t.dashboard.budgetOwnOver : t.dashboard.budgetOwnLeft)
       : left < 0 ? t.dashboard.budgetOverTotal : daysLeft === undefined ? t.dashboard.budgetRemaining : t.dashboard.budgetLeftMonth
     return (
-      <div key={p.id} className="bp" style={{ ['--rows' as string]: Math.ceil(p.items.length / 2), ...(i > 0 && { marginTop: 18, paddingTop: 18, borderTop: '1px solid var(--aurora-gline)' }) }}>
+      <div key={p.id} className="bp" style={i > 0 ? { marginTop: 18, paddingTop: 18, borderTop: '1px solid var(--aurora-gline)' } : undefined}>
         <div className="bp-sum">
         <div className="quiet-line">{label}</div>
         <div className="big-sum" style={left < 0 ? { color: 'var(--aurora-over)' } : undefined}>{formatAmount(Math.abs(left))}</div>
-        {split ? <div style={{ margin: '14px 0 10px', borderRadius: 99, overflow: 'hidden' }}><SplitBar parts={split} spent={spent} limit={limit} height={14} /></div> : (
-          <div style={{ height: 14, borderRadius: 99, background: 'var(--aurora-track)', overflow: 'hidden', margin: '14px 0 10px' }}>
+        {split ? <div className="bp-bar" style={{ borderRadius: 99, overflow: 'hidden' }}><SplitBar parts={split} spent={spent} limit={limit} height={14} /></div> : (
+          <div className="bp-bar" style={{ height: 14, borderRadius: 99, background: 'var(--aurora-track)', overflow: 'hidden' }}>
             <div style={{ height: '100%', width: `${Math.min((spent / limit) * 100, 100)}%`, borderRadius: 99, background: left < 0 ? 'var(--aurora-over)' : 'var(--aurora-out)' }} />
           </div>
         )}
@@ -114,7 +114,7 @@ export function BudgetAttentionCard({ title, parts, categories, empty, daysLeft,
           {perDay !== null && perDay > 0 && <b style={{ color: 'var(--aurora-hi)' }}>{t.dashboard.budgetPerDay.replace('{amount}', formatAmount(perDay))}</b>}
         </div>
         {split && (
-          <div style={{ marginTop: 8 }}>
+          <div className="bp-members">
             {split.map(m => <span key={m.id} className="member-line"><i style={{ background: m.color }} /><span>{m.me ? t.expenses.categories.you : m.name}</span><small>{formatPercent(spent > 0 ? Math.round((m.amount / spent) * 100) : 0)}</small><b>{formatAmount(m.amount)}</b></span>)}
           </div>
         )}

@@ -2,7 +2,7 @@ import { useFormatters } from '../hooks/useFormatters'
 import { useTranslation } from '../i18n'
 import type { SharedBudget } from '../hooks/useSharedBudgets'
 import { MemberSplit, SplitBar } from './CategoryBudget'
-import { budgetLevel, BUDGET_LEVEL_COLOR } from '../utils/budgetLevel'
+import { budgetLevel, BUDGET_LEVEL_COLOR, leftOf } from '../utils/budgetLevel'
 
 /**
  * The chosen category's budget inside an add/edit form: spent (with the typed
@@ -22,9 +22,9 @@ export function BudgetPreview({ name, spent, limit, showAfter, shared }: {
   const { formatAmount } = useFormatters()
   const { t } = useTranslation()
   const color = BUDGET_LEVEL_COLOR[budgetLevel(spent, limit)]
-  const left = limit - spent
+  const left = leftOf(limit, spent)
   if (shared) {
-    const over = shared.spent - shared.limit
+    const over = -leftOf(shared.limit, shared.spent)
     return (
       <div style={{ borderRadius: 12, padding: '10px 12px', background: 'var(--aurora-glass)', border: '1px solid transparent', display: 'flex', flexDirection: 'column', gap: 6, fontFamily: "'Manrope', sans-serif", fontSize: 13 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: '2px 8px', flexWrap: 'wrap', color: 'var(--aurora-lo)' }}>

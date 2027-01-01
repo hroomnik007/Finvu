@@ -1,3 +1,4 @@
+import { isPastLimit } from './budgetLevel'
 import type { NotificationFeedItem } from '../api/notifications'
 import type { Translations } from '../i18n/sk'
 import type { Page } from '../App'
@@ -36,7 +37,7 @@ export function notificationView(item: NotificationFeedItem, t: Translations, fo
         desc: n.budgetDesc.replace('{pct}', String(pct)).replace('{limit}', formatAmount(item.limit)),
         time: n.today,
         read: false,
-        color: pct >= 100 ? 'var(--aurora-rose)' : 'var(--aurora-amber)',
+        color: isPastLimit(item.spent, item.limit) ? 'var(--aurora-rose)' : 'var(--aurora-amber)',
         target: 'variable-expenses',
       }
     }

@@ -1,3 +1,4 @@
+import { isPastLimit } from '../utils/budgetLevel'
 import { useMemo } from 'react'
 import type { Category, VariableExpense, FixedExpense, BudgetStatus } from '../types'
 import { isFixedExpenseDue } from './useFixedExpenses'
@@ -47,7 +48,7 @@ export function computeBudgetStatuses({ categories, variableExpenses, fixedExpen
         limit,
         percentage,
         isWarning: percentage >= 70 && percentage < 90,
-        isOver: percentage > 100,
+        isOver: isPastLimit(spent, limit),
       }
     })
 }

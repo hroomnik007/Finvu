@@ -35,7 +35,7 @@ import type { Category } from '../types'
 import AmountInput from '../components/AmountInput'
 import { decimalSeparator, formatAmountInput, parseAmountInput } from '../utils/amountInput'
 import { sharedFixedLimit, sharedLimitFor } from '../utils/sharedLimit'
-import { budgetLevel, compareBudget, limitIsFixedOnly } from '../utils/budgetLevel'
+import { budgetLevel, compareBudget, limitIsFixedOnly, leftOf } from '../utils/budgetLevel'
 import { useSharedBudgets } from '../hooks/useSharedBudgets'
 import { ArrangeCategoryRow, CategoryGroup, type BudgetStatus, type CategoryRowProps } from '../components/categories/CategoryRows'
 import { SEARCH_TEXT_KEY } from '../utils/searchTag'
@@ -401,7 +401,7 @@ export function CategoriesPage({ showToast, onNavigate }: { showToast: (msg: str
 
   const heroTotalSpent = heroStatuses.reduce((s, b) => s + b.spent, 0)
   const heroTotalLimit = heroStatuses.reduce((s, b) => s + b.limit, 0)
-  const heroLeft = heroTotalLimit - heroTotalSpent
+  const heroLeft = leftOf(heroTotalLimit, heroTotalSpent)
   // Where the money went: every category with a limit, in its own colour, the largest first
   const heroParts = heroStatuses.filter(b => b.spent > 0).sort((a, b) => b.spent - a.spent)
     .map(b => ({ id: b.categoryId, name: b.categoryName, spent: b.spent, color: categories.find(c => c.id === b.categoryId)?.color ?? 'var(--aurora-out)' }))

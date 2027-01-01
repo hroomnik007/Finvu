@@ -24,12 +24,15 @@ export function usePaymentsThatFit(total: number): [(el: HTMLElement | null) => 
       const inLeft = !!left?.contains(column)
       const beside = Math.max(0, ...[...root.querySelectorAll('.ov-pair > .ov-col')].filter(c => c !== column).map(height))
       const target = inLeft
-        ? Math.max(beside, height(root.querySelector('.ov-main > .ov-col')) - (left?.querySelector('.ov-budget') ? height(left.querySelector('.ov-budget')) + GAP : 0))
+        ? Math.max(beside, height(root.querySelector('.ov-main > .ov-col')) - [...(left?.querySelectorAll('.ov-left > .ov-item') ?? [])].reduce((sum, el) => sum + height(el) + GAP, 0))
         : height(left)
       root.classList.remove('is-measuring')
       const first = rows.slice(0, MIN)
       const row = first.reduce((sum, h) => sum + h, 0) / first.length
-      setCount(Math.max(MIN, Math.min(total, MIN + Math.floor((target - own) / row))))
+      const fit = MIN + Math.floor((target - own) / row)
+      // Too few payments in the month: the card keeps its height instead of stretching its rows
+      root.classList.toggle('is-short', fit > total)
+      setCount(Math.max(MIN, Math.min(total, fit)))
     }
     const sizes = new ResizeObserver(measure)
     const watch = () => { sizes.disconnect(); sizes.observe(root); root.querySelectorAll('.ov-item').forEach(el => sizes.observe(el)) }

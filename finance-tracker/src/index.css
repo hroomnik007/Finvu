@@ -737,6 +737,8 @@ input[type=number] { -moz-appearance: textfield; }
 /* One-line row that unfolds the rest of a card */
 .fold-btn { padding: 0; }
 .bp-tiles { margin-top: 16px; }
+.bp-bar { margin: 14px 0 10px; }
+.bp-members { margin-top: 8px; }
 .bp .member-line small { display: none; }
 /* Budget screens (owner, 2026-12-30): one large sum, short category rows, a detail under the tapped one */
 .big-sum { font-family: 'Outfit', sans-serif; font-size: 36px; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--aurora-hi); }
@@ -1609,21 +1611,22 @@ html.has-session .boot-user { display: flex; }
 }
 
 /* ── Desktop Prehľad (P1, 2027-01-01) ──────────────────────────────────────
-   Two columns with the budget across them + a third one. Columns end level: the
-   difference goes to the bars, the calendar cells, the budget tiles and the
-   payment rows, never to blank space. */
+   Two columns with the budget across them + a third one. The chart
+   and the calendar keep one size in Moje and Rodinné (owner): the columns end
+   level because the third one shows as many of the month's payments as fit. */
 @media (min-width: 1024px) {
   .ov { flex-direction: column; gap: 16px; width: 100%; }
   .ov-main { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
   .ov-left { grid-column: span 2; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
   .ov-left.is-alone { grid-column: 1 / -1; }
-  .ov-pair { flex: 1 1 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .ov-pair { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .ov-pair.is-one { grid-template-columns: minmax(0, 1fr); }
   /* Own heights, while usePaymentsThatFit counts */
   .ov.is-measuring .ov-main, .ov.is-measuring .ov-pair { align-items: start; }
   .ov-col, .ov-item { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
   .ov-item { flex: 0 0 auto; }
-  .ov-balance, .ov-heatmap, .ov-upcoming, .ov-budget:has(.budget-tile),
+  /* Nothing in the budget to hold the left side: there the pair takes the difference */
+  .ov-left:not(:has(.budget-tile)) > .ov-pair, .ov-balance, .ov-heatmap, .ov-upcoming,
   .ov-col:not(:has(.ov-balance, .ov-heatmap, .ov-upcoming)) > .ov-item:last-child { flex-grow: 1; }
 
   .ov-balance > .hero-card { flex: 1 0 auto; display: flex; flex-direction: column; }
@@ -1635,15 +1638,14 @@ html.has-session .boot-user { display: flex; }
   .ov-heatmap > .glass-card, .ov-categories > .glass-card { flex: 1 0 auto; height: auto !important; }
   .ov-heatmap .heat-weeks { max-height: none !important; }
 
-  .ov-upcoming > .glass-card { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .ov.is-short .ov-upcoming { flex-grow: 0; }
+  .ov-upcoming > .glass-card:first-child { flex: 1 0 auto; display: flex; flex-direction: column; }
   .ov-upcoming .pay-list, .ov-upcoming .pay-row { flex: 1 0 auto; }
 
   .ov-budget > .glass-card { flex: 1 0 auto; display: flex; flex-direction: column; }
-  /* Every row of tiles takes the same share */
-  .ov-budget .bp { flex: var(--rows) 0 auto; display: flex; flex-direction: column; }
-  .ov-budget .bp-tiles { flex: 1 0 auto; display: flex; flex-direction: column; }
-  .ov-budget .budget-tiles { flex: 1 0 auto; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
-  .ov-budget .budget-tile { display: flex; flex-direction: column; justify-content: center; }
+  /* Tiles never grow: every category has the same height (owner) */
+  .ov-budget .bp { display: flex; flex-direction: column; }
+  .ov-budget .budget-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ov-budget .budget-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
 
   .fc-float { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 8px); padding: 10px 16px 16px; border-radius: 20px; background: var(--aurora-panel); box-shadow: 0 0 0 1px var(--aurora-gline), 0 18px 44px rgba(0, 0, 0, .28); }
@@ -1674,12 +1676,16 @@ html.has-session .boot-user { display: flex; }
 .board-hidden .board-chip > .board-name { padding-left: 0; }
 /* No room for the shared mark beside the name and the sum */
 @media (min-width: 1024px) and (max-width: 1279px) { .ov-budget .cat-row-name > svg { display: none !important; } }
-@media (min-width: 1280px) {
-  /* Two budgets: each sum stands left of its tiles */
-  .ov-budget .is-two .bp { display: grid; grid-template-columns: 178px minmax(0, 1fr); gap: 20px; }
-  .ov-budget .is-two .bp-tiles { margin-top: 0; }
+@media (min-width: 1024px) {
+  /* Two budgets look the same: the sum with its bar lies low above the tiles */
+  .ov-budget .is-two .bp-tiles { margin-top: 14px; }
   .ov-budget .is-two .big-sum { font-size: 32px; }
-  .ov-budget .is-two .member-line { flex-wrap: wrap; gap: 0 7px; padding-top: 7px; font-size: 13px; color: var(--aurora-lo); }
+  .ov-budget .is-two .bp-sum { display: grid; grid-template-columns: minmax(178px, auto) minmax(0, 1fr); column-gap: 20px; align-items: center; }
+  .ov-budget .is-two .bp-sum > .quiet-line:first-child { font-size: 13px; }
+  .ov-budget .is-two .bp-bar { grid-column: 2; grid-row: 1; margin: 0; }
+  .ov-budget .is-two .big-sum ~ .quiet-line { grid-column: 2; grid-row: 2; }
+  .ov-budget .is-two .bp-members { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 28px; }
+  .ov-budget .is-two .member-line { gap: 7px; font-size: 13px; color: var(--aurora-lo); }
   .ov-budget .is-two .member-line small { display: inline; }
-  .ov-budget .is-two .member-line > b { flex-basis: 100%; font-family: 'Outfit', sans-serif; font-size: 15px; color: var(--aurora-hi); }
+  .ov-budget .is-two .member-line > b { font-family: 'Outfit', sans-serif; font-size: 15px; color: var(--aurora-hi); }
 }

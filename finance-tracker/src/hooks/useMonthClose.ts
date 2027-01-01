@@ -15,20 +15,6 @@ export function closedMonth(today = new Date()): { month: number; year: number }
   return { year: d.getFullYear(), month: d.getMonth() + 1 }
 }
 
-/** Days 1–7: the month before can be closed (notification, Prehľad strip). */
-export function inCloseWeek(today = new Date()): boolean {
-  return today.getDate() <= 7
-}
-
-/** "Hide until next month" on the Prehľad strip remembers the closed month here. */
-export const MONTH_CLOSE_SEEN_KEY = 'finvu_month_close_seen'
-export function monthCloseSeen(month: number, year: number): boolean {
-  try { return localStorage.getItem(MONTH_CLOSE_SEEN_KEY) === ymOf(year, month) } catch { return false }
-}
-export function markMonthCloseSeen(month: number, year: number): void {
-  try { localStorage.setItem(MONTH_CLOSE_SEEN_KEY, ymOf(year, month)) } catch { /* private mode */ }
-}
-
 /**
  * Figures of a month's close (own figures, like the page always showed):
  * income, expenses and result, the month before for comparison, categories

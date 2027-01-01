@@ -1,3 +1,4 @@
+import { isPastLimit } from '../utils/budgetLevel'
 import { useTranslation } from '../i18n'
 import { useFormatters } from '../hooks/useFormatters'
 
@@ -12,7 +13,7 @@ export function SplitBar({ parts, spent, limit, height, title }: { parts: Pick<M
       {parts.map(m => (
         <div key={m.id} style={{ height: '100%', width: `${(m.amount / scale) * 100}%`, background: m.color, transition: 'width 0.3s' }} />
       ))}
-      {spent > limit && <div style={{ position: 'absolute', top: 0, bottom: 0, left: `calc(${(limit / scale) * 100}% - 1px)`, width: 2, background: 'var(--aurora-hi)' }} />}
+      {isPastLimit(spent, limit) && <div style={{ position: 'absolute', top: 0, bottom: 0, left: `calc(${(limit / scale) * 100}% - 1px)`, width: 2, background: 'var(--aurora-hi)' }} />}
     </div>
   )
 }

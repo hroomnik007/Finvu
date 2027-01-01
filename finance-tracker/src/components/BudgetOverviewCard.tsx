@@ -3,7 +3,7 @@ import type { Category } from '../types'
 import type { SharedBudget } from '../hooks/useSharedBudgets'
 import { CategoryTiles, type CategoryFigure } from './CategoryTiles'
 import { limitFigure } from '../utils/categoryFigure'
-import { budgetLevel, limitIsFixedOnly, BUDGET_LEVEL_COLOR } from '../utils/budgetLevel'
+import { budgetLevel, limitIsFixedOnly, BUDGET_LEVEL_COLOR, isPastLimit } from '../utils/budgetLevel'
 import { useTranslation } from '../i18n'
 import { useFormatters } from '../hooks/useFormatters'
 
@@ -45,7 +45,7 @@ export function BudgetOverviewCard({ title, items, categories, onRowClick, empty
     const { spent, limit } = b.shared ?? b
     const level = budgetLevel(spent, limit, limitIsFixedOnly(cat))
     const color = BUDGET_LEVEL_COLOR[level]
-    const text = spent > limit ? t.dashboard.budgetOverBy.replace('{amount}', formatAmount(spent - limit))
+    const text = isPastLimit(spent, limit) ? t.dashboard.budgetOverBy.replace('{amount}', formatAmount(spent - limit))
       : level === 'planned' ? `✓ ${t.expenses.fixed.statusPaid}`
       : t.dashboard.budgetLeft.replace('{amount}', formatAmount(limit - spent))
     return {

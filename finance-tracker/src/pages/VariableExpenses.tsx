@@ -21,7 +21,7 @@ import { useFixedExpenses } from '../hooks/useFixedExpenses'
 import { useCategories } from '../hooks/useCategories'
 import { BudgetOverviewCard } from '../components/BudgetOverviewCard'
 import type { BudgetOverviewItem } from '../components/BudgetOverviewCard'
-import { budgetLevel, compareBudget, limitIsFixedOnly } from '../utils/budgetLevel'
+import { budgetLevel, compareBudget, limitIsFixedOnly, isPastLimit } from '../utils/budgetLevel'
 import { MonthPaceCard } from '../components/MonthPaceCard'
 import { useBudgetStatus } from '../hooks/useBudgetStatus'
 import { useFormatters } from '../hooks/useFormatters'
@@ -230,7 +230,7 @@ export function VariableExpensesPage({ month, year, showToast, scope = 'personal
         const already = editing && String(editing.categoryId) === String(catId) ? editing.amount : 0
         const newSpent = bs.spent - already + expense.amount
         const newPct = (newSpent / bs.limit) * 100
-        if (newPct > 100 && bs.percentage <= 100) showToast(t.expenses.variable.toastLimitExceeded.replace('{name}', bs.categoryName).replace('{amount}', formatAmount(newSpent - bs.limit)))
+        if (isPastLimit(newSpent, bs.limit) && !isPastLimit(bs.spent, bs.limit)) showToast(t.expenses.variable.toastLimitExceeded.replace('{name}', bs.categoryName).replace('{amount}', formatAmount(newSpent - bs.limit)))
         else if (newPct >= 90 && bs.percentage < 90) showToast(t.expenses.variable.toastLimitWarning.replace('{name}', bs.categoryName))
       }
 

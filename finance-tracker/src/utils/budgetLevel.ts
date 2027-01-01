@@ -2,8 +2,8 @@ import type { Category } from '../types'
 
 /**
  * One rule for every budget bar, percentage and card tint in the app:
- * - `over`    — at or past the limit (red)
- * - `near`    — from NEAR_LIMIT_PCT up to the limit (amber)
+ * - `over`    — past the limit, by a cent or more (red)
+ * - `near`    — from NEAR_LIMIT_PCT up to and including the limit (amber)
  * - `planned` — the limit is made only of the category's fixed payments and
  *               exactly that much was spent: paid as planned, nothing to warn about
  * - `ok`      — everything else
@@ -27,14 +27,20 @@ export function limitIsFixedOnly(cat: Pick<Category, 'autoLimit' | 'limitReserve
 export function budgetLevel(spent: number, limit: number, fixedOnly = false): BudgetLevel {
   if (!(limit > 0)) return 'ok'
   if (fixedOnly && cents(spent) === cents(limit)) return 'planned'
-  if (cents(spent) >= cents(limit)) return 'over'
+  if (isPastLimit(spent, limit)) return 'over'
   if ((spent / limit) * 100 >= NEAR_LIMIT_PCT) return 'near'
   return 'ok'
 }
 
-/** Really past the limit, to the cent: a limit spent exactly was kept. */
+/** Really past the limit, to the cent: a limit spent exactly was kept. Sums of
+ *  amounts carry fractions of a cent, so never compare them with a limit directly. */
 export function isPastLimit(spent: number, limit: number): boolean {
   return limit > 0 && cents(spent) > cents(limit)
+}
+
+/** limit − spent in whole cents: never "over by 0,00 €". */
+export function leftOf(limit: number, spent: number): number {
+  return (cents(limit) - cents(spent)) / 100
 }
 
 export const BUDGET_LEVEL_COLOR: Record<BudgetLevel, string> = {

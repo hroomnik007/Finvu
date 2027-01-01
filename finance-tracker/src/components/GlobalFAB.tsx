@@ -1,3 +1,4 @@
+import { isPastLimit } from '../utils/budgetLevel'
 import { useEffect, useRef, useState } from 'react'
 import { NameField } from './NameField'
 import { AddedSoFar, ExpenseFields, type AddedExpense } from './ExpenseFields'
@@ -270,7 +271,7 @@ export function GlobalFAB({ month, year, showToast, currentPage, openTrigger, la
       if (bs) {
         const newSpent = bs.spent + expense.amount
         const newPct = (newSpent / bs.limit) * 100
-        if (newPct > 100 && bs.percentage <= 100) showToast(t.expenses.categories.limitExceededToast.replace('{name}', bs.categoryName).replace('{amount}', formatAmount(newSpent - bs.limit)))
+        if (isPastLimit(newSpent, bs.limit) && !isPastLimit(bs.spent, bs.limit)) showToast(t.expenses.categories.limitExceededToast.replace('{name}', bs.categoryName).replace('{amount}', formatAmount(newSpent - bs.limit)))
         else if (newPct >= 90 && bs.percentage < 90) showToast(t.expenses.categories.nearLimitToast.replace('{name}', bs.categoryName))
       }
       const created = addVariableExpenseNow(expense)

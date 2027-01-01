@@ -5,7 +5,7 @@ import { CategoryTiles, type CategoryFigure } from './CategoryTiles'
 import { memberFigure } from '../utils/categoryFigure'
 import { useFormatters } from '../hooks/useFormatters'
 import { useTranslation } from '../i18n'
-import { budgetLevel, BUDGET_LEVEL_COLOR } from '../utils/budgetLevel'
+import { budgetLevel, BUDGET_LEVEL_COLOR, leftOf } from '../utils/budgetLevel'
 import type { MemberShare } from './CategoryBudget'
 
 export interface SharedCategoryTile {
@@ -63,7 +63,7 @@ export function SharedCategoriesCard({ tiles, onShare, onUnshare }: Props) {
   const limited = shared.filter(x => x.limit > 0)
   const totalLimit = limited.reduce((s, x) => s + x.limit, 0)
   // Only categories with a limit can have something left
-  const left = totalLimit - limited.reduce((s, x) => s + x.spent, 0)
+  const left = leftOf(totalLimit, limited.reduce((s, x) => s + x.spent, 0))
 
   const members = new Map<string, Part>()
   for (const p of shared.flatMap(x => x.split)) {
@@ -82,7 +82,7 @@ export function SharedCategoriesCard({ tiles, onShare, onUnshare }: Props) {
     const level = levelOf(x)
     const loud = level === 'over' || level === 'near'
     const status = x.limit <= 0 ? t.expenses.categories.noLimit
-      : x.spent > x.limit ? t.dashboard.budgetOverBy.replace('{amount}', formatAmount(x.spent - x.limit))
+      : level === 'over' ? t.dashboard.budgetOverBy.replace('{amount}', formatAmount(x.spent - x.limit))
       : level === 'planned' ? `✓ ${t.expenses.fixed.statusPaid}`
       : t.dashboard.budgetLeft.replace('{amount}', formatAmount(x.limit - x.spent))
     const open = openId === x.id

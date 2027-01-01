@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { PageHead } from '../components/PageHead'
 import { GlassCard } from '../components/GlassCard'
 import { QueryError, Skeleton } from '../components/QueryState'
-import { closedMonth, markMonthCloseSeen, useMonthClose } from '../hooks/useMonthClose'
+import { closedMonth, useMonthClose } from '../hooks/useMonthClose'
 import { useFormatters } from '../hooks/useFormatters'
 import { useSaveFeedback } from '../hooks/useSaveFeedback'
 import { useTranslation } from '../i18n'
@@ -31,7 +31,6 @@ export function MonthClosePage({ onNavigate, onMonthChange }: {
   const [{ month, year }] = useState(() => closedMonth())
   const { isLoading, isError, refetch, income, expense, result, prev, over, uncategorized, categories, updateVariableExpense } = useMonthClose(month, year)
   // Opened: the Prehľad strip for this month is done
-  useEffect(() => { markMonthCloseSeen(month, year) }, [month, year])
   const expenseCategories = categories.filter(c => c.type !== 'income')
   const monthTitle = `${t.months[month - 1]} ${year}`
 

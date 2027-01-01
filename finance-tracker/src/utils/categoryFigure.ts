@@ -1,3 +1,5 @@
+import { isPastLimit } from './budgetLevel'
+
 /** One coloured piece of a category's ring or bar. */
 export interface FigurePart { id: string; percent: number; color: string; opacity?: number }
 
@@ -7,7 +9,7 @@ export interface FigurePart { id: string; percent: number; color: string; opacit
  */
 export function limitFigure(spent: number, limit: number, color: string): { parts: FigurePart[]; limitAt?: number } {
   if (!(limit > 0)) return { parts: [] }
-  if (spent <= limit) return { parts: [{ id: 'spent', percent: Math.max(0, (spent / limit) * 100), color }] }
+  if (!isPastLimit(spent, limit)) return { parts: [{ id: 'spent', percent: Math.max(0, (spent / limit) * 100), color }] }
   const limitAt = (limit / spent) * 100
   return {
     parts: [{ id: 'limit', percent: limitAt, color, opacity: 0.55 }, { id: 'over', percent: 100 - limitAt, color }],
